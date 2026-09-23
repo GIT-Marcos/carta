@@ -58,7 +58,7 @@ No se implementa una API backend propia; la API proporcionada por Supabase es su
 **CSS nativo estructurado** — Sin dependencias de styling.
 
 - **Metodología**: BEM para componentes, variables CSS para tokens
-- **Theming multi-tenant**: Override de variables por `data-business-id` en `<html>`
+- **Theming multi-tenant**: Override de variables por `data-business-id` en `<html>` — aplica colores/branding del negocio (desde la DB) dentro de cada tienda; además cada build de tienda se identifica con `PUBLIC_BUSINESS_SLUG`
 - **Organización**: `@layer base, tokens, components, utilities` en `global.css`
 - **Componentes**: Scoped CSS en `.astro` + imports globales para shared
 - **Razón**: Control total, theming dinámico trivial, 0 build overhead, cacheable
@@ -151,21 +151,22 @@ Son las personas que estan interesadas en comprarle a los negocios. Solo tienen 
 
 ## Separación entre tienda y administración
 
-La aplicación Astro contiene dos áreas conceptualmente diferentes:
+Hay un backend compartido, un panel central y una tienda independiente por negocio:
 
 ```
-Aplicación Astro
-│
-├── Tienda pública
-│
-└── Panel administrativo
+Supabase (1 backend multi-tenant)
+   │
+   ├── Admin central (1 app, 1 dominio; RLS aísla por negocio)
+   └── Tiendas (N apps independientes; 1 build por negocio)
+         ├── pizzeriamaria.com
+         └── hamburgueseria-juan.com
 ```
 
-La tienda estará orientada al cliente final.
+El admin es una herramienta interna compartida, orientada al negocio.
 
-El panel estará orientado al negocio.
+Las tiendas son la cara pública independiente de cada negocio, orientada al cliente final.
 
-Ambas utilizarán el mismo backend y el mismo modelo de datos.
+Ambas utilizan el mismo backend y el mismo modelo de datos.
 ---
 
 # 8. Catálogo
@@ -361,14 +362,14 @@ integridad y seguridad
 
 # 20. Identificadores públicos
 
-Los negocios tienen un identificador público legible, por ejemplo un `slug`.
+El dominio de cada tienda identifica el tenant en el frontend: cada negocio vive en un sitio independiente, construido en build time con `PUBLIC_BUSINESS_SLUG`.
 
 ```
-dominio.com/hamburgueseria-juan
-dominio.com/pizzeria-maria
+pizzeriamaria.com
+hamburgueseria-juan.com
 ```
 
-El slug tiene utilidad para navegación y URLs.
+Cada negocio conserva además un `slug` legible en la DB como identificador público (admin, APIs, referencias).
 
 No es utilizado como mecanismo de seguridad.
 
@@ -403,24 +404,19 @@ Se debe mantener las imágenes optimizadas para reducir:
                          │ Storage           │
                          └─────────┬─────────┘
                                    │
-                          ┌────────┴────────┐
-                          │                 │
-                          ▼                 ▼
-                    TIENDA ASTRO       ADMIN ASTRO
-                          │                 │
-                          │                 │
-                       Cliente           Negocio
-                          │                 │
-                       Carrito          CRUD catálogo
-                          │                 │
-                          ▼                 │
-                      WhatsApp              │
-                          │                 │
-                          ▼                 │
-                       Negocio              │
-                                            │
-                                            └──► Supabase
+                    ┌──────────────┴──────────────┐
+                    ▼                             ▼
+          ADMIN CENTRAL (1)                TIENDAS (N)
+          1 app, 1 dominio                mismo código fuente,
+          RLS aísla por negocio           1 build por negocio
+          CRUD catálogo                   (PUBLIC_BUSINESS_SLUG)
+                    │                             │
+                 Negocio                       Cliente
+                                                  │
+                                          Carrito → WhatsApp → Negocio
 ```
+
+*Decisión de arquitectura; la implementación del build por tenant está pendiente.*
 
 # Decisiones centrales
 
@@ -431,7 +427,7 @@ Se debe mantener las imágenes optimizadas para reducir:
 5. **Supabase Auth** gestiona la identidad de los usuarios administrativos.
 6. La relación usuario-negocio se gestiona mediante una entidad de pertenencia.
 7. El catálogo es multi-negocio desde el diseño.
-8. El panel administrativo es propio y esta integrado en Astro.
+8. El panel administrativo es único y central (una sola app Astro); RLS aísla los datos de cada negocio.
 9. **React no es un requisito**; se incorporará sólo si una interfaz concreta lo justifica.
 10. No se implementa una API propia.
 11. El carrito es temporal y estará en el cliente.
@@ -442,3 +438,4 @@ Se debe mantener las imágenes optimizadas para reducir:
 16. Se prioriza desactivar productos antes que eliminarlos físicamente.
 17. Las validaciones de negocio importantes deben estar respaldadas por la base de datos.
 18. Las relaciones entre entidades deben impedir referencias entre negocios diferentes.
+19. Backend y admin únicos; tienda independiente por negocio (mismo código, build por tenant con `PUBLIC_BUSINESS_SLUG`).

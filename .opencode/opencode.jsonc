@@ -15,7 +15,7 @@
     },
     "supabase": {
       "type": "remote",
-      "url": "{env:MCP_SUPABASE_URL}",
+      "url": "{env:MCP_URL_SUPABASE_PEDIDOS}",
       "enabled": true,
     },
   },

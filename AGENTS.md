@@ -25,7 +25,8 @@ npm run preview
 - No custom backend API — Supabase client used directly from Astro
 - Cart is client-side only (localStorage/sessionStorage), not persisted
 - Orders sent via WhatsApp — no payment gateway, no order storage
-- Admin panel + public storefront in same Astro app
+- Admin: single central app; tenant isolation via RLS
+- Storefront: independent site per business — same codebase, one SSG build per tenant via `PUBLIC_BUSINESS_SLUG`
 
 ## Project Structure
 
@@ -41,6 +42,7 @@ src/
 
 Copy `.env.example` → `.env` and fill:
 - `API_SUPABASE_URL` — Supabase project URL
+- `PUBLIC_BUSINESS_SLUG` — tenant target of the build (required for storefront build; optional in dev)
 - `MCP_SUPABASE_URL` — For opencode MCP integration (optional)
 
 ## Important Conventions
@@ -49,7 +51,7 @@ Copy `.env.example` → `.env` and fill:
 - **Data isolation:** Every entity tied to `business_id`. Cross-tenant references prevented by DB constraints.
 - **Soft deletes:** `deleted_at` timestamp cascade, not reversible.
 - **Validation:** Frontend for UX only; all integrity enforced in DB.
-- **Public IDs:** Businesses use readable `slug` for URLs; not a security mechanism.
+- **Public IDs:** Businesses use readable `slug` as public identifier (DB/admin); each storefront is identified by its own domain, not by slug path. Not a security mechanism.
 
 ## Development Notes
 
