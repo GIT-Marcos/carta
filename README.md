@@ -1,0 +1,444 @@
+Decisiones de arquitectura — Plataforma de pedidos y catálogo.
+
+# 1. Objetivo del proyecto
+
+El sistema será una plataforma web para negocios gastronómicos que permita publicar y administrar su catálogo de productos y facilitar la generación de pedidos. Los negocios tienen posibilidad de modificar los datos de los productos que estos venden mediante un panel de administrador; los clientes UNICAMENTE agregan al carro para poder enviar un mensaje de whatsapp al negocio.  Se gestionan sesiones de negocios; no se gestionan sesiones de clientes.
+
+El cliente final puede:
+
+- consultar el catálogo;
+- seleccionar productos;
+- seleccionar variantes, tamaños o cantidades;
+- agregar productos al carrito;
+- consultar el total;
+- enviar el pedido al negocio mediante WhatsApp.
+
+El negocio puede:
+
+- administrar productos;
+- modificar precios;
+- administrar variantes;
+- administrar promociones;
+- activar o desactivar productos;
+- gestionar la información relevante de su catálogo desde un panel administrativo.
+
+El sistema **no es un sistema completo de gestión de pedidos ni de pagos**; se evita deliberadamente introducir gestión de pagos al alcance del proyecto.
+
+---
+
+# 2. Principios
+
+La información persistente del catálogo esta almacenada en PostgreSQL mediante Supabase.
+El frontend no es una fuente de verdad.
+El navegador podrá mantener temporalmente el estado del carrito, pero ese estado no constituye información persistente del sistema.
+
+---
+
+# 3. Stack tecnológico
+
+La arquitectura base es:
+
+**Frontend / aplicación web**
+
+- Astro
+- TypeScript
+
+**Backend / infraestructura de datos**
+
+- Supabase
+- PostgreSQL
+- Supabase Auth
+- Supabase Storage cuando sean necesarias imágenes u otros archivos
+- Supabase Row Level Security (RLS)
+
+No se implementa una API backend propia; la API proporcionada por Supabase es suficiente para las operaciones normales de la aplicación.
+
+### Estilos
+
+**CSS nativo estructurado** — Sin dependencias de styling.
+
+- **Metodología**: BEM para componentes, variables CSS para tokens
+- **Theming multi-tenant**: Override de variables por `data-business-id` en `<html>`
+- **Organización**: `@layer base, tokens, components, utilities` en `global.css`
+- **Componentes**: Scoped CSS en `.astro` + imports globales para shared
+- **Razón**: Control total, theming dinámico trivial, 0 build overhead, cacheable
+
+---
+
+# 4. Arquitectura multi-negocio
+
+Se utiliza un modelo **multi-tenant dentro de una única base de datos PostgreSQL** en lugar de un proyecto Supabase independiente para cada negocio. Por esto, cada negocio es una entidad dentro de la misma base de datos.
+
+Conceptualmente:
+
+```
+Supabase
+└── PostgreSQL
+    ├── Negocio A
+    ├── Negocio B
+    ├── Negocio C
+    └── ...
+```
+
+---
+
+# 5. Aislamiento de datos entre negocios
+
+Los datos de distintos negocios nunca deben mezclarse. El aislamiento no depende exclusivamente del frontend.
+
+Cada dato perteneciente a un negocio debe estar asociado, directa o indirectamente, a ese negocio.
+
+El sistema utiliza `business_id` como identificador del tenant cuando corresponde.
+
+Conceptualmente:
+
+```
+Business
+ ├── Categories
+ ├── Products
+ │    └── Variants
+ └── Promotions
+      └── Promotion items
+```
+
+Las relaciones entre entidades deberán respetar el límite del negocio.
+
+```
+Promoción del negocio A
+       ↓
+solo puede contener
+       ↓
+productos del negocio A
+```
+
+No es suficiente con agregar `business_id` a las tablas: las relaciones y restricciones deben diseñarse para evitar referencias cruzadas entre tenants.
+
+---
+
+# 6. Seguridad
+
+Row Level Security es la capa principal de seguridad.
+
+La seguridad debe garantizar que un usuario autenticado solamente puede acceder a lo que su negocio le compete (ver punto 5) sin posibilidad de lectura o escritura sobre datos de otros negocios.
+
+El frontend no es considerado una frontera de seguridad.
+
+Aunque el cliente pueda enviar identificadores de negocio, producto u otros datos manipulables, PostgreSQL/RLS deberá impedir operaciones no autorizadas.
+
+---
+
+# 7. Quienes usan le sistema
+
+## Usuarios
+Son las personas que trabajan en los negocios, se estiman 1-3 por negocio; se gestionarán mediante Supabase Auth.
+
+```
+Usuario
+   │
+   ▼
+Business Membership
+   │
+   ▼
+Negocio
+```
+
+Esto permite que un usuario pueda pertenecer a un único negocio, pero mantiene abierta la posibilidad de que en el futuro un usuario pueda administrar varios negocios.
+
+**PENDIENTE** No se han decidido roles todavía.
+
+## Clientes
+Son las personas que estan interesadas en comprarle a los negocios. Solo tienen acceso a la tienda pública; no necesitan registrarse, solo agregan cosas al carro y avisan la negocio.
+
+## Separación entre tienda y administración
+
+La aplicación Astro contiene dos áreas conceptualmente diferentes:
+
+```
+Aplicación Astro
+│
+├── Tienda pública
+│
+└── Panel administrativo
+```
+
+La tienda estará orientada al cliente final.
+
+El panel estará orientado al negocio.
+
+Ambas utilizarán el mismo backend y el mismo modelo de datos.
+---
+
+# 8. Catálogo
+
+El catálogo es la parte central del sistema.
+
+Las entidades principales son:
+
+- negocios
+- categorías
+- productos
+- variantes
+- promociones
+- elementos de promociones
+
+La estructura permite representar productos vendibles, similaresa a un detalle de venta:
+
+- por unidad
+- por peso
+- con diferentes tamaños
+- con diferentes precios según variante
+
+Ejemplo conceptual:
+
+```
+Hamburguesa
+ ├── Mediana
+ ├── Grande
+ └── XL
+
+Ñoquis
+ └── precio por kg
+
+Empanada
+ └── precio por unidad
+```
+
+El modelo separa el concepto de producto del concepto de variante cuando corresponda.
+
+---
+
+# 9. Promociones
+
+Las promociones se tratan como una entidad propia.
+
+Una promoción está compuesta por múltiples productos o variantes.
+
+Ejemplo:
+
+```
+Combo familiar
+
+2 × Hamburguesa Grande
+1 × Papas
+2 × Gaseosas
+
+Precio final: $X
+```
+
+El precio de la promoción es independiente de la suma de los precios individuales cuando corresponda.
+
+Las relaciones entre promociones y productos deberán estar restringidas al mismo negocio.
+
+Un negocio nunca podrá incorporar accidentalmente productos pertenecientes a otro negocio en una promoción.
+
+---
+
+# 10. Eliminación y disponibilidad de productos
+
+- Los productos o variantes pueden estar diponibles/no disponibles. Esto es modificable por elección del usuario del negocio cuando quiera; el producto o variante aparecerá igualmente a los clientes con un indicador avisando de ser necesario.
+
+- Los productos o variantes pueden ser borrados por elección del usuario del negocio. Esto se marca en DB como soft-delete por una columna timestamp "deleted_at". El borrado se extiende en cascada. No es reversible por el usuario; no se muestra los clientes.
+
+---
+
+# 11. Pedidos y carrito
+
+**No se almacenan pedidos en base de datos**.
+
+El flujo es:
+
+```
+Catálogo
+   ↓
+Carrito
+   ↓
+Generación del mensaje
+   ↓
+WhatsApp
+   ↓
+Negocio
+```
+No existe pasarela de pago o gestion de pago en todo el sistema; el sistema no tiene responsabilidad sobre nada relacionado a la gestión de pagos.
+El carrito permite cargar productos, mostrar información de la compra y redactar un mensaje predeterminado de whatsapp para hacer el pedido. Este es temporal y pertenece al navegador del cliente.
+El negocio recibe el pedido en WhatsApp y continúa allí el proceso de confirmación.
+
+El sistema almacena en el carrito principalmente referencias a:
+
+- producto
+- variante
+- cantidad
+
+El carrito no es considerado la fuente de verdad del precio; el catálogo de Supabase será la referencia para la información vigente del producto.
+
+---
+
+# 14. Panel administrativo
+
+El panel está orientado específicamente a las necesidades del negocio.
+
+Las operaciones iniciales son principalmente CRUD:
+
+## Productos
+
+- listar
+- crear
+- editar
+- borrar
+- activar/desactivar
+- seleccionar categoría
+
+## Categorías
+
+- listar
+- crear
+- editar
+- borrar
+- agregar producto
+
+## Variantes
+
+- crear
+- editar
+- borrar
+- activar/desactivar
+- establecer precio
+- configurar unidad/tamaño
+
+## Promociones
+
+- listar
+- crear
+- editar
+- borrar
+- activar/desactivar
+- agregar producto
+- agregar variante
+
+---
+
+# 17. Fuente de datos del catálogo
+
+La tienda consulta el catálogo desde Supabase.
+
+El panel administrativo modifica ese mismo catálogo.
+
+ Por lo tanto:
+
+```
+               PostgreSQL
+              /          \
+             /            \
+        Tienda             Admin
+```
+
+No existen copias independientes del catálogo que deban sincronizarse.
+
+---
+
+# 18. Validaciones
+
+Las validaciones se realizan en diferentes niveles.
+
+## En interfaz:
+Validaciones de campos para UX
+
+## En DB:
+Proteger integridad de datos, restricciones de tipo, etc.
+
+```
+Frontend
+   ↓
+buena experiencia de usuario
+
+Base de datos
+   ↓
+integridad y seguridad
+```
+
+**Ninguna validación es exclusiva del frontend, toda validación está garantizada por el backend.**
+
+---
+
+# 20. Identificadores públicos
+
+Los negocios tienen un identificador público legible, por ejemplo un `slug`.
+
+```
+dominio.com/hamburgueseria-juan
+dominio.com/pizzeria-maria
+```
+
+El slug tiene utilidad para navegación y URLs.
+
+No es utilizado como mecanismo de seguridad.
+
+La autorización sigue dependiendo de Auth + RLS.
+
+---
+
+# 21. Imágenes
+
+Las imágenes de productos se almacenan mediante Supabase Storage.
+
+PostgreSQL conserva la información necesaria para relacionar la imagen con la entidad correspondiente.
+
+Se debe mantener las imágenes optimizadas para reducir:
+
+- almacenamiento
+- transferencia
+- tiempos de carga
+- costes de Supabase
+
+---
+
+# 26. Arquitectura
+
+```
+                         ┌───────────────────┐
+                         │     SUPABASE      │
+                         │                   │
+                         │ PostgreSQL        │
+                         │ Auth              │
+                         │ RLS               │
+                         │ Storage           │
+                         └─────────┬─────────┘
+                                   │
+                          ┌────────┴────────┐
+                          │                 │
+                          ▼                 ▼
+                    TIENDA ASTRO       ADMIN ASTRO
+                          │                 │
+                          │                 │
+                       Cliente           Negocio
+                          │                 │
+                       Carrito          CRUD catálogo
+                          │                 │
+                          ▼                 │
+                      WhatsApp              │
+                          │                 │
+                          ▼                 │
+                       Negocio              │
+                                            │
+                                            └──► Supabase
+```
+
+# Decisiones centrales
+
+1. **Astro** es la tecnología principal de la aplicación.
+2. **Supabase/PostgreSQL** es el backend y la fuente de verdad.
+3. Hay **varios negocios dentro de una única base de datos**.
+4. El aislamiento entre negocios se realiza mediante **RLS**.
+5. **Supabase Auth** gestiona la identidad de los usuarios administrativos.
+6. La relación usuario-negocio se gestiona mediante una entidad de pertenencia.
+7. El catálogo es multi-negocio desde el diseño.
+8. El panel administrativo es propio y esta integrado en Astro.
+9. **React no es un requisito**; se incorporará sólo si una interfaz concreta lo justifica.
+10. No se implementa una API propia.
+11. El carrito es temporal y estará en el cliente.
+12. Los pedidos no se almacenan.
+13. WhatsApp es el canal de cierre de la operación.
+14. No se implementa una pasarela de pagos.
+15. Las promociones pueden contener múltiples productos/variantes y tienen su propio precio.
+16. Se prioriza desactivar productos antes que eliminarlos físicamente.
+17. Las validaciones de negocio importantes deben estar respaldadas por la base de datos.
+18. Las relaciones entre entidades deben impedir referencias entre negocios diferentes.
