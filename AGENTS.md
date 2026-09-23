@@ -3,17 +3,22 @@
 ## Quick Start
 
 ```bash
-# Install deps
+# Install deps (all workspaces)
 npm install
 
-# Dev server (background mode recommended)
-astro dev --background
+# Dev servers (pick one; default port 4321)
+npm run dev:store      # storefront genérico
+npm run dev:admin      # panel admin central
+npm run dev:x-site     # sitio personalizado x-site
 
-# Build for production
+# Build for production (las 3 apps)
 npm run build
 
-# Preview production build
-npm run preview
+# Or build one app
+npm run build:admin    # build:store / build:x-site
+
+# Preview (dentro del workspace, ej. storefront)
+npm run preview -w @pedidos/storefront
 ```
 
 ## Architecture Overview
@@ -27,15 +32,19 @@ npm run preview
 - Orders sent via WhatsApp — no payment gateway, no order storage
 - Admin: single central app; tenant isolation via RLS
 - Storefront: independent site per business — same codebase, one SSG build per tenant via `PUBLIC_BUSINESS_SLUG`
+- Monorepo (npm workspaces): `apps/*` + `packages/*`; Astro deps live in each app's `package.json`, never at the root
 
 ## Project Structure
 
 ```
-src/
-├── pages/           # Astro routes (storefront + admin)
-├── layouts/         # Shared layouts
-├── styles/          # Global CSS
-└── ...              # Components, lib, utilities as needed
+/  (workspace — no es un proyecto Astro)
+├── apps/
+│   ├── admin/         # @pedidos/admin — panel central (package.json, astro.config.mjs, tsconfig, src/)
+│   ├── storefront/    # @pedidos/storefront — tienda genérica multi-tenant (sitemap + env schema)
+│   └── x-site/        # @pedidos/x-site — sitio personalizado fijo (build propio, dominio propio futuro)
+└── packages/
+    ├── core/          # @pedidos/core — lógica compartida (vacío por ahora)
+    └── ui/            # @pedidos/ui — componentes/estilos compartidos (vacío por ahora)
 ```
 
 ## Environment
@@ -44,6 +53,8 @@ Copy `.env.example` → `.env` and fill:
 - `API_SUPABASE_URL` — Supabase project URL
 - `PUBLIC_BUSINESS_SLUG` — tenant target of the build (required for storefront build; optional in dev)
 - `MCP_SUPABASE_URL` — For opencode MCP integration (optional)
+
+`.env` lives at the repo root and is shared by all apps via `vite.envDir: '../../'` in each `astro.config.mjs`. `PUBLIC_BUSINESS_SLUG` must NOT be filled in the root `.env` for production — pass it per build/CLI (otherwise it leaks to the other apps).
 
 ## Important Conventions
 
@@ -57,6 +68,7 @@ Copy `.env.example` → `.env` and fill:
 
 - Node ≥22.12.0 required
 - `esbuild` allowScripts enabled
+- Monorepo: never install deps at the root (e.g. `npm i astro`) — always `npm i <pkg> -w @pedidos/<app>`
 - No test/lint/typecheck scripts configured yet
 - React/Svelte/Vue only if a specific UI justifies it
 

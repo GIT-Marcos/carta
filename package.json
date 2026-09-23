@@ -1,18 +1,23 @@
 {
   "name": "pedidos",
+  "private": true,
   "type": "module",
   "version": "0.0.1",
   "engines": {
     "node": ">=22.12.0"
   },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
-    "dev": "astro dev",
-    "build": "astro build",
-    "preview": "astro preview",
-    "astro": "astro"
-  },
-  "dependencies": {
-    "astro": "^7.3.4"
+    "dev:admin": "npm run dev -w @pedidos/admin",
+    "dev:store": "npm run dev -w @pedidos/storefront",
+    "dev:x-site": "npm run dev -w @pedidos/x-site",
+    "build:admin": "npm run build -w @pedidos/admin",
+    "build:store": "npm run build -w @pedidos/storefront",
+    "build:x-site": "npm run build -w @pedidos/x-site",
+    "build": "npm run build:admin && npm run build:store && npm run build:x-site"
   },
   "allowScripts": {
     "esbuild": true
