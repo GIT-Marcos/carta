@@ -9,7 +9,7 @@ npm install
 # Dev servers (pick one; default port 4321)
 npm run dev:store      # storefront genérico
 npm run dev:admin      # panel admin central
-npm run dev:x-site     # sitio personalizado x-site
+npm run dev:x-site     # ejemplo de sitio personalizado
 
 # Build for production (las 3 apps)
 npm run build
