@@ -50,9 +50,10 @@ npm run preview -w @pedidos/storefront
 ## Environment
 
 Copy `.env.example` → `.env` and fill:
-- `API_SUPABASE_URL` — Supabase project URL
+- `SUPABASE_URL` — Supabase project URL
+- `SUPABASE_PUBLISHABLE_KEY` — publishable key (cliente); jamás `service_role`
 - `PUBLIC_BUSINESS_SLUG` — tenant target of the build (required for storefront build; optional in dev)
-- `MCP_SUPABASE_URL` — For opencode MCP integration (optional)
+- `MCP_URL_SUPABASE_PEDIDOS` — For opencode MCP integration (optional)
 
 `.env` lives at the repo root and is shared by all apps via `vite.envDir: '../../'` in each `astro.config.mjs`. `PUBLIC_BUSINESS_SLUG` must NOT be filled in the root `.env` for production — pass it per build/CLI (otherwise it leaks to the other apps).
 
@@ -69,6 +70,8 @@ Copy `.env.example` → `.env` and fill:
 - Node ≥22.12.0 required
 - `esbuild` allowScripts enabled
 - Monorepo: never install deps at the root (e.g. `npm i astro`) — always `npm i <pkg> -w @pedidos/<app>`
+- **DB workflow remote-only** (máquina 8 GB; el stack local de Supabase exige 7 GB de RAM para Docker): migraciones vía CLI sin `supabase start` (`link` + `db push`) y SQL ad-hoc vía MCP. Usuarios de prueba se crean por Dashboard, no por SQL en `auth.users`.
+- **Credenciales dev:** `demo@pedidos.tests` (cliente ficticio persistente, plan genérico — ver `supabase/seed.sql`).
 - No test/lint/typecheck scripts configured yet
 - React/Svelte/Vue only if a specific UI justifies it
 
@@ -87,7 +90,7 @@ Estructura: `src/styles/{global.css, tokens.css, components/, utilities.css}`
 Configured in `.opencode/opencode.jsonc`:
 - Context7 (library docs)
 - Astro docs
-- Supabase (requires `MCP_SUPABASE_URL` env)
+- Supabase (requires `MCP_URL_SUPABASE_PEDIDOS` env)
 
 ## Reference
 
