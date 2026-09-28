@@ -294,6 +294,31 @@ El carrito no es considerado la fuente de verdad del precio; el catálogo de Sup
 
 ---
 
+# 12. Renderizado de la tienda: SSG shell + catálogo en vivo
+
+## Decisión
+
+Cada tienda se genera como **sitio estático (SSG)** cuyo build produce únicamente el **shell**: estructura HTML/CSS, theming y branding del negocio, metadata y SEO base, e identidad del tenant (`business_id`).
+
+El **catálogo** (categorías, productos, variantes y promociones) **no se congela en el build**: se consulta en **runtime desde el navegador** contra Supabase con la key publishable, filtrando por `business_id`. La RLS anon es la frontera de visibilidad: solo el catálogo activo es legible; la disponibilidad (`is_available`) la interpreta el cliente en la tienda.
+
+## Consecuencias
+
+- Los cambios del negocio en el panel administrativo se reflejan **al instante**, sin rebuild ni intervención del desarrollador.
+- El carrito (temporal, en el navegador) y el armado del pedido operan sobre este catálogo en vivo; el precio vigente se toma de la base en el momento del pedido (§11).
+- El build por tenant (`PUBLIC_BUSINESS_SLUG`) identifica el negocio e inyecta su identidad; no contiene una copia del catálogo.
+
+## Tradeoff aceptado
+
+El **SEO de productos individuales es limitado**: el catálogo se renderiza con JavaScript, por lo que los productos no quedan indexados como HTML estático. El shell y la metadata del negocio sí son indexables. Es aceptable en la etapa actual (negocios locales, tráfico por mapa y redes).
+
+## Alternativas descartadas
+
+- **Rebuild-on-webhook** (Database Webhooks de Supabase → build hook del hosting): descartado por latencia (cola de webhooks + build + deploy), complejidad multi-tenant (N tiendas = N pipelines) y consumo de recursos del hosting en plan gratuito.
+- **SSR/ISR**: pospuesto, no descartado. Si el SEO por producto se vuelve crítico, la evolución prevista es SSR on-demand con caché (Astro 7), reutilizando la misma capa de datos. No es la decisión actual.
+
+---
+
 # 14. Panel administrativo
 
 El panel está orientado específicamente a las necesidades del negocio.
@@ -346,7 +371,7 @@ Las operaciones iniciales son principalmente CRUD:
 
 # 17. Fuente de datos del catálogo
 
-La tienda consulta el catálogo desde Supabase.
+La tienda consulta el catálogo desde Supabase **en runtime, desde el navegador** (ver §12): el catálogo no se congela en el build; se lee en vivo contra la base con la key publishable, y la RLS anon garantiza que solo lo activo es legible.
 
 El panel administrativo modifica ese mismo catálogo.
 
@@ -359,7 +384,7 @@ El panel administrativo modifica ese mismo catálogo.
         Tienda             Admin
 ```
 
-No existen copias independientes del catálogo que deban sincronizarse.
+No existen copias independientes del catálogo que deban sincronizarse: la tienda y el admin leen/escriben la misma fuente, en el mismo estado vigente.
 
 ---
 
@@ -437,13 +462,15 @@ Se debe mantener las imágenes optimizadas para reducir:
           1 app, 1 dominio                mismo código fuente,
           RLS aísla por negocio           1 build por negocio
           CRUD catálogo                   (PUBLIC_BUSINESS_SLUG)
+                                          shell + catálogo en vivo
+                                          desde el navegador (§12)
                     │                             │
                  Negocio                       Cliente
                                                   │
                                           Carrito → WhatsApp → Negocio
 ```
 
-*Decisión de arquitectura; la implementación del build por tenant está pendiente.*
+*Decisión de arquitectura; la implementación del build por tenant (shell) está pendiente. El renderizado de la tienda es SSG shell + catálogo en vivo desde el navegador (§12).*
 
 # Decisiones centrales
 
@@ -465,5 +492,5 @@ Se debe mantener las imágenes optimizadas para reducir:
 16. Se prioriza desactivar u ocultar antes que borrar; el borrado es físico, irreversible y validado por la base de datos.
 17. Las validaciones de negocio importantes deben estar respaldadas por la base de datos.
 18. Las relaciones entre entidades deben impedir referencias entre negocios diferentes.
-19. Backend y admin únicos; tienda independiente por negocio (mismo código, build por tenant con `PUBLIC_BUSINESS_SLUG`).
+19. Backend y admin únicos; tienda independiente por negocio (mismo código, build por tenant con `PUBLIC_BUSINESS_SLUG`) que genera el shell estático y sirve el catálogo en vivo desde el navegador (§12).
 20. No existe borrado lógico (soft-delete): los estados activo/disponible controlan visibilidad y venta, y el borrado físico es irreversible.

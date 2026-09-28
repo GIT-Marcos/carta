@@ -31,7 +31,7 @@ npm run preview -w @pedidos/storefront
 - Cart is client-side only (localStorage/sessionStorage), not persisted
 - Orders sent via WhatsApp — no payment gateway, no order storage
 - Admin: single central app; tenant isolation via RLS
-- Storefront: independent site per business — same codebase, one SSG build per tenant via `PUBLIC_BUSINESS_SLUG`
+- Storefront: independent site per business — same codebase, one SSG build per tenant via `PUBLIC_BUSINESS_SLUG`; the build outputs the shell (branding/SEO) and the catalog is fetched live from the browser (see README §12)
 - Monorepo (npm workspaces): `apps/*` + `packages/*`; Astro deps live in each app's `package.json`, never at the root
 
 ## Project Structure
