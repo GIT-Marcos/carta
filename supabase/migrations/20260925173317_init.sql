@@ -1,11 +1,12 @@
--- Entidades mínimas + RLS — Fase 0 (remote-only)
+create extension if not exists citext;
+
+-- ── Tenant y membresías ────────────────────────────────
 create table public.businesses (
   id bigint generated always as identity primary key,
   name text not null,
   slug text not null unique,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  deleted_at timestamptz
+  updated_at timestamptz not null default now()
 );
 
 create table public.business_memberships (
@@ -15,23 +16,156 @@ create table public.business_memberships (
   primary key (user_id, business_id)
 );
 
+-- ── Catálogo ───────────────────────────────────────────
+create table public.categories (
+  id bigint generated always as identity primary key,
+  business_id bigint not null references public.businesses(id) on delete cascade,
+  name citext not null,
+  description text,
+  priority numeric not null default 0,
+  is_available boolean not null default true,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint categories_business_name_key unique (business_id, name),
+  constraint categories_business_priority_key unique (business_id, priority),
+  constraint categories_state_check check (is_active or not is_available)
+);
+
+create table public.products (
+  id bigint generated always as identity primary key,
+  business_id bigint not null references public.businesses(id) on delete cascade,
+  category_id bigint references public.categories(id) on delete set null,
+  name citext not null,
+  description text,
+  is_available boolean not null default true,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint products_business_name_key unique (business_id, name),
+  constraint products_state_check check (is_active or not is_available)
+);
+
+create table public.variants (
+  id bigint generated always as identity primary key,
+  business_id bigint not null references public.businesses(id) on delete cascade,
+  product_id bigint not null references public.products(id) on delete cascade,
+  name citext not null,
+  size text,
+  unit text not null,
+  price numeric(10,2) not null,
+  is_available boolean not null default true,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint variants_business_product_name_key unique (business_id, product_id, name),
+  constraint variants_unit_check check (unit in ('unidad', 'kg', 'lt')),
+  constraint variants_price_check check (price >= 0),
+  constraint variants_state_check check (is_active or not is_available)
+);
+
+create table public.promotions (
+  id bigint generated always as identity primary key,
+  business_id bigint not null references public.businesses(id) on delete cascade,
+  name citext not null,
+  description text,
+  days integer[] not null default '{}',
+  price numeric(10,2) not null,
+  is_available boolean not null default true,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint promotions_business_name_key unique (business_id, name),
+  constraint promotions_days_check check (days <@ array[0,1,2,3,4,5,6]::int[]),
+  constraint promotions_price_check check (price >= 0),
+  constraint promotions_state_check check (is_active or not is_available)
+);
+
+create table public.promotion_items (
+  promotion_id bigint not null,
+  variant_id bigint not null,
+  quantity integer not null,
+  business_id bigint not null,
+  constraint promotion_items_pkey primary key (promotion_id, variant_id),
+  constraint promotion_items_promotion_fk
+    foreign key (promotion_id, business_id)
+    references public.promotions (id, business_id)
+    on delete cascade,
+  constraint promotion_items_variant_fk
+    foreign key (variant_id, business_id)
+    references public.variants (id, business_id)
+    on delete restrict,
+  constraint promotion_items_quantity_check check (quantity > 0)
+);
+
+-- ── RLS: habilitada en TODAS las tablas ────────────────
 alter table public.businesses enable row level security;
 alter table public.business_memberships enable row level security;
+alter table public.categories enable row level security;
+alter table public.products enable row level security;
+alter table public.variants enable row level security;
+alter table public.promotions enable row level security;
+alter table public.promotion_items enable row level security;
 
--- Solo los miembros de un negocio leen ese negocio
-create policy "members read own business"
-  on public.businesses for select
-  to authenticated
-  using (id in (
-    select business_id from public.business_memberships
-    where user_id = (select auth.uid())
-  ));
+-- Tenants: solo miembros
+create policy "members read own business" on public.businesses
+  for select to authenticated
+  using (id in (select business_id from public.business_memberships where user_id = (select auth.uid())));
 
--- Cada usuario solo ve sus propias memberships
-create policy "users read own memberships"
-  on public.business_memberships for select
-  to authenticated
+create policy "users read own memberships" on public.business_memberships
+  for select to authenticated
   using (user_id = (select auth.uid()));
 
+-- Catálogo: lectura pública SOLO de lo activo
+create policy "catalog public read active" on public.categories
+  for select to anon using (is_active);
+create policy "catalog public read active" on public.products
+  for select to anon using (is_active);
+create policy "catalog public read active" on public.variants
+  for select to anon using (is_active);
+create policy "catalog public read active" on public.promotions
+  for select to anon using (is_active);
+create policy "promotion items public read active promotion" on public.promotion_items
+  for select to anon
+  using (exists (
+    select 1 from public.promotions p
+    where p.id = promotion_id and p.is_active
+  ));
+
+-- Catálogo: gestión completa por miembros del negocio
+create policy "members manage own categories" on public.categories
+  for all to authenticated
+  using (business_id in (select business_id from public.business_memberships where user_id = (select auth.uid())))
+  with check (business_id in (select business_id from public.business_memberships where user_id = (select auth.uid())));
+
+create policy "members manage own products" on public.products
+  for all to authenticated
+  using (business_id in (select business_id from public.business_memberships where user_id = (select auth.uid())))
+  with check (business_id in (select business_id from public.business_memberships where user_id = (select auth.uid())));
+
+create policy "members manage own variants" on public.variants
+  for all to authenticated
+  using (business_id in (select business_id from public.business_memberships where user_id = (select auth.uid())))
+  with check (business_id in (select business_id from public.business_memberships where user_id = (select auth.uid())));
+
+create policy "members manage own promotions" on public.promotions
+  for all to authenticated
+  using (business_id in (select business_id from public.business_memberships where user_id = (select auth.uid())))
+  with check (business_id in (select business_id from public.business_memberships where user_id = (select auth.uid())));
+
+create policy "members manage own promotion items" on public.promotion_items
+  for all to authenticated
+  using (business_id in (select business_id from public.business_memberships where user_id = (select auth.uid())))
+  with check (business_id in (select business_id from public.business_memberships where user_id = (select auth.uid())));
+
+-- ── Índices ────────────────────────────────────────────
 create index business_memberships_user_id_idx on public.business_memberships (user_id);
 create index business_memberships_business_id_idx on public.business_memberships (business_id);
+create index categories_business_id_idx on public.categories (business_id);
+create index products_business_id_idx on public.products (business_id);
+create index products_category_id_idx on public.products (category_id);
+create index variants_business_id_idx on public.variants (business_id);
+create index variants_product_id_idx on public.variants (product_id);
+create index promotions_business_id_idx on public.promotions (business_id);
+create index promotion_items_business_id_idx on public.promotion_items (business_id);
+create index promotion_items_variant_id_idx on public.promotion_items (variant_id);
