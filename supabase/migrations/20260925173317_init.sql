@@ -22,43 +22,47 @@ create table public.categories (
   business_id bigint not null references public.businesses(id) on delete cascade,
   name citext not null,
   description text,
-  priority numeric not null default 0,
+  priority integer not null default 0,
   is_available boolean not null default true,
   is_active boolean not null default true,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
   constraint categories_business_name_key unique (business_id, name),
-  constraint categories_business_priority_key unique (business_id, priority),
+  constraint categories_id_business_key unique (id, business_id),
   constraint categories_state_check check (is_active or not is_available)
 );
 
 create table public.products (
   id bigint generated always as identity primary key,
   business_id bigint not null references public.businesses(id) on delete cascade,
-  category_id bigint references public.categories(id) on delete set null,
+  category_id bigint,
   name citext not null,
   description text,
   is_available boolean not null default true,
   is_active boolean not null default true,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
   constraint products_business_name_key unique (business_id, name),
+  constraint products_id_business_key unique (id, business_id),
+  constraint products_category_business_fk
+    foreign key (category_id, business_id)
+    references public.categories (id, business_id)
+    on delete set null (category_id),
   constraint products_state_check check (is_active or not is_available)
 );
 
 create table public.variants (
   id bigint generated always as identity primary key,
   business_id bigint not null references public.businesses(id) on delete cascade,
-  product_id bigint not null references public.products(id) on delete cascade,
+  product_id bigint not null,
   name citext not null,
   size text,
   unit text not null,
   price numeric(10,2) not null,
   is_available boolean not null default true,
   is_active boolean not null default true,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
   constraint variants_business_product_name_key unique (business_id, product_id, name),
+  constraint variants_id_business_key unique (id, business_id),
+  constraint variants_product_business_fk
+    foreign key (product_id, business_id)
+    references public.products (id, business_id)
+    on delete cascade,
   constraint variants_unit_check check (unit in ('unidad', 'kg', 'lt')),
   constraint variants_price_check check (price >= 0),
   constraint variants_state_check check (is_active or not is_available)
@@ -73,13 +77,15 @@ create table public.promotions (
   price numeric(10,2) not null,
   is_available boolean not null default true,
   is_active boolean not null default true,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
   constraint promotions_business_name_key unique (business_id, name),
+  constraint promotions_id_business_key unique (id, business_id),
   constraint promotions_days_check check (days <@ array[0,1,2,3,4,5,6]::int[]),
   constraint promotions_price_check check (price >= 0),
   constraint promotions_state_check check (is_active or not is_available)
 );
+
+comment on column public.promotions.days is
+  'Días válidos — convención JS Date.getDay(): 0=domingo, 1=lunes, 2=martes, 3=miércoles, 4=jueves, 5=viernes, 6=sábado. Array vacío {} = vale todos los días.';
 
 create table public.promotion_items (
   promotion_id bigint not null,
@@ -107,7 +113,10 @@ alter table public.variants enable row level security;
 alter table public.promotions enable row level security;
 alter table public.promotion_items enable row level security;
 
--- Tenants: solo miembros
+-- Tenants: lectura pública del negocio + solo miembros
+create policy "businesses public read" on public.businesses
+  for select to anon using (true);
+
 create policy "members read own business" on public.businesses
   for select to authenticated
   using (id in (select business_id from public.business_memberships where user_id = (select auth.uid())));
@@ -116,13 +125,29 @@ create policy "users read own memberships" on public.business_memberships
   for select to authenticated
   using (user_id = (select auth.uid()));
 
--- Catálogo: lectura pública SOLO de lo activo
+-- Catálogo: lectura pública SOLO de lo activo (con cadena de visibilidad completa)
 create policy "catalog public read active" on public.categories
   for select to anon using (is_active);
 create policy "catalog public read active" on public.products
-  for select to anon using (is_active);
+  for select to anon
+  using (
+    is_active
+    and (category_id is null or exists (
+      select 1 from public.categories c where c.id = category_id and c.is_active
+    ))
+  );
 create policy "catalog public read active" on public.variants
-  for select to anon using (is_active);
+  for select to anon
+  using (
+    is_active
+    and exists (
+      select 1 from public.products p
+      where p.id = product_id and p.is_active
+        and (p.category_id is null or exists (
+          select 1 from public.categories c where c.id = p.category_id and c.is_active
+        ))
+    )
+  );
 create policy "catalog public read active" on public.promotions
   for select to anon using (is_active);
 create policy "promotion items public read active promotion" on public.promotion_items
@@ -159,9 +184,9 @@ create policy "members manage own promotion items" on public.promotion_items
   with check (business_id in (select business_id from public.business_memberships where user_id = (select auth.uid())));
 
 -- ── Índices ────────────────────────────────────────────
-create index business_memberships_user_id_idx on public.business_memberships (user_id);
 create index business_memberships_business_id_idx on public.business_memberships (business_id);
 create index categories_business_id_idx on public.categories (business_id);
+create index categories_business_priority_idx on public.categories (business_id, priority);
 create index products_business_id_idx on public.products (business_id);
 create index products_category_id_idx on public.products (category_id);
 create index variants_business_id_idx on public.variants (business_id);
@@ -169,3 +194,22 @@ create index variants_product_id_idx on public.variants (product_id);
 create index promotions_business_id_idx on public.promotions (business_id);
 create index promotion_items_business_id_idx on public.promotion_items (business_id);
 create index promotion_items_variant_id_idx on public.promotion_items (variant_id);
+
+-- ── Trigger: mantener updated_at en businesses ────────
+create or replace function public.set_updated_at()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  new.updated_at := now();
+  return new;
+end;
+$$;
+
+revoke all on function public.set_updated_at() from public, anon, authenticated;
+
+create trigger businesses_set_updated_at
+  before update on public.businesses
+  for each row
+  execute function public.set_updated_at();

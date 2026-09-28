@@ -6,7 +6,7 @@ values ('Cliente Demo (Plan Genérico)', 'cliente-demo')
 on conflict (slug) do nothing;
 
 insert into public.business_memberships (user_id, business_id)
-values ('2f94e3db-9a5c-4461-afb1-0bfbcd97555c',
+values ('fefc4a1a-d809-497a-bba4-c165223f7798',
         (select id from public.businesses where slug = 'cliente-demo'))
 on conflict do nothing;
 
