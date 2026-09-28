@@ -182,7 +182,7 @@ Las entidades principales son:
 - promociones
 - elementos de promociones
 
-La estructura permite representar productos vendibles, similaresa a un detalle de venta:
+La estructura permite representar productos vendibles, similares a un detalle de venta:
 
 - por unidad
 - por peso
@@ -204,7 +204,7 @@ Empanada
  └── precio por unidad
 ```
 
-El modelo separa el concepto de producto del concepto de variante cuando corresponda.
+El modelo separa el **producto** (el plato, sin precio propio) de la **variante** (la unidad vendible, con precio, tamaño y unidad de medida). Un producto sin variantes no es vendible y no se muestra en la tienda. Las categorías son opcionales: un producto puede no pertenecer a ninguna. Las variantes de comidas y bebidas son **una única entidad**; la distinción entre ambos tipos no es estructural.
 
 ---
 
@@ -212,7 +212,7 @@ El modelo separa el concepto de producto del concepto de variante cuando corresp
 
 Las promociones se tratan como una entidad propia.
 
-Una promoción está compuesta por múltiples productos o variantes.
+Una promoción está compuesta por **variantes específicas** de comidas y/o bebidas, cada una con su **cantidad**.
 
 Ejemplo:
 
@@ -226,19 +226,40 @@ Combo familiar
 Precio final: $X
 ```
 
-El precio de la promoción es independiente de la suma de los precios individuales cuando corresponda.
+El precio de la promoción es independiente de la suma de los precios individuales.
 
-Las relaciones entre promociones y productos deberán estar restringidas al mismo negocio.
+Una promoción puede estar restringida a **determinados días de la semana**; fuera de esos días no puede agregarse al carrito. Sin restricción, vale todos los días.
 
-Un negocio nunca podrá incorporar accidentalmente productos pertenecientes a otro negocio en una promoción.
+Las relaciones entre promociones y variantes están restringidas al mismo negocio: un negocio nunca podrá incorporar variantes de otro negocio en una promoción.
 
 ---
 
-# 10. Eliminación y disponibilidad de productos
+# 10. Estados de catálogo, disponibilidad y borrado
 
-- Los productos o variantes pueden estar diponibles/no disponibles. Esto es modificable por elección del usuario del negocio cuando quiera; el producto o variante aparecerá igualmente a los clientes con un indicador avisando de ser necesario.
+Cada elemento del catálogo (categorías, productos, variantes y promociones) tiene dos estados independientes:
 
-- Los productos o variantes pueden ser borrados por elección del usuario del negocio. Esto se marca en DB como soft-delete por una columna timestamp "deleted_at". El borrado se extiende en cascada. No es reversible por el usuario; no se muestra los clientes.
+- **Activo / inactivo** (`is_active`) — decide la **visibilidad**. Lo inactivo solo lo ve el negocio en el panel; no aparece en la tienda.
+- **Disponible / no disponible** (`is_available`) — decide la **vendibilidad**. Lo no disponible sigue visible al cliente con un indicador ("no disponible por ahora").
+
+La combinación determina qué ve cada uno:
+
+```
+estado                       cliente            admin
+activo + disponible          ✓ se vende         ✓
+activo + no disponible       ✓ con aviso        ✓
+inactivo                     —                  ✓
+```
+
+Un producto inactivo, o cuya categoría está inactiva, no se muestra en la tienda. Un producto sin ninguna variante activa tampoco se muestra (no es vendible). La disponibilidad de un producto actúa sobre todas sus variantes.
+
+## Borrado
+
+No existe borrado lógico (soft-delete). El borrado es **físico, definitivo e irreversible**, y sus reglas están garantizadas por la base de datos, no solo por la interfaz:
+
+- **Categoría**: al borrarse, sus productos se conservan (quedan sin categoría).
+- **Producto**: el borrado arrastra a sus variantes. No se puede borrar si alguna de sus variantes pertenece a una promoción.
+- **Variante**: no se puede borrar si pertenece a una promoción.
+- **Promoción**: el borrado elimina también sus elementos.
 
 ---
 
@@ -286,6 +307,7 @@ Las operaciones iniciales son principalmente CRUD:
 - editar
 - borrar
 - activar/desactivar
+- marcar disponible/no disponible
 - seleccionar categoría
 
 ## Categorías
@@ -294,14 +316,18 @@ Las operaciones iniciales son principalmente CRUD:
 - crear
 - editar
 - borrar
+- activar/desactivar
+- marcar disponible/no disponible
 - agregar producto
 
 ## Variantes
 
+- listar
 - crear
 - editar
 - borrar
 - activar/desactivar
+- marcar disponible/no disponible
 - establecer precio
 - configurar unidad/tamaño
 
@@ -312,8 +338,9 @@ Las operaciones iniciales son principalmente CRUD:
 - editar
 - borrar
 - activar/desactivar
-- agregar producto
+- marcar disponible/no disponible
 - agregar variante
+- configurar días de la semana
 
 ---
 
@@ -434,8 +461,9 @@ Se debe mantener las imágenes optimizadas para reducir:
 12. Los pedidos no se almacenan.
 13. WhatsApp es el canal de cierre de la operación.
 14. No se implementa una pasarela de pagos.
-15. Las promociones pueden contener múltiples productos/variantes y tienen su propio precio.
-16. Se prioriza desactivar productos antes que eliminarlos físicamente.
+15. Las promociones agrupan variantes con cantidades y días opcionales, y tienen su propio precio.
+16. Se prioriza desactivar u ocultar antes que borrar; el borrado es físico, irreversible y validado por la base de datos.
 17. Las validaciones de negocio importantes deben estar respaldadas por la base de datos.
 18. Las relaciones entre entidades deben impedir referencias entre negocios diferentes.
 19. Backend y admin únicos; tienda independiente por negocio (mismo código, build por tenant con `PUBLIC_BUSINESS_SLUG`).
+20. No existe borrado lógico (soft-delete): los estados activo/disponible controlan visibilidad y venta, y el borrado físico es irreversible.
