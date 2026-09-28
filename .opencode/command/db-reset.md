@@ -1,5 +1,5 @@
 ---
-description: Destruye TODO en la base de datos Supabase del proyecto (schema public + historial de migraciones + usuarios de auth) y la deja virgen, como recién creada. Usa /db-reset cuando necesites empezar de cero en desarrollo. Peligroso: siempre pide confirmación explícita.
+description: Destruye TODO en la base de datos Supabase del proyecto (schema public + historial de migraciones + usuarios de auth) y la deja virgen, como recién creada. Usa /db-reset cuando necesites empezar de cero en desarrollo. Peligroso -> siempre pide confirmación explícita.
 agent: supabase
 ---
 
