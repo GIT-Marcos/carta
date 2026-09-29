@@ -260,6 +260,7 @@ No existe borrado lógico (soft-delete). El borrado es **físico, definitivo e i
 - **Producto**: el borrado arrastra a sus variantes. No se puede borrar si alguna de sus variantes pertenece a una promoción.
 - **Variante**: no se puede borrar si pertenece a una promoción.
 - **Promoción**: el borrado elimina también sus elementos.
+- **Imagen de producto**: se borra siguiendo las reglas de §21 (primero la referencia en la base, luego el archivo).
 
 ---
 
@@ -431,16 +432,32 @@ La autorización sigue dependiendo de Auth + RLS.
 
 # 21. Imágenes
 
-Las imágenes de productos se almacenan mediante Supabase Storage.
+Las imágenes de productos se almacenan en Supabase Storage, en el plan gratuito. No se prevé migrar a un plan de pago.
 
-PostgreSQL conserva la información necesaria para relacionar la imagen con la entidad correspondiente.
+## Almacenamiento y tenencia
 
-Se debe mantener las imágenes optimizadas para reducir:
+- Un único bucket almacena las imágenes de todos los negocios.
+- La tenencia de cada archivo se deriva de su ruta: la carpeta raíz es el `business_id` del negocio. Ningún archivo existe fuera de la carpeta de un negocio.
+- La base de datos guarda la referencia como **ruta relativa**, no como URL.
+- Cada producto referencia una sola imagen (sin galería por ahora).
 
-- almacenamiento
-- transferencia
-- tiempos de carga
-- costes de Supabase
+## Seguridad
+
+- La lectura es pública: el catálogo es público por diseño (§12) y las imágenes siguen la misma visibilidad.
+- La escritura (subir, reemplazar, borrar) está restringida a los miembros del negocio dueño de la carpeta, mediante RLS sobre Storage. La interfaz no es la frontera de seguridad (§6).
+
+## Optimización
+
+- No se utilizan transformaciones de imagen on-the-fly (requieren plan de pago; no se prevé pagarlas).
+- La optimización ocurre **en el momento de la subida**, en el cliente: redimensionado y compresión antes de guardar.
+- Formatos admitidos: JPEG, PNG, WebP (HEIC queda fuera por ahora).
+- Objetivo: minimizar almacenamiento, transferencia, tiempos de carga y costes de Supabase.
+
+## Borrado
+
+- Al reemplazar o eliminar la imagen de un producto, el archivo se borra en el mismo flujo: primero se actualiza/elimina la referencia en la base y luego el archivo. Ante un fallo a mitad de flujo, se prefiere dejar un archivo huérfano antes que un producto con imagen rota.
+- Al eliminar un negocio se elimina también su carpeta de imágenes completa.
+- Las imágenes sin referencia en la base (huérfanas por subidas abandonadas o fallos parciales) se eliminan de forma periódica y automática, una vez superada una antigüedad mínima que evita borrar subidas en curso.
 
 ---
 
@@ -494,3 +511,6 @@ Se debe mantener las imágenes optimizadas para reducir:
 18. Las relaciones entre entidades deben impedir referencias entre negocios diferentes.
 19. Backend y admin únicos; tienda independiente por negocio (mismo código, build por tenant con `PUBLIC_BUSINESS_SLUG`) que genera el shell estático y sirve el catálogo en vivo desde el navegador (§12).
 20. No existe borrado lógico (soft-delete): los estados activo/disponible controlan visibilidad y venta, y el borrado físico es irreversible.
+21. Las imágenes se almacenan en Supabase Storage (plan gratuito); la tenencia se deriva de la ruta por `business_id` y la escritura se controla con RLS sobre Storage (§21).
+22. No se usan transformaciones de imagen on-the-fly; la optimización ocurre en el cliente al subir (§21).
+23. El borrado de imágenes es síncrono al reemplazar/eliminar (referencia primero, archivo después) y se complementa con limpieza periódica de huérfanos (§21).
