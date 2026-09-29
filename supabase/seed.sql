@@ -1,8 +1,8 @@
 -- Datos base de desarrollo (plan genérico) — SOLO dev/qa, idempotente
 -- Requiere: usuario demo existente en auth.users (creado por Dashboard)
 
-insert into public.businesses (name, slug)
-values ('Cliente Demo (Plan Genérico)', 'cliente-demo')
+insert into public.businesses (name, slug, whatsapp, instagram)
+values ('Cliente Demo (Plan Genérico)', 'cliente-demo', '+5491122334455', 'clientedemo')
 on conflict (slug) do nothing;
 
 insert into public.business_memberships (user_id, business_id)
