@@ -346,3 +346,27 @@ grant usage on schema cron to postgres;
 grant all privileges on all tables in schema cron to postgres;
 select cron.schedule('product-images-gc', '0 3 * * *',
   $$ select public.delete_orphan_images('product-images', interval '2 days') $$);
+
+-- RPC para que ops cree/actualice los secrets de Vault del GC (setup-vault).
+-- Solo service_role puede ejecutarlo; security definer (owner postgres) accede a vault.
+-- El valor del secreto llega por parámetro RPC desde ops; nunca en la migración.
+create or replace function public.set_storage_secret(p_name text, p_value text)
+returns void
+language plpgsql
+set search_path = ''
+security definer
+as $$
+begin
+  if not exists (select 1 from vault.secrets where name = p_name) then
+    perform vault.create_secret(p_value, p_name);
+  else
+    perform vault.update_secret(
+      (select id from vault.secrets where name = p_name),
+      p_value
+    );
+  end if;
+end;
+$$;
+
+revoke all on function public.set_storage_secret(text, text) from public, anon, authenticated;
+grant execute on function public.set_storage_secret(text, text) to service_role;

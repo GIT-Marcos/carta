@@ -5,6 +5,7 @@ import { list } from './commands/list.js';
 import { provision } from './commands/provision.js';
 import { removeMember } from './commands/remove-member.js';
 import { resetPassword } from './commands/reset-password.js';
+import { setupVaultCmd } from './commands/setup-vault.js';
 import { updateBusinessCmd } from './commands/update-business.js';
 import { error } from './lib/logger.js';
 
@@ -77,6 +78,13 @@ program
   .description('Genera una nueva password para un usuario y la muestra una sola vez.')
   .requiredOption('--email <email>', 'email del usuario')
   .action(wrap(resetPassword));
+
+program
+  .command('setup-vault')
+  .description('Crea/actualiza los secrets de Vault del GC de imágenes (requiere migración aplicada)')
+  .option('--url <url>', 'Override de la URL (por defecto: .env)')
+  .option('--secret-key <key>', 'Override de la secret key (por defecto: .env; solo uso puntual)')
+  .action(wrap(setupVaultCmd));
 
 program.parseAsync().catch((err: unknown) => {
   error(err instanceof Error ? err.message : String(err));

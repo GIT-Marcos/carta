@@ -88,9 +88,11 @@ npm run ops -- update-business --slug <slug> [--name <n>] [--whatsapp <w>] [--in
 npm run ops -- delete-business --slug <slug> --yes        # irreversible; borra datos + cuentas Auth sin otras membresías
 npm run ops -- list [--slug <slug>]
 npm run ops -- reset-password --email <email>
+npm run ops -- setup-vault   # crea/actualiza secrets de Vault del GC de imágenes (storage_service_url/key)
 ```
 
 - Requiere `SUPABASE_URL` + `SUPABASE_SECRET_KEY` en el `.env` raíz. La secret key (`sb_secret_...`) **solo** para `ops`; jamás en frontend ni `PUBLIC_*`.
+- `setup-vault`: requiere la migración aplicada (función `set_storage_secret`) y las credenciales en `.env`; idempotente (si la secret key rota, se vuelve a correr y actualiza).
 - Necesita la migración de DB aplicada (`supabase db push`) — columnas `whatsapp`/`instagram`, policy `members update own business` y función `delete_business`.
 - Reglas: nunca editar migraciones ya aplicadas; el slug es la llave del build y no se renombra; email de invitación con rate limits en plan gratuito.
 
