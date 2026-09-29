@@ -50,11 +50,9 @@ npm run preview -w @pedidos/storefront
 
 ## Environment
 
-Copy `.env.example` → `.env` and fill:
-- `SUPABASE_URL` — Supabase project URL
-- `SUPABASE_PUBLISHABLE_KEY` — publishable key (cliente); jamás `service_role`
+- `PUBLIC_SUPABASE_URL` — Supabase project URL
+- `PUBLIC_SUPABASE_PUBLISHABLE_KEY` — publishable key (cliente); jamás `service_role`
 - `PUBLIC_BUSINESS_SLUG` — tenant target of the build (required for storefront build; optional in dev)
-- `MCP_URL_SUPABASE_PEDIDOS` — For opencode MCP integration (optional)
 
 `.env` lives at the repo root and is shared by all apps via `vite.envDir: '../../'` in each `astro.config.mjs`. `PUBLIC_BUSINESS_SLUG` must NOT be filled in the root `.env` for production — pass it per build/CLI (otherwise it leaks to the other apps).
 

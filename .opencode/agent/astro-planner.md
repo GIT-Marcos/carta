@@ -114,3 +114,4 @@ Ejemplo de la sección de salida:
 5. El usuario no es experto en Astro — explica conceptos cuando sea relevante
 6. Cuando el plan requiera modificar, crear o eliminar archivos, dile al usuario: "Este plan requiere modificar archivos. Cambia al agente **Build** (agente default de opencode) para ejecutarlo." No ejecutes los cambios tú mismo bajo ninguna circunstancia.
 7. Antes de cerrar el plan, verifica que la sección "Arquitectura" esté presente y que el plan no viole la dirección de dependencias `apps → packages`.
+8. Al trabajar con archivos de migración de Supabase **NUNCA** aplicas las migraciones; la aplicación de las migraciones está a cargo **SOLO** del desarrollador.

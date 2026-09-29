@@ -1,0 +1,136 @@
+import { supabase } from './supabase';
+
+export const IMAGE_BUCKET = 'product-images';
+export const MAX_DIMENSION = 1280;
+export const MAX_INPUT_BYTES = 10 * 1024 * 1024;
+export const MAX_OUTPUT_BYTES = 2 * 1024 * 1024;
+export const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+export class ImageError extends Error {}
+
+function assertAcceptedFile(file: File): void {
+  if (!ACCEPTED_TYPES.includes(file.type)) {
+    throw new ImageError('Formato no soportado. Usá JPG, PNG o WebP.');
+  }
+  if (file.size > MAX_INPUT_BYTES) {
+    throw new ImageError('La imagen es demasiado grande (máx. 10 MB).');
+  }
+}
+
+async function decodeImage(file: File): Promise<ImageBitmap | HTMLImageElement> {
+  if ('createImageBitmap' in window) {
+    return createImageBitmap(file, { imageOrientation: 'from-image' });
+  }
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new ImageError('No se pudo leer la imagen.'));
+      img.src = url;
+    });
+    return img;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function scaleToMax(source: ImageBitmap | HTMLImageElement): {
+  width: number;
+  height: number;
+} {
+  const scale = Math.min(1, MAX_DIMENSION / Math.max(source.width, source.height));
+  return {
+    width: Math.round(source.width * scale),
+    height: Math.round(source.height * scale),
+  };
+}
+
+async function encode(
+  canvas: HTMLCanvasElement,
+  quality: number,
+): Promise<Blob> {
+  const webp = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, 'image/webp', quality),
+  );
+  if (webp) return webp;
+  const jpeg = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, 'image/jpeg', quality),
+  );
+  if (!jpeg) throw new ImageError('No se pudo optimizar la imagen.');
+  return jpeg;
+}
+
+export async function optimizeImage(file: File): Promise<Blob> {
+  assertAcceptedFile(file);
+  const source = await decodeImage(file);
+  try {
+    const { width, height } = scaleToMax(source);
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new ImageError('No se pudo preparar el lienzo.');
+    ctx.drawImage(source, 0, 0, width, height);
+
+    let quality = 0.8;
+    let blob = await encode(canvas, quality);
+    if (blob.size > MAX_OUTPUT_BYTES) {
+      quality = 0.6;
+      blob = await encode(canvas, quality);
+    }
+    if (blob.size > MAX_OUTPUT_BYTES) {
+      throw new ImageError('La imagen optimizada sigue superando los 2 MB.');
+    }
+    return blob;
+  } finally {
+    if ('close' in source) source.close();
+  }
+}
+
+export type ImageEntity = 'product' | 'variant' | 'business';
+export type ImageFolder = 'products' | 'variants' | 'logos';
+
+const FOLDER_BY_ENTITY: Record<ImageEntity, ImageFolder> = {
+  product: 'products',
+  variant: 'variants',
+  business: 'logos',
+};
+
+export function buildObjectPath(
+  businessId: number,
+  folder: ImageFolder,
+  extension: 'webp' | 'jpeg',
+): string {
+  return `${businessId}/${folder}/${crypto.randomUUID()}.${extension}`;
+}
+
+function blobExtension(blob: Blob): 'webp' | 'jpeg' {
+  return blob.type === 'image/webp' ? 'webp' : 'jpeg';
+}
+
+export async function uploadEntityImage(
+  entity: ImageEntity,
+  businessId: number,
+  blob: Blob,
+): Promise<string> {
+  const path = buildObjectPath(businessId, FOLDER_BY_ENTITY[entity], blobExtension(blob));
+  const { error } = await supabase.storage
+    .from(IMAGE_BUCKET)
+    .upload(path, blob, {
+      contentType: blob.type,
+      cacheControl: '31536000',
+      upsert: false,
+    });
+  if (error) throw new ImageError(`No se pudo subir la imagen: ${error.message}`);
+  return path;
+}
+
+export async function deleteImageObject(path: string): Promise<void> {
+  const { error } = await supabase.storage.from(IMAGE_BUCKET).remove([path]);
+  if (error) throw new ImageError(`No se pudo borrar la imagen: ${error.message}`);
+}
+
+export function getPublicImageUrl(path: string): string {
+  return supabase.storage.from(IMAGE_BUCKET).getPublicUrl(path).data.publicUrl;
+}

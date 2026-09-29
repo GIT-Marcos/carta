@@ -1,0 +1,175 @@
+import { supabase } from '../lib/supabase';
+import {
+  deleteImageObject,
+  getPublicImageUrl,
+  ImageError,
+  optimizeImage,
+  uploadEntityImage,
+  type ImageEntity,
+} from '../lib/images';
+
+const TABLE_BY_ENTITY: Record<ImageEntity, string> = {
+  product: 'products',
+  variant: 'variants',
+  business: 'businesses',
+};
+
+const COLUMN_BY_ENTITY: Record<ImageEntity, string> = {
+  product: 'image_path',
+  variant: 'image_path',
+  business: 'logo_path',
+};
+
+export class ImageField extends HTMLElement {
+  private entity!: ImageEntity;
+  private entityId = 0;
+  private businessId = 0;
+  private imagePath: string | null = null;
+  private statusEl: HTMLElement | null = null;
+  private previewEl: HTMLImageElement | null = null;
+
+  static get observedAttributes(): string[] {
+    return ['entity', 'entity-id', 'business-id', 'image-path'];
+  }
+
+  connectedCallback(): void {
+    this.entity = this.getAttribute('entity') as ImageEntity;
+    this.entityId = Number(this.getAttribute('entity-id'));
+    this.businessId = Number(this.getAttribute('business-id'));
+    this.imagePath = this.getAttribute('image-path');
+    this.render();
+  }
+
+  attributeChangedCallback(name: string, _oldValue: string | null, newValue: string | null): void {
+    if (name === 'image-path') {
+      this.imagePath = newValue;
+      this.render();
+    }
+  }
+
+  private render(): void {
+    this.innerHTML = '';
+
+    const editor = document.createElement('div');
+    editor.className = 'editor';
+
+    this.previewEl = document.createElement('img');
+    this.previewEl.className = 'editor__preview';
+    if (this.imagePath) {
+      this.previewEl.src = getPublicImageUrl(this.imagePath);
+      this.previewEl.alt = 'Imagen';
+    } else {
+      this.previewEl.hidden = true;
+    }
+    editor.append(this.previewEl);
+
+    const actions = document.createElement('div');
+    actions.className = 'editor__actions';
+
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = 'image/jpeg,image/png,image/webp';
+    fileInput.className = 'editor__file';
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files?.[0];
+      if (file) void this.upload(file);
+      fileInput.value = '';
+    });
+
+    const uploadBtn = document.createElement('button');
+    uploadBtn.type = 'button';
+    uploadBtn.className = 'btn btn--primary';
+    uploadBtn.textContent = this.imagePath ? 'Reemplazar' : 'Subir imagen';
+    uploadBtn.addEventListener('click', () => fileInput.click());
+
+    actions.append(fileInput, uploadBtn);
+
+    if (this.imagePath) {
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'btn btn--danger';
+      removeBtn.textContent = 'Quitar';
+      removeBtn.addEventListener('click', () => void this.removeImage());
+      actions.append(removeBtn);
+    }
+
+    editor.append(actions);
+
+    this.statusEl = document.createElement('p');
+    this.statusEl.className = 'editor__status';
+    editor.append(this.statusEl);
+
+    this.append(editor);
+  }
+
+  private setStatus(message: string): void {
+    if (this.statusEl) this.statusEl.textContent = message;
+  }
+
+  private async updateDatabase(path: string | null) {
+    const table = TABLE_BY_ENTITY[this.entity];
+    const column = COLUMN_BY_ENTITY[this.entity];
+    let query = supabase.from(table).update({ [column]: path });
+    if (this.entity === 'business') {
+      query = query.eq('id', this.entityId);
+    } else {
+      query = query.eq('id', this.entityId).eq('business_id', this.businessId);
+    }
+    return query;
+  }
+
+  private async upload(file: File): Promise<void> {
+    this.setStatus('Subiendo...');
+    try {
+      const blob = await optimizeImage(file);
+      const newPath = await uploadEntityImage(this.entity, this.businessId, blob);
+
+      const { error } = await this.updateDatabase(newPath);
+      if (error) {
+        await deleteImageObject(newPath);
+        throw new ImageError(`No se pudo guardar: ${error.message}`);
+      }
+
+      const oldPath = this.imagePath;
+      this.imagePath = newPath;
+      this.setAttribute('image-path', newPath);
+
+      if (oldPath) {
+        try {
+          await deleteImageObject(oldPath);
+          this.setStatus('Imagen actualizada.');
+        } catch {
+          this.setStatus('Imagen actualizada; la anterior se limpiará automáticamente.');
+        }
+      } else {
+        this.setStatus('Imagen subida.');
+      }
+    } catch (err) {
+      this.setStatus(err instanceof ImageError ? err.message : 'Error inesperado.');
+    }
+  }
+
+  private async removeImage(): Promise<void> {
+    const current = this.imagePath;
+    if (!current) return;
+    this.setStatus('Quitando...');
+
+    const { error } = await this.updateDatabase(null);
+    if (error) {
+      this.setStatus(`No se pudo quitar la imagen: ${error.message}`);
+      return;
+    }
+
+    this.imagePath = null;
+    this.removeAttribute('image-path');
+
+    try {
+      await deleteImageObject(current);
+      this.setStatus('Imagen quitada.');
+    } catch {
+      this.setStatus('Imagen quitada; el archivo se limpiará automáticamente.');
+    }
+  }
+}
+
+customElements.define('image-field', ImageField);

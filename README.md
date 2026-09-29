@@ -439,7 +439,9 @@ Las imágenes de productos se almacenan en Supabase Storage, en el plan gratuito
 - Un único bucket almacena las imágenes de todos los negocios.
 - La tenencia de cada archivo se deriva de su ruta: la carpeta raíz es el `business_id` del negocio. Ningún archivo existe fuera de la carpeta de un negocio.
 - La base de datos guarda la referencia como **ruta relativa**, no como URL.
-- Cada producto referencia una sola imagen (sin galería por ahora).
+- Cada producto referencia una sola imagen (sin galería por ahora); las carpetas son `{business_id}/products/`, `{business_id}/variants/` y `{business_id}/logos/`.
+- Cada variante puede referenciar su propia imagen; si no la tiene, la tienda muestra la imagen de su producto (herencia con override).
+- Cada negocio tiene un logo propio (`{business_id}/logos/`).
 
 ## Seguridad
 
@@ -514,3 +516,4 @@ Las imágenes de productos se almacenan en Supabase Storage, en el plan gratuito
 21. Las imágenes se almacenan en Supabase Storage (plan gratuito); la tenencia se deriva de la ruta por `business_id` y la escritura se controla con RLS sobre Storage (§21).
 22. No se usan transformaciones de imagen on-the-fly; la optimización ocurre en el cliente al subir (§21).
 23. El borrado de imágenes es síncrono al reemplazar/eliminar (referencia primero, archivo después) y se complementa con limpieza periódica de huérfanos (§21).
+24. Las variantes heredan la imagen del producto salvo que tengan la suya propia; el negocio tiene logo (§21).

@@ -7,6 +7,7 @@ create table public.businesses (
   slug text not null unique,
   whatsapp text,
   instagram text,
+  logo_path text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint businesses_whatsapp_check
@@ -42,6 +43,7 @@ create table public.products (
   category_id bigint,
   name citext not null,
   description text,
+  image_path text,
   is_available boolean not null default true,
   is_active boolean not null default true,
   constraint products_business_name_key unique (business_id, name),
@@ -59,6 +61,7 @@ create table public.variants (
   product_id bigint not null,
   name citext not null,
   size text,
+  image_path text,
   unit text not null,
   price numeric(10,2) not null,
   is_available boolean not null default true,
@@ -136,7 +139,7 @@ create policy "members update own business" on public.businesses
   using (id in (select business_id from public.business_memberships where user_id = (select auth.uid())))
   with check (id in (select business_id from public.business_memberships where user_id = (select auth.uid())));
 
-grant update (name, whatsapp, instagram) on public.businesses to authenticated;
+grant update (name, whatsapp, instagram, logo_path) on public.businesses to authenticated;
 
 -- Catálogo: lectura pública SOLO de lo activo (con cadena de visibilidad completa)
 create policy "catalog public read active" on public.categories
@@ -241,3 +244,105 @@ $$;
 
 revoke all on function public.delete_business(bigint) from public, anon, authenticated;
 grant execute on function public.delete_business(bigint) to service_role;
+
+-- ── Imágenes (Storage) ─────────────────────────────
+-- Bucket público. Límites del bucket = frontera real
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('product-images', 'product-images', true, 2097152,
+        array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do nothing;
+
+-- RLS Storage: solo miembros del negocio escriben/borran en SU carpeta.
+-- Sin policy UPDATE a propósito: los uploads van siempre a un UUID nuevo
+-- (reemplazo = borrar el viejo + insertar el nuevo) → evita el gotcha del upsert.
+create policy "product images insert own business"
+  on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'product-images'
+    and array_length(storage.foldername(name), 1) >= 2
+    and (storage.foldername(name))[1] in (
+      select business_id::text from public.business_memberships
+      where user_id = (select auth.uid())
+    )
+  );
+
+create policy "product images delete own business"
+  on storage.objects for delete to authenticated
+  using (
+    bucket_id = 'product-images'
+    and (storage.foldername(name))[1] in (
+      select business_id::text from public.business_memberships
+      where user_id = (select auth.uid())
+    )
+  );
+
+-- GC de huérfanos: security definer (solo pg_cron/service_role; ver §21).
+-- Supabase bloquea el DELETE directo sobre storage.objects (protect_delete):
+-- el borrado va por la Storage API vía pg_net. Las credenciales (URL base del
+-- storage + service key) viven en Supabase Vault, creadas por el desarrollador
+-- (nunca en el repositorio): vault.create_secret('<url>/storage/v1', 'storage_service_url')
+-- y vault.create_secret('<service_key>', 'storage_service_key').
+-- Cubre los 3 tipos de referencia: productos, variantes y logos de negocio.
+create or replace function public.delete_orphan_images(p_bucket text, p_min_age interval)
+returns int
+language plpgsql
+set search_path = ''
+security definer
+as $$
+declare
+  v_base text;
+  v_key  text;
+  v_queued int := 0;
+  v_row record;
+begin
+  select decrypted_secret into v_base from vault.decrypted_secrets where name = 'storage_service_url';
+  select decrypted_secret into v_key  from vault.decrypted_secrets where name = 'storage_service_key';
+  if v_base is null or v_key is null then
+    raise exception 'Faltan secretos de Storage en vault: storage_service_url / storage_service_key';
+  end if;
+  for v_row in
+    select o.name
+    from storage.objects o
+    where o.bucket_id = p_bucket
+      and o.created_at < now() - p_min_age
+      and array_length(storage.foldername(o.name), 1) >= 2
+      and (storage.foldername(o.name))[1] ~ '^[0-9]+$'
+      and not exists (
+        select 1 from public.products p
+        where p.business_id = (storage.foldername(o.name))[1]::bigint
+          and p.image_path = o.name
+      )
+      and not exists (
+        select 1 from public.variants v
+        where v.business_id = (storage.foldername(o.name))[1]::bigint
+          and v.image_path = o.name
+      )
+      and not exists (
+        select 1 from public.businesses b
+        where b.id = (storage.foldername(o.name))[1]::bigint
+          and b.logo_path = o.name
+      )
+  loop
+    perform net.http_delete(
+      url := v_base || '/object/' || p_bucket || '/' || v_row.name,
+      headers := jsonb_build_object(
+        'apikey', v_key,
+        'Authorization', 'Bearer ' || v_key
+      )
+    );
+    v_queued := v_queued + 1;
+  end loop;
+  return v_queued;
+end;
+$$;
+
+revoke all on function public.delete_orphan_images(text, interval) from public, anon, authenticated;
+
+create extension if not exists pg_net;
+
+-- Job diario (03:00 UTC), antigüedad mínima 48 h
+create extension if not exists pg_cron with schema pg_catalog;
+grant usage on schema cron to postgres;
+grant all privileges on all tables in schema cron to postgres;
+select cron.schedule('product-images-gc', '0 3 * * *',
+  $$ select public.delete_orphan_images('product-images', interval '2 days') $$);
