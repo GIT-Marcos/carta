@@ -29,9 +29,9 @@ export async function provision(opts: ProvisionOptions): Promise<void> {
     throw new Error('Instagram inválido: handle sin @, 1-30 caracteres (letras, números, punto, guion bajo)');
   }
 
-  const { url, serviceRoleKey } = loadEnv();
-  const admin = createAdminClient(url, serviceRoleKey);
-  const db = createDataClient(url, serviceRoleKey);
+  const { url, secretKey } = loadEnv();
+  const admin = createAdminClient(url, secretKey);
+  const db = createDataClient(url, secretKey);
 
   info(`Provisioning del negocio "${opts.name}" (${opts.slug})`);
 

@@ -91,7 +91,7 @@ npm run ops -- list [--slug <slug>]
 npm run ops -- reset-password --email <email>
 ```
 
-- Requiere `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` en el `.env` raíz. La service key **solo** para `ops`; jamás en frontend ni `PUBLIC_*`.
+- Requiere `SUPABASE_URL` + `SUPABASE_SECRET_KEY` en el `.env` raíz. La secret key (`sb_secret_...`) **solo** para `ops`; jamás en frontend ni `PUBLIC_*`.
 - Necesita la migración de DB aplicada (`supabase db push`) — columnas `whatsapp`/`instagram`, policy `members update own business` y función `delete_business`.
 - Reglas: nunca editar migraciones ya aplicadas; el slug es la llave del build y no se renombra; email de invitación con rate limits en plan gratuito.
 

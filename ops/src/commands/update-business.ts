@@ -20,8 +20,8 @@ export async function updateBusinessCmd(opts: UpdateBusinessOptions): Promise<vo
     throw new Error('Instagram inválido: handle sin @, 1-30 caracteres (letras, números, punto, guion bajo)');
   }
 
-  const { url, serviceRoleKey } = loadEnv();
-  const db = createDataClient(url, serviceRoleKey);
+  const { url, secretKey } = loadEnv();
+  const db = createDataClient(url, secretKey);
 
   const business = await getBusinessBySlug(db, opts.slug);
   if (!business) throw new Error(`El negocio "${opts.slug}" no existe`);

@@ -10,8 +10,8 @@ export interface ResetPasswordOptions {
 export async function resetPassword(opts: ResetPasswordOptions): Promise<void> {
   if (!isValidEmail(opts.email)) throw new Error('Email inválido');
 
-  const { url, serviceRoleKey } = loadEnv();
-  const admin = createAdminClient(url, serviceRoleKey);
+  const { url, secretKey } = loadEnv();
+  const admin = createAdminClient(url, secretKey);
 
   const user = await getUserByEmail(admin, opts.email);
   if (!user) throw new Error(`No existe el usuario ${opts.email}`);

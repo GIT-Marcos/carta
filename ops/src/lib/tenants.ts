@@ -21,8 +21,8 @@ export interface BusinessUpdate {
   instagram?: string | null;
 }
 
-export function createDataClient(url: string, serviceRoleKey: string): SupabaseClient {
-  return createClient(url, serviceRoleKey, {
+export function createDataClient(url: string, secretKey: string): SupabaseClient {
+  return createClient(url, secretKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }

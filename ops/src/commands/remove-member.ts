@@ -13,9 +13,9 @@ export async function removeMember(opts: RemoveMemberOptions): Promise<void> {
   if (!isValidSlug(opts.slug)) throw new Error('Slug inválido: solo minúsculas, números y guiones');
   if (!isValidEmail(opts.email)) throw new Error('Email inválido');
 
-  const { url, serviceRoleKey } = loadEnv();
-  const admin = createAdminClient(url, serviceRoleKey);
-  const db = createDataClient(url, serviceRoleKey);
+  const { url, secretKey } = loadEnv();
+  const admin = createAdminClient(url, secretKey);
+  const db = createDataClient(url, secretKey);
 
   const business = await getBusinessBySlug(db, opts.slug);
   if (!business) throw new Error(`El negocio "${opts.slug}" no existe`);

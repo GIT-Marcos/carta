@@ -24,16 +24,16 @@ function loadDotEnv(path: string): void {
 
 export interface Env {
   url: string;
-  serviceRoleKey: string;
+  secretKey: string;
 }
 
 export function loadEnv(): Env {
   loadDotEnv(resolve(MONOREPO_ROOT, '.env'));
   const url = process.env.SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const secretKey = process.env.SUPABASE_SECRET_KEY;
   if (!url) throw new Error('Falta SUPABASE_URL en .env');
-  if (!serviceRoleKey) {
-    throw new Error('Falta SUPABASE_SERVICE_ROLE_KEY en .env (solo scripts de operación del desarrollador; jamás PUBLIC_ ni en el frontend)');
+  if (!secretKey) {
+    throw new Error('Falta SUPABASE_SECRET_KEY en .env (secret key sb_secret_...; solo scripts de operación del desarrollador; jamás PUBLIC_ ni en el frontend)');
   }
-  return { url, serviceRoleKey };
+  return { url, secretKey };
 }

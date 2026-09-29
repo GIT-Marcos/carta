@@ -1,8 +1,8 @@
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
 
-export function createAdminClient(url: string, serviceRoleKey: string): SupabaseClient {
-  return createClient(url, serviceRoleKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
+export function createAdminClient(url: string, secretKey: string): SupabaseClient {
+  return createClient(url, secretKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
 }
 

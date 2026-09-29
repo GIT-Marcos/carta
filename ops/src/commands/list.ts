@@ -12,9 +12,9 @@ export interface ListOptions {
 }
 
 export async function list(opts: ListOptions): Promise<void> {
-  const { url, serviceRoleKey } = loadEnv();
-  const admin = createAdminClient(url, serviceRoleKey);
-  const db = createDataClient(url, serviceRoleKey);
+  const { url, secretKey } = loadEnv();
+  const admin = createAdminClient(url, secretKey);
+  const db = createDataClient(url, secretKey);
 
   const businesses = opts.slug
     ? (await listBusinesses(db)).filter((b) => b.slug === opts.slug)
