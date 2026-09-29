@@ -8,7 +8,8 @@
   },
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "ops"
   ],
   "scripts": {
     "dev:admin": "npm run dev -w @pedidos/admin",
@@ -17,7 +18,8 @@
     "build:admin": "npm run build -w @pedidos/admin",
     "build:store": "npm run build -w @pedidos/storefront",
     "build:x-site": "npm run build -w @pedidos/x-site",
-    "build": "npm run build:admin && npm run build:store && npm run build:x-site"
+    "build": "npm run build:admin && npm run build:store && npm run build:x-site",
+    "ops": "npm run ops -w @pedidos/ops --"
   },
   "allowScripts": {
     "esbuild": true

@@ -1,0 +1,84 @@
+import { Command } from 'commander';
+import { addMember } from './commands/add-member.js';
+import { deleteBusinessCmd } from './commands/delete-business.js';
+import { list } from './commands/list.js';
+import { provision } from './commands/provision.js';
+import { removeMember } from './commands/remove-member.js';
+import { resetPassword } from './commands/reset-password.js';
+import { updateBusinessCmd } from './commands/update-business.js';
+import { error } from './lib/logger.js';
+
+type Action = (opts: any) => Promise<void>;
+
+function wrap(action: Action) {
+  return async (opts: any): Promise<void> => {
+    try {
+      await action(opts);
+    } catch (err) {
+      error(err instanceof Error ? err.message : String(err));
+      process.exitCode = 1;
+    }
+  };
+}
+
+const program = new Command();
+program.name('ops').description('Gestión de negocios (tenants) — operación del desarrollador').version('0.0.1');
+
+program
+  .command('provision')
+  .description('Crea un negocio completo (business + usuario + membership). Idempotente.')
+  .requiredOption('--slug <slug>', 'slug del negocio (minúsculas, números, guiones)')
+  .requiredOption('--name <name>', 'nombre del negocio')
+  .requiredOption('--email <email>', 'email del usuario administrador')
+  .option('--password <password>', 'password inicial (si se omite, se envía invitación por email)')
+  .option('--whatsapp <whatsapp>', 'WhatsApp en formato internacional (+5491122334455)')
+  .option('--instagram <instagram>', 'handle de Instagram sin @')
+  .action(wrap(provision));
+
+program
+  .command('add-member')
+  .description('Agrega un miembro a un negocio existente. Idempotente.')
+  .requiredOption('--slug <slug>', 'slug del negocio')
+  .requiredOption('--email <email>', 'email del miembro')
+  .option('--password <password>', 'password inicial (si se omite, se envía invitación por email)')
+  .action(wrap(addMember));
+
+program
+  .command('remove-member')
+  .description('Quita el acceso de un miembro a un negocio (no borra la cuenta Auth).')
+  .requiredOption('--slug <slug>', 'slug del negocio')
+  .requiredOption('--email <email>', 'email del miembro')
+  .action(wrap(removeMember));
+
+program
+  .command('update-business')
+  .description('Actualiza datos del negocio (name, whatsapp, instagram). Nunca toca el slug.')
+  .requiredOption('--slug <slug>', 'slug del negocio')
+  .option('--name <name>', 'nuevo nombre')
+  .option('--whatsapp <whatsapp>', 'WhatsApp en formato internacional')
+  .option('--instagram <instagram>', 'handle de Instagram sin @')
+  .action(wrap(updateBusinessCmd));
+
+program
+  .command('delete-business')
+  .description('Elimina un negocio, sus datos y sus usuarios Auth (si no pertenecen a otro negocio). Irreversible.')
+  .requiredOption('--slug <slug>', 'slug del negocio')
+  .option('--yes', 'confirmación obligatoria')
+  .action(wrap(deleteBusinessCmd));
+
+program
+  .command('list')
+  .description('Lista negocios y sus miembros desde la base.')
+  .option('--slug <slug>', 'filtrar por negocio')
+  .action(wrap(list));
+
+program
+  .command('reset-password')
+  .description('Genera una nueva password para un usuario y la muestra una sola vez.')
+  .requiredOption('--email <email>', 'email del usuario')
+  .action(wrap(resetPassword));
+
+program.parseAsync().catch((err: unknown) => {
+  error(err instanceof Error ? err.message : String(err));
+  process.exitCode = 1;
+});

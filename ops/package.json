@@ -1,0 +1,19 @@
+{
+  "name": "@pedidos/ops",
+  "private": true,
+  "type": "module",
+  "version": "0.0.1",
+  "scripts": {
+    "ops": "tsx src/cli.ts",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.117.1",
+    "commander": "^12.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.0",
+    "typescript": "^6.0.3"
+  }
+}

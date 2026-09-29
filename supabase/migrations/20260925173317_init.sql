@@ -5,8 +5,14 @@ create table public.businesses (
   id bigint generated always as identity primary key,
   name text not null,
   slug text not null unique,
+  whatsapp text,
+  instagram text,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  constraint businesses_whatsapp_check
+      check (whatsapp is null or whatsapp ~ '^\+[1-9][0-9]{6,14}$'),
+    constraint businesses_instagram_check
+      check (instagram is null or instagram ~ '^[A-Za-z0-9._]{1,30}$')
 );
 
 create table public.business_memberships (
@@ -125,6 +131,13 @@ create policy "users read own memberships" on public.business_memberships
   for select to authenticated
   using (user_id = (select auth.uid()));
 
+create policy "members update own business" on public.businesses
+  for update to authenticated
+  using (id in (select business_id from public.business_memberships where user_id = (select auth.uid())))
+  with check (id in (select business_id from public.business_memberships where user_id = (select auth.uid())));
+
+grant update (name, whatsapp, instagram) on public.businesses to authenticated;
+
 -- Catálogo: lectura pública SOLO de lo activo (con cadena de visibilidad completa)
 create policy "catalog public read active" on public.categories
   for select to anon using (is_active);
@@ -185,13 +198,9 @@ create policy "members manage own promotion items" on public.promotion_items
 
 -- ── Índices ────────────────────────────────────────────
 create index business_memberships_business_id_idx on public.business_memberships (business_id);
-create index categories_business_id_idx on public.categories (business_id);
 create index categories_business_priority_idx on public.categories (business_id, priority);
-create index products_business_id_idx on public.products (business_id);
 create index products_category_id_idx on public.products (category_id);
-create index variants_business_id_idx on public.variants (business_id);
 create index variants_product_id_idx on public.variants (product_id);
-create index promotions_business_id_idx on public.promotions (business_id);
 create index promotion_items_business_id_idx on public.promotion_items (business_id);
 create index promotion_items_variant_id_idx on public.promotion_items (variant_id);
 
@@ -213,3 +222,22 @@ create trigger businesses_set_updated_at
   before update on public.businesses
   for each row
   execute function public.set_updated_at();
+
+-- ── Borrado ordenado de un negocio (uso interno vía ops) ──
+
+create or replace function public.delete_business(p_business_id bigint)
+returns void
+language sql
+set search_path = ''
+as $$
+  delete from public.business_memberships where business_id = p_business_id;
+  delete from public.promotion_items where business_id = p_business_id;
+  delete from public.promotions where business_id = p_business_id;
+  delete from public.variants where business_id = p_business_id;
+  delete from public.products where business_id = p_business_id;
+  delete from public.categories where business_id = p_business_id;
+  delete from public.businesses where id = p_business_id;
+$$;
+
+revoke all on function public.delete_business(bigint) from public, anon, authenticated;
+grant execute on function public.delete_business(bigint) to service_role;

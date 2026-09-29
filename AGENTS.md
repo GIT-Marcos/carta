@@ -75,6 +75,26 @@ Copy `.env.example` → `.env` and fill:
 - No test/lint/typecheck scripts configured yet
 - React/Svelte/Vue only if a specific UI justifies it
 
+## Tenant Management (ops)
+
+Solo el desarrollador crea/gestiona negocios. CLI en el workspace `ops/` (`@pedidos/ops`), ejecutable desde la raíz:
+
+```bash
+# Alta completa de negocio (idempotente; usa invitación por email salvo --password)
+npm run ops -- provision --slug pizzeria-maria --name "Pizzeria Maria" --email maria@dominio.com --whatsapp +5491122334455 --instagram pizzeriamaria
+
+npm run ops -- add-member --slug <slug> --email <email> [--password <pass>]
+npm run ops -- remove-member --slug <slug> --email <email>
+npm run ops -- update-business --slug <slug> [--name <n>] [--whatsapp <w>] [--instagram <i>]
+npm run ops -- delete-business --slug <slug> --yes        # irreversible; borra datos + cuentas Auth sin otras membresías
+npm run ops -- list [--slug <slug>]
+npm run ops -- reset-password --email <email>
+```
+
+- Requiere `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` en el `.env` raíz. La service key **solo** para `ops`; jamás en frontend ni `PUBLIC_*`.
+- Necesita la migración de DB aplicada (`supabase db push`) — columnas `whatsapp`/`instagram`, policy `members update own business` y función `delete_business`.
+- Reglas: nunca editar migraciones ya aplicadas; el slug es la llave del build y no se renombra; email de invitación con rate limits en plan gratuito.
+
 ## Styling Strategy
 
 **CSS nativo** con:
