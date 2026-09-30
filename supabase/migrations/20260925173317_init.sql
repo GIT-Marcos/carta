@@ -342,6 +342,7 @@ $$;
 revoke all on function public.delete_orphan_images(text, interval) from public, anon, authenticated;
 
 create extension if not exists pg_net;
+create extension if not exists supabase_vault with schema vault;
 
 -- Job diario (03:00 UTC), antigüedad mínima 48 h
 create extension if not exists pg_cron with schema pg_catalog;

@@ -32,6 +32,7 @@ npm run preview -w @pedidos/storefront
 - Orders sent via WhatsApp — no payment gateway, no order storage
 - Images: Supabase Storage (free plan); tenant derived from `{business_id}/` path + RLS on storage.objects; optimized client-side at upload; no on-the-fly transforms; orphan cleanup periodic (README §21)
 - Business model: mixed — generic storefront free (operator-run), custom sites paid as service; no subscription plans/tiers; infra on Supabase free tier as a global shared limit (README §27)
+- Env/deploy: static SSG builds, one per tenant via `PUBLIC_BUSINESS_SLUG`, deployed per-tenant (pipeline/script); single prod env; hosting TBD (README §28)
 - Admin: single central app; tenant isolation via RLS
 - Storefront: independent site per business — same codebase, one SSG build per tenant via `PUBLIC_BUSINESS_SLUG`; the build outputs the shell (branding/SEO; theming por paleta aplicado en runtime, README §13) and the catalog is fetched live from the browser (see README §12)
 - Monorepo (npm workspaces): `apps/*` + `packages/*`; Astro deps live in each app's `package.json`, never at the root
@@ -71,6 +72,7 @@ npm run preview -w @pedidos/storefront
 - `esbuild` allowScripts enabled
 - Monorepo: never install deps at the root (e.g. `npm i astro`) — always `npm i <pkg> -w @pedidos/<app>`
 - **DB workflow remote-only** (máquina 8 GB; el stack local de Supabase exige 7 GB de RAM para Docker): migraciones vía CLI sin `supabase start` (`link` + `db push`) y SQL ad-hoc vía MCP. Usuarios de prueba se crean por Dashboard, no por SQL en `auth.users`.
+- **Backups:** en plan gratuito no hay backups automáticos ni PITR; exportar periódicamente con `supabase db dump` (fuera del proveedor). Los objetos de Storage no están en los backups de DB (README §29).
 - **Credenciales dev:** `demo@pedidos.tests` (cliente ficticio persistente — ver `supabase/seed.sql`).
 - No test/lint/typecheck scripts configured yet
 - React/Svelte/Vue only if a specific UI justifies it

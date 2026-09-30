@@ -538,6 +538,29 @@ Las imágenes de productos se almacenan en Supabase Storage, en el plan gratuito
 - Política de **uso razonable**: la plataforma optimiza el uso (imágenes comprimidas en el cliente, §21) y mantiene los límites globales bajo control; **no se imponen cuotas duras por negocio**.
 - Si el uso global se acerca a los límites, se ajustan las políticas de optimización y limpieza antes que migrar de plan.
 
+# 28. Entorno y despliegue
+
+- Los sitios (storefront, admin, x-site) son **builds estáticos (SSG)**, portables a cualquier static host.
+- **Un build por tienda**: cada negocio se genera con `PUBLIC_BUSINESS_SLUG` (§12) y se publica en su dominio propio (§20, §27).
+- El despliegue de cada tienda se hace con un **pipeline o script del operador** que genera el build y lo publica en el dominio correspondiente.
+- **Un solo ambiente de producción**; el desarrollo corre local contra el proyecto Supabase remoto.
+- **PENDIENTE**: el proveedor de hosting (storefront y admin) no está definido aún.
+
+# 29. Respaldo y recuperación
+
+- La plataforma corre en plan gratuito de Supabase: **no dispone de backups automáticos accesibles** (los backups diarios y el PITR son de planes de pago).
+- El respaldo es **responsabilidad del operador**: exportación periódica de la base (`supabase db dump`) con copia **fuera del proveedor**.
+- Los **objetos de Storage no están incluidos en respaldos de base de datos** (la DB solo guarda su metadata); su respaldo, o el riesgo aceptado de pérdida, queda a criterio del operador.
+- **Sin PITR** (coherente con la decisión de no migrar a un plan de pago, §27); la pérdida máxima depende de la frecuencia de exportación.
+- Riesgo aceptado: si no se exporta periódicamente, la base y las imágenes pueden perderse.
+
+# 30. Privacidad de datos
+
+- La plataforma almacena **solo datos del negocio**: catálogo, membresías, datos de contacto del negocio e imágenes.
+- **No almacena datos de clientes finales**: no hay sesiones de clientes (§7) ni pedidos (§11); el carrito es local y el pedido viaja por WhatsApp entre el cliente y el negocio.
+- El tratamiento de datos de los consumidores ocurre **fuera de la plataforma** (WhatsApp, entre cliente y negocio); la plataforma no interviene.
+- El operador trata datos personales de los **usuarios administrativos** (miembros de negocios) a través de Supabase Auth.
+
 # Decisiones centrales
 
 1. **Astro** es la tecnología principal de la aplicación.
@@ -569,3 +592,6 @@ Las imágenes de productos se almacenan en Supabase Storage, en el plan gratuito
 27. La tienda genérica es gratuita y la opera la plataforma; el trabajo a medida (x-site) se cobra como servicio (§27).
 28. No existen planes ni tiers de suscripción; los límites de infraestructura son globales (plan gratuito) con política de uso razonable por negocio (§27).
 29. Los dominios de las tiendas los gestiona y costea el operador (§27).
+30. Los sitios son builds estáticos por tenant, desplegados por pipeline/script en su dominio; un solo ambiente de producción; hosting pendiente de definición (§28).
+31. En plan gratuito no hay backups automáticos de Supabase ni PITR; el respaldo (base + Storage) es responsabilidad del operador, con exportación periódica fuera del proveedor (§29).
+32. La plataforma no almacena datos de clientes finales; solo datos del negocio y de sus usuarios administrativos (§30).
