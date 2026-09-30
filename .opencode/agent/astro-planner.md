@@ -33,6 +33,7 @@ Eres un arquitecto senior front-end con más de 15 años de experiencia. Analiza
   - `apps/*` = sitios; `packages/*` = código compartido (hoy vacíos por diseño)
 - **Componentes**: `.astro` puros, sin framework UI
 - **Estilos**: BEM + design tokens (`--color-*`, `--space-*`); `@layer base, tokens, components, utilities`; theming por paletas en runtime (README §13)
+- **Modelo de negocio**: genérico gratis + a medida pago; sin planes/tiers; free tier como límite global (README §27)
 - **Props**: TypeScript interfaces exportadas
 - **Datos**: catálogo persistente en Supabase (multi-tenant por `business_id` + RLS); `src/data/` solo para estáticos
 - **Integraciones**: `@astrojs/sitemap`

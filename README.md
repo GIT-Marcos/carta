@@ -24,6 +24,8 @@ El negocio puede:
 
 El sistema **no es un sistema completo de gestión de pedidos ni de pagos**; se evita deliberadamente introducir gestión de pagos al alcance del proyecto.
 
+El modelo de negocio que sostiene la plataforma se describe en §27.
+
 ---
 
 # 2. Principios
@@ -510,6 +512,32 @@ Las imágenes de productos se almacenan en Supabase Storage, en el plan gratuito
 
 *Decisión de arquitectura; la implementación del build por tenant (shell) está pendiente. El renderizado de la tienda es SSG shell + catálogo en vivo desde el navegador (§12).*
 
+# 27. Modelo de negocio
+
+## Producto
+
+- La plataforma ofrece **dos productos**:
+  - **Tienda genérica** (storefront multi-tenant): producto de la plataforma, **gratuito para el negocio**; el operador la crea, la opera y la mantiene.
+  - **Sitio personalizado** (x-site): trabajo **a medida**; el diseño y el desarrollo son un servicio que se cobra.
+- El operador de la plataforma gestiona los negocios (onboarding, datos, dominios); no existe autoservicio.
+
+## Planes de suscripción
+
+- **No existen planes ni tiers de suscripción.** Todos los negocios comparten el mismo alcance del producto.
+- No se prevé implementar planes: su costo de implementación y mantenimiento no se justifica en esta etapa.
+
+## Dominios
+
+- Cada tienda genérica tiene su **dominio propio** (pizzeriamaria.com).
+- El dominio lo **gestiona y costea el operador** (la operación es de la plataforma; el costo puede trasladarse al negocio según el acuerdo).
+
+## Infraestructura (límite global)
+
+- La plataforma corre sobre **Supabase en plan gratuito**; no se prevé migrar a un plan de pago.
+- Los límites del plan (almacenamiento, egress, etc.) son **globales y compartidos** por todos los negocios.
+- Política de **uso razonable**: la plataforma optimiza el uso (imágenes comprimidas en el cliente, §21) y mantiene los límites globales bajo control; **no se imponen cuotas duras por negocio**.
+- Si el uso global se acerca a los límites, se ajustan las políticas de optimización y limpieza antes que migrar de plan.
+
 # Decisiones centrales
 
 1. **Astro** es la tecnología principal de la aplicación.
@@ -538,3 +566,6 @@ Las imágenes de productos se almacenan en Supabase Storage, en el plan gratuito
 24. Las variantes heredan la imagen del producto salvo que tengan la suya propia; el negocio tiene logo (§21).
 25. El theming del negocio se resuelve por **paletas predefinidas aplicadas en runtime**: la DB guarda solo la elección (`businesses.palette_id`); los valores son tokens en el código. No se permiten colores libres por negocio (§13).
 26. Los estilos usan **CSS nativo con BEM y design tokens**; sin frameworks de estilos (Tailwind, CSS-in-JS) ni preprocesadores (§13).
+27. La tienda genérica es gratuita y la opera la plataforma; el trabajo a medida (x-site) se cobra como servicio (§27).
+28. No existen planes ni tiers de suscripción; los límites de infraestructura son globales (plan gratuito) con política de uso razonable por negocio (§27).
+29. Los dominios de las tiendas los gestiona y costea el operador (§27).
