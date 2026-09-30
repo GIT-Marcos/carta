@@ -32,7 +32,7 @@ npm run preview -w @pedidos/storefront
 - Orders sent via WhatsApp — no payment gateway, no order storage
 - Images: Supabase Storage (free plan); tenant derived from `{business_id}/` path + RLS on storage.objects; optimized client-side at upload; no on-the-fly transforms; orphan cleanup periodic (README §21)
 - Admin: single central app; tenant isolation via RLS
-- Storefront: independent site per business — same codebase, one SSG build per tenant via `PUBLIC_BUSINESS_SLUG`; the build outputs the shell (branding/SEO) and the catalog is fetched live from the browser (see README §12)
+- Storefront: independent site per business — same codebase, one SSG build per tenant via `PUBLIC_BUSINESS_SLUG`; the build outputs the shell (branding/SEO; theming por paleta aplicado en runtime, README §13) and the catalog is fetched live from the browser (see README §12)
 - Monorepo (npm workspaces): `apps/*` + `packages/*`; Astro deps live in each app's `package.json`, never at the root
 
 ## Project Structure
@@ -98,13 +98,22 @@ npm run ops -- setup-vault   # crea/actualiza secrets de Vault del GC de imágen
 
 ## Styling Strategy
 
-**CSS nativo** con:
-- **BEM** para nomenclatura de componentes (`.card__title`, `.btn--primary`)
-- **Variables CSS** (`--color-primary`, `--space-4`) para theming multi-tenant
-- **`@layer`** (`base`, `tokens`, `components`, `utilities`) para cascada predecible
-- Sin Tailwind, sin CSS-in-JS, sin frameworks de utilidades
+Convenciones de implementación (decisiones de arquitectura en `README.md` §13).
 
-Estructura: `src/styles/{global.css, tokens.css, components/, utilities.css}`
+**CSS nativo** — sin Tailwind, CSS-in-JS ni preprocesadores.
+- **BEM** para nomenclatura de componentes (`.card__title`, `.btn--primary`)
+- **Design tokens** como variables CSS (`--color-primary`, `--space-4`); nunca valores hardcodeados
+- **`@layer`** (`base`, `tokens`, `components`, `utilities`) para cascada predecible
+- **Scoping**: `<style>` en `.astro` (scoped por defecto); `is:global` solo para estilos globales
+
+Estructura por app: `src/styles/{global.css, tokens.css, components/, utilities.css}`
+- `global.css`: reset + orden de `@layer` + imports
+- `tokens.css`: paletas como sets de variables (`:root` defaults + `[data-palette="..."]`)
+- `components/`: estilos compartidos de la app
+- `utilities.css`: helpers
+
+Estilos compartidos entre ≥2 apps → `packages/ui` (criterio de la checklist de arquitectura).
+Theming: la elección vive en `businesses.palette_id` (DB); el shell aplica `data-palette` en runtime (README §13). x-site: mismas prácticas CSS, sin theming por paletas.
 
 ## MCP Servers (opencode)
 

@@ -55,13 +55,7 @@ No se implementa una API backend propia; la API proporcionada por Supabase es su
 
 ### Estilos
 
-**CSS nativo estructurado** — Sin dependencias de styling.
-
-- **Metodología**: BEM para componentes, variables CSS para tokens
-- **Theming multi-tenant**: Override de variables por `data-business-id` en `<html>` — aplica colores/branding del negocio (desde la DB) dentro de cada tienda; además cada build de tienda se identifica con `PUBLIC_BUSINESS_SLUG`
-- **Organización**: `@layer base, tokens, components, utilities` en `global.css`
-- **Componentes**: Scoped CSS en `.astro` + imports globales para shared
-- **Razón**: Control total, theming dinámico trivial, 0 build overhead, cacheable
+Los estilos se definen en §13 (Estilos y theming).
 
 ---
 
@@ -299,7 +293,7 @@ El carrito no es considerado la fuente de verdad del precio; el catálogo de Sup
 
 ## Decisión
 
-Cada tienda se genera como **sitio estático (SSG)** cuyo build produce únicamente el **shell**: estructura HTML/CSS, theming y branding del negocio, metadata y SEO base, e identidad del tenant (`business_id`).
+Cada tienda se genera como **sitio estático (SSG)** cuyo build produce únicamente el **shell**: estructura HTML/CSS, theming y branding del negocio (§13), metadata y SEO base, e identidad del tenant (`business_id`).
 
 El **catálogo** (categorías, productos, variantes y promociones) **no se congela en el build**: se consulta en **runtime desde el navegador** contra Supabase con la key publishable, filtrando por `business_id`. La RLS anon es la frontera de visibilidad: solo el catálogo activo es legible; la disponibilidad (`is_available`) la interpreta el cliente en la tienda.
 
@@ -317,6 +311,31 @@ El **SEO de productos individuales es limitado**: el catálogo se renderiza con 
 
 - **Rebuild-on-webhook** (Database Webhooks de Supabase → build hook del hosting): descartado por latencia (cola de webhooks + build + deploy), complejidad multi-tenant (N tiendas = N pipelines) y consumo de recursos del hosting en plan gratuito.
 - **SSR/ISR**: pospuesto, no descartado. Si el SEO por producto se vuelve crítico, la evolución prevista es SSR on-demand con caché (Astro 7), reutilizando la misma capa de datos. No es la decisión actual.
+
+---
+
+# 13. Estilos y theming
+
+## Decisiones de estilos
+
+- **CSS nativo**, sin frameworks de estilos (ni Tailwind, ni CSS-in-JS, ni utilidades, ni preprocesador).
+- **BEM** para nomenclatura de componentes (`.card__title`, `.btn--primary`).
+- **Design tokens** como variables CSS (`--color-primary`, `--space-4`); los componentes nunca hardcodean valores.
+- **`@layer base, tokens, components, utilities`** para cascada predecible.
+- Estilos de componente **co-localizados** (scoped en `.astro`); los estilos compartidos de la app se centralizan.
+- Estilos compartidos entre **≥2 apps** se extraen a `packages/ui` (criterio de la checklist de arquitectura).
+- **Razón**: control total, theming dinámico trivial, 0 build overhead, cacheable.
+
+## Theming por paletas
+
+- El negocio elige su identidad visual entre **paletas predefinidas**; la elección (`businesses.palette_id`) es dato del negocio y vive en la DB.
+- Los valores de color de cada paleta son **design tokens en el código**, nunca en la DB ni hardcodeados en componentes.
+- El shell aplica la paleta elegida **en runtime** (mismo fetch en vivo del negocio que el catálogo, §12): `data-palette` en `<html>` redefine los tokens; los componentes solo consumen `var(--color-*)`. Cambiar de paleta se refleja sin rebuild.
+- Las paletas se diseñan una vez con **contraste accesible**; no se permiten colores libres por negocio.
+
+## x-site
+
+Los sitios personalizados siguen las mismas prácticas CSS que los genéricos (BEM, tokens, `@layer`), pero **no tienen theming por paletas**: todo su estilo es específico del negocio y está a cargo del desarrollador.
 
 ---
 
@@ -517,3 +536,5 @@ Las imágenes de productos se almacenan en Supabase Storage, en el plan gratuito
 22. No se usan transformaciones de imagen on-the-fly; la optimización ocurre en el cliente al subir (§21).
 23. El borrado de imágenes es síncrono al reemplazar/eliminar (referencia primero, archivo después) y se complementa con limpieza periódica de huérfanos (§21).
 24. Las variantes heredan la imagen del producto salvo que tengan la suya propia; el negocio tiene logo (§21).
+25. El theming del negocio se resuelve por **paletas predefinidas aplicadas en runtime**: la DB guarda solo la elección (`businesses.palette_id`); los valores son tokens en el código. No se permiten colores libres por negocio (§13).
+26. Los estilos usan **CSS nativo con BEM y design tokens**; sin frameworks de estilos (Tailwind, CSS-in-JS) ni preprocesadores (§13).
