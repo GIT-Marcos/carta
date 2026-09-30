@@ -329,21 +329,13 @@ El carrito no es considerado la fuente de verdad del precio; el catálogo de Sup
 
 # 13. Renderizado de la tienda: SSG shell + catálogo en vivo
 
-## Decisión
+**Estado actual**: cada tienda se genera como **sitio estático (SSG)** cuyo build produce únicamente el **shell**: estructura HTML/CSS, theming y branding del negocio (§14), metadata y SEO base, e identidad del tenant (`business_id`). El **catálogo** (categorías, productos, variantes y promociones) **no se congela en el build**: se consulta en **runtime desde el navegador** contra Supabase con la key publishable, filtrando por `business_id`. La RLS anon es la frontera de visibilidad: solo el catálogo activo es legible; la disponibilidad (`is_available`) la interpreta el cliente en la tienda. El build por tenant (`PUBLIC_BUSINESS_SLUG`) identifica el negocio e inyecta su identidad; no contiene una copia del catálogo. Los cambios del panel se reflejan al instante, sin rebuild.
 
-Cada tienda se genera como **sitio estático (SSG)** cuyo build produce únicamente el **shell**: estructura HTML/CSS, theming y branding del negocio (§14), metadata y SEO base, e identidad del tenant (`business_id`).
-
-El **catálogo** (categorías, productos, variantes y promociones) **no se congela en el build**: se consulta en **runtime desde el navegador** contra Supabase con la key publishable, filtrando por `business_id`. La RLS anon es la frontera de visibilidad: solo el catálogo activo es legible; la disponibilidad (`is_available`) la interpreta el cliente en la tienda.
-
-## Consecuencias
-
-- Los cambios del negocio en el panel administrativo se reflejan **al instante**, sin rebuild ni intervención del desarrollador.
-- El carrito (temporal, en el navegador) y el armado del pedido operan sobre este catálogo en vivo; el precio vigente se toma de la base en el momento del pedido (§12).
-- El build por tenant (`PUBLIC_BUSINESS_SLUG`) identifica el negocio e inyecta su identidad; no contiene una copia del catálogo.
+Decisión completa, tradeoff (SEO de productos limitado) y alternativas descartadas: **ADR 0001** (`docs/adr/0001-renderizado-ssg-shell-catalogo-en-vivo.md`).
 
 ## Fuente de datos del catálogo
 
-La tienda consulta el catálogo desde Supabase **en runtime, desde el navegador** (regla de esta sección); el panel administrativo modifica ese mismo catálogo.
+La tienda consulta el catálogo desde Supabase **en runtime, desde el navegador**; el panel administrativo modifica ese mismo catálogo.
 
 ```
                PostgreSQL
@@ -353,15 +345,6 @@ La tienda consulta el catálogo desde Supabase **en runtime, desde el navegador*
 ```
 
 No existen copias independientes del catálogo que deban sincronizarse: la tienda y el admin leen/escriben la misma fuente, en el mismo estado vigente.
-
-## Tradeoff aceptado
-
-El **SEO de productos individuales es limitado**: el catálogo se renderiza con JavaScript, por lo que los productos no quedan indexados como HTML estático. El shell y la metadata del negocio sí son indexables. Es aceptable en la etapa actual (negocios locales, tráfico por mapa y redes).
-
-## Alternativas descartadas
-
-- **Rebuild-on-webhook** (Database Webhooks de Supabase → build hook del hosting): descartado por latencia (cola de webhooks + build + deploy), complejidad multi-tenant (N tiendas = N pipelines) y consumo de recursos del hosting en plan gratuito.
-- **SSR/ISR**: pospuesto, no descartado. Si el SEO por producto se vuelve crítico, la evolución prevista es SSR on-demand con caché (Astro 7), reutilizando la misma capa de datos. No es la decisión actual.
 
 ---
 
@@ -542,7 +525,7 @@ Las imágenes de productos se almacenan en Supabase Storage, en el plan gratuito
                                           Carrito → WhatsApp → Negocio
 ```
 
-*El renderizado de la tienda es SSG shell + catálogo en vivo desde el navegador (§13). El estado de implementación del build por tenant se detalla en §25.*
+*El renderizado de la tienda es SSG shell + catálogo en vivo desde el navegador (§13, ADR 0001). El estado de implementación del build por tenant se detalla en §25.*
 
 ---
 
@@ -605,6 +588,8 @@ Las imágenes de productos se almacenan en Supabase Storage, en el plan gratuito
 
 # 24. Decisiones centrales
 
+Las decisiones de arquitectura se desarrollan en detalle como ADRs (`docs/adr/`); el README conserva el estado actual.
+
 1. **Astro** es la tecnología principal de la aplicación.
 2. **Supabase/PostgreSQL** es el backend y la fuente de verdad.
 3. Hay **varios negocios dentro de una única base de datos**.
@@ -644,7 +629,7 @@ Las imágenes de productos se almacenan en Supabase Storage, en el plan gratuito
 
 ## Por definir (**POR DEFINIR**)
 
-Temas necesarios aún no decididos. Convención: cada punto queda marcado con `**POR DEFINIR**` hasta que exista decisión; cuando se defina, se documenta y se retira la marca.
+Temas necesarios aún no decididos. Convención: cada punto queda marcado con `**POR DEFINIR**` hasta que exista decisión; cuando se defina, se documenta como ADR en `docs/adr/`, se retira la marca de esta lista y el README refleja el estado actual.
 
 - **Roles de usuario** — permisos dentro de un negocio (§7).
 - **Proveedor de hosting** de storefront y admin (§21).

@@ -102,6 +102,7 @@ npm run ops -- setup-vault   # crea/actualiza secrets de Vault del GC de imágen
 - `setup-vault`: requiere la migración aplicada (función `set_storage_secret`) y las credenciales en `.env`; idempotente (si la secret key rota, se vuelve a correr y actualiza).
 - Necesita la migración de DB aplicada (`supabase db push`) — columnas `whatsapp`/`instagram`, policy `members update own business` y función `delete_business`.
 - Reglas: nunca editar migraciones ya aplicadas; el slug es la llave del build y no se renombra; email de invitación con rate limits en plan gratuito.
+- Procedimientos detallados (backup/restauración, GC, salud): ver `ops/README.md` (runbook).
 
 ## Styling Strategy
 
@@ -128,6 +129,16 @@ Configured in `.opencode/opencode.jsonc`:
 - Context7 (library docs)
 - Astro docs
 - Supabase (requires `MCP_URL_SUPABASE_PEDIDOS` env)
+
+## Documentation
+
+Índice completo: `docs/README.md` (mapa pregunta → documento).
+
+- `README.md` — estado actual y decisiones de arquitectura (≈600 líneas).
+- `docs/adr/` — decisiones de arquitectura en detalle (contexto, consecuencias, alternativas).
+- `ops/README.md` — runbook operativo (backups, ciclo de vida de tenants, GC de imágenes).
+- `docs/specs/` — design docs descartables para features riesgosas (se borran al implementar).
+- `supabase/migrations/` — fuente de verdad del esquema.
 
 ## Reference
 

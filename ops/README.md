@@ -1,0 +1,91 @@
+# Runbook operativo — @pedidos/ops
+
+Operación del desarrollador sobre el proyecto Supabase remoto (workflow remote-only, sin stack local). Procedimientos de respaldo, ciclo de vida de tenants e higiene de imágenes.
+
+## Prerrequisitos
+
+- `.env` raíz con `SUPABASE_URL` y `SUPABASE_SECRET_KEY` (solo scripts `ops`; jamás `PUBLIC_*` ni en frontend).
+- Node.js ≥ 22.12.0.
+- CLI `supabase` (para `db dump` y `db push`).
+- Migraciones aplicadas (`supabase db push`) — sin migraciones locales pendientes.
+
+## Comandos rápidos
+
+| Operación | Comando |
+|---|---|
+| Alta de negocio | `npm run ops -- provision --slug <slug> --name "<n>" --email <e> --whatsapp <w> --instagram <i>` |
+| Agregar miembro | `npm run ops -- add-member --slug <slug> --email <email> [--password <pass>]` |
+| Quitar miembro | `npm run ops -- remove-member --slug <slug> --email <email>` |
+| Actualizar negocio | `npm run ops -- update-business --slug <slug> [--name <n>] [--whatsapp <w>] [--instagram <i>]` |
+| Listar | `npm run ops -- list [--slug <slug>]` |
+| Reset de password | `npm run ops -- reset-password --email <email>` |
+| Secrets del GC | `npm run ops -- setup-vault` |
+| **Baja de negocio** | `npm run ops -- delete-business --slug <slug> --yes` |
+
+Todos los comandos se ejecutan desde la raíz del repo.
+
+## Procedimientos
+
+### 1. Backup de la base
+
+Plan gratuito de Supabase: **no hay backups automáticos ni PITR** (README §22). Exportar periódicamente, fuera del proveedor:
+
+```bash
+supabase db dump --db-url "$SUPABASE_URL" -f "backup-$(date +%Y%m%d).sql"
+```
+
+- Guardar la copia fuera de Supabase (máquina local, otro bucket, etc.).
+- Los **objetos de Storage no están en el dump de la base**: exportar el bucket aparte si se quiere respaldar imágenes (descarga de `product-images`), o asumir el riesgo de pérdida.
+- La pérdida máxima depende de la frecuencia de exportación.
+
+### 2. Restauración (alto nivel)
+
+- Sin PITR: solo se puede volver a un punto de exportación manual.
+- Restaurar el schema+datos desde el dump; **recrear usuarios de Auth por Dashboard** (los dumps de DB no restauran `auth.users` de forma directa en este flujo).
+- Verificar policies de RLS y estado del GC tras restaurar.
+
+### 3. Alta de negocio
+
+```bash
+npm run ops -- provision --slug pizzeria-maria --name "Pizzeria Maria" --email maria@dominio.com --whatsapp +5491122334455 --instagram pizzeriamaria
+```
+
+- Idempotente; usa **invitación por email** salvo `--password`.
+- El slug es la llave del build (storefront) y **no se renombra**.
+- El email de invitación tiene rate limits en plan gratuito.
+
+### 4. Baja de negocio
+
+```bash
+npm run ops -- delete-business --slug <slug> --yes
+```
+
+- **Irreversible**: borra datos + carpetas de imágenes + cuentas Auth (solo las sin otras membresías).
+- Requiere confirmación explícita (`--yes`). Antes de ejecutar: exportar backup si el negocio tiene valor.
+
+### 5. Miembros
+
+```bash
+npm run ops -- add-member --slug <slug> --email <email> [--password <pass>]
+npm run ops -- remove-member --slug <slug> --email <email>
+npm run ops -- reset-password --email <email>
+```
+
+### 6. GC de huérfanos (imágenes)
+
+El job `product-images-gc` corre diario (03:00 UTC) vía `pg_cron` y borra objetos de `product-images` sin referencia en la base y con ≥ 48 h de antigüedad.
+
+- **Verificar que corre**: consultar el job y su última ejecución en la base (o logs).
+- **Setup de secrets**: si el GC falla por credenciales, correr `npm run ops -- setup-vault` (requiere la función `set_storage_secret` aplicada y credenciales en `.env`). Idempotente.
+- El borrado va por la Storage API (`pg_net`), no por DELETE directo (protect_delete).
+
+### 7. Salud
+
+- `npm run ops -- list` → inventario de negocios.
+- `supabase db push` → detecta migraciones pendientes (no debe haberlas en un estado estable).
+- Revisar advisors de seguridad (RLS) periódicamente; RLS es la frontera de aislamiento (README §6).
+
+## Notas de seguridad
+
+- `SUPABASE_SECRET_KEY` habilita el rol `service_role`: **solo** para `ops` y procedimientos de este runbook; jamás en frontend, jamás `PUBLIC_*`, jamás en el repo.
+- Nunca editar migraciones ya aplicadas; los cambios de esquema van por `supabase db push` (README §8).

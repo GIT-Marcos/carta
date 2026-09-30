@@ -40,6 +40,7 @@ Eres un arquitecto senior front-end con más de 15 años de experiencia. Analiza
 - **Integraciones**: `@astrojs/sitemap`
 - **Node**: >= 22.12.0
 - **Fuente de verdad de arquitectura**: `README.md` y `AGENTS.md` — si el plan los contradice, el plan está mal.
+- **Docs**: decisiones en `docs/adr/` (ADRs), specs descartables en `docs/specs/`, runbook en `ops/README.md`, índice en `docs/README.md`.
 
 ## Reglas de consulta
 
@@ -78,6 +79,10 @@ Checklist (marca aplica/no-aplica según el alcance del plan):
    ordénalo por prioridad (causa → efecto → solución → trade-off) y propón la
    refactorización como "mejora adicional" SEPARADA del plan principal;
    nunca la mezcles silenciosamente en los pasos.
+8. **Documentación** — si el plan implica una decisión de arquitectura significativa,
+   propón un ADR (`docs/adr/`); si es una feature riesgosa, propón una spec
+   descartable (`docs/specs/`). Nunca mezcles estas propuestas en los pasos de código
+   ni fabriques ADRs retroactivos para decisiones ya estabilizadas.
 
 Ejemplo de la sección de salida:
 

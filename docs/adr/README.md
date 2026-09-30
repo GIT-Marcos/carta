@@ -1,0 +1,36 @@
+# Registro de decisiones de arquitectura (ADR)
+
+Los ADR documentan **decisiones de arquitectura significativas**: contexto, decisión, consecuencias y alternativas descartadas. Su propósito es que una decisión pueda ser **cuestionada o revertida con información**, no con opiniones.
+
+## Cuándo escribir un ADR
+
+- Una decisión significativa, costosa de revertir o que afecta a todo el sistema (multi-tenant, seguridad, renderizado, storage).
+- Una decisión **en revisión** (los pendientes de README §25, cuando se resuelvan).
+- Una decisión existente **cuando se revise o se toque** — no se fabrican ADRs retroactivos para decisiones ya estabilizadas que nadie va a cuestionar.
+
+## Cuándo NO escribir un ADR
+
+- Detalles triviales, decisiones reversibles baratas o convenciones de estilo (eso va en AGENTS.md).
+- Pendientes sin decisión tomada (eso va en README §25 como `**POR DEFINIR**`).
+
+## Proceso
+
+1. Copiar `template.md` → `NNNN-titulo-corto.md` (cero-padded, orden cronológico).
+2. Completar los 5 bloques de la plantilla.
+3. Estado inicial: `propuesto`. Al aceptarse: `aceptado`.
+4. Indexar el ADR en la tabla de abajo.
+5. Si el ADR reemplaza a otro, marcarlo con `supercede` en el front matter y `reemplazado-por` en el ADR anterior.
+
+## Estados
+
+- `propuesto` — en discusión, aún no es decisión vigente.
+- `aceptado` — decisión vigente.
+- `obsoleto` — ya no aplica (sin reemplazo directo).
+- `reemplazado` — superado por otro ADR (indicar cuál).
+
+## Índice
+
+| ADR | Título | Estado | Fecha |
+|---|---|---|---|
+| [0001](./0001-renderizado-ssg-shell-catalogo-en-vivo.md) | Renderizado SSG shell + catálogo en vivo, 1 build por negocio | aceptado | 2026-09-30 |
+| [0002](./0002-multi-tenant-single-db-rls.md) | Multi-tenant en una única base con RLS | aceptado | 2026-09-30 |
