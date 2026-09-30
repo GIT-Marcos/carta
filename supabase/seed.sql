@@ -1,8 +1,10 @@
 -- Datos base de desarrollo (plan genérico) — SOLO dev/qa, idempotente
 -- Requiere: usuario demo existente en auth.users (creado por Dashboard)
 
-insert into public.businesses (name, slug, whatsapp, instagram)
-values ('Cliente Demo (Plan Genérico)', 'cliente-demo', '+5491122334455', 'clientedemo')
+-- paleta 'fuego' = ejemplo; definida como tokens en el código (README §13).
+-- Si la paleta aún no existe en tokens.css, el shell cae a la paleta base (fallback seguro).
+insert into public.businesses (name, slug, whatsapp, instagram, palette_id)
+values ('Cliente Demo (Plan Genérico)', 'cliente-demo', '+5491122334455', 'clientedemo', 'fuego')
 on conflict (slug) do nothing;
 
 insert into public.business_memberships (user_id, business_id)
