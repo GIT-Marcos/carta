@@ -17,7 +17,7 @@ npm run build
 # Or build one app
 npm run build:admin    # build:store / build:x-site
 
-# Preview (dentro del workspace, ej. storefront)
+# Preview (desde la raíz del repo, ej. storefront)
 npm run preview -w @pedidos/storefront
 ```
 
@@ -30,12 +30,12 @@ npm run preview -w @pedidos/storefront
 - No custom backend API — Supabase client used directly from Astro
 - Cart is client-side only (localStorage/sessionStorage), not persisted
 - Orders sent via WhatsApp — no payment gateway, no order storage
-- Images: Supabase Storage (free plan); tenant derived from `{business_id}/` path + RLS on storage.objects; optimized client-side at upload; no on-the-fly transforms; orphan cleanup periodic (README §21)
-- Business model: mixed — generic storefront free (operator-run), custom sites paid as service; no subscription plans/tiers; infra on Supabase free tier as a global shared limit (README §27)
-- Env/deploy: static SSG builds, one per tenant via `PUBLIC_BUSINESS_SLUG`, deployed per-tenant (pipeline/script); single prod env; hosting TBD (README §28)
+- Images: Supabase Storage (free plan); tenant derived from `{business_id}/` path + RLS on storage.objects; optimized client-side at upload; no on-the-fly transforms; orphan cleanup periodic (README §18)
+- Business model: mixed — generic storefront free (operator-run), custom sites paid as service; no subscription plans/tiers; infra on Supabase free tier as a global shared limit (README §20)
+- Env/deploy: static SSG builds, one per tenant via `PUBLIC_BUSINESS_SLUG`, deployed per-tenant (pipeline/script); single prod env; hosting por definir (README §21)
 - Admin: single central app; tenant isolation via RLS
-- Storefront: independent site per business — same codebase, one SSG build per tenant via `PUBLIC_BUSINESS_SLUG`; the build outputs the shell (branding/SEO; theming por paleta aplicado en runtime, README §13) and the catalog is fetched live from the browser (see README §12)
-- Monorepo (npm workspaces): `apps/*` + `packages/*`; Astro deps live in each app's `package.json`, never at the root
+- Storefront: independent site per business — same codebase, one SSG build per tenant via `PUBLIC_BUSINESS_SLUG`; the build outputs the shell (branding/SEO; theming por paleta aplicado en runtime, README §14) and the catalog is fetched live from the browser (see README §13)
+- Monorepo (npm workspaces): `apps/*` + `packages/*` + `ops`; Astro deps live in each app's `package.json`, never at the root
 
 ## Project Structure
 
@@ -45,9 +45,11 @@ npm run preview -w @pedidos/storefront
 │   ├── admin/         # @pedidos/admin — panel central (package.json, astro.config.mjs, tsconfig, src/)
 │   ├── storefront/    # @pedidos/storefront — tienda genérica multi-tenant (sitemap + env schema)
 │   └── x-site/        # @pedidos/x-site — sitio personalizado fijo (build propio, dominio propio futuro)
-└── packages/
-    ├── core/          # @pedidos/core — lógica compartida (vacío por ahora)
-    └── ui/            # @pedidos/ui — componentes/estilos compartidos (vacío por ahora)
+├── packages/
+│   ├── core/          # @pedidos/core — lógica compartida (vacío por ahora)
+│   └── ui/            # @pedidos/ui — componentes/estilos compartidos (vacíos por ahora)
+├── ops/               # @pedidos/ops — CLI del desarrollador para gestión de tenants
+└── supabase/          # migraciones + seed (fuente de verdad del esquema, README §8)
 ```
 
 ## Environment
@@ -55,6 +57,8 @@ npm run preview -w @pedidos/storefront
 - `PUBLIC_SUPABASE_URL` — Supabase project URL
 - `PUBLIC_SUPABASE_PUBLISHABLE_KEY` — publishable key (cliente); jamás `service_role`
 - `PUBLIC_BUSINESS_SLUG` — tenant target of the build (required for storefront build; optional in dev)
+- `SUPABASE_URL` — Supabase project URL (solo scripts `ops`; misma URL que `PUBLIC_SUPABASE_URL`, sin el prefijo `PUBLIC_`)
+- `SUPABASE_SECRET_KEY` — secret key (`sb_secret_...`; solo scripts `ops`; jamás `PUBLIC_*` ni en el frontend)
 
 `.env` lives at the repo root and is shared by all apps via `vite.envDir: '../../'` in each `astro.config.mjs`. `PUBLIC_BUSINESS_SLUG` must NOT be filled in the root `.env` for production — pass it per build/CLI (otherwise it leaks to the other apps).
 
@@ -62,7 +66,7 @@ npm run preview -w @pedidos/storefront
 
 - **Security:** RLS is the security boundary. Frontend is NOT trusted.
 - **Data isolation:** Every entity tied to `business_id`. Cross-tenant references prevented by DB constraints.
-- **No soft deletes:** borrado físico, definitivo e irreversible; la visibilidad se controla con `is_active`/`is_available` (README §10).
+- **No soft deletes:** borrado físico, definitivo e irreversible; la visibilidad se controla con `is_active`/`is_available` (README §11).
 - **Validation:** Frontend for UX only; all integrity enforced in DB.
 - **Public IDs:** Businesses use readable `slug` as public identifier (DB/admin); each storefront is identified by its own domain, not by slug path. Not a security mechanism.
 
@@ -72,9 +76,9 @@ npm run preview -w @pedidos/storefront
 - `esbuild` allowScripts enabled
 - Monorepo: never install deps at the root (e.g. `npm i astro`) — always `npm i <pkg> -w @pedidos/<app>`
 - **DB workflow remote-only** (máquina 8 GB; el stack local de Supabase exige 7 GB de RAM para Docker): migraciones vía CLI sin `supabase start` (`link` + `db push`) y SQL ad-hoc vía MCP. Usuarios de prueba se crean por Dashboard, no por SQL en `auth.users`.
-- **Backups:** en plan gratuito no hay backups automáticos ni PITR; exportar periódicamente con `supabase db dump` (fuera del proveedor). Los objetos de Storage no están en los backups de DB (README §29).
-- **Credenciales dev:** `demo@pedidos.tests` (cliente ficticio persistente — ver `supabase/seed.sql`).
-- No test/lint/typecheck scripts configured yet
+- **Backups:** en plan gratuito no hay backups automáticos ni PITR; exportar periódicamente con `supabase db dump` (fuera del proveedor). Los objetos de Storage no están en los backups de DB (README §22).
+- **Credenciales dev:** `demo@pedidos.tests` (cliente ficticio persistente — el usuario se crea por Dashboard; `supabase/seed.sql` lo referencia por UUID en `business_memberships`).
+- **Typecheck:** cada workspace tiene script `check` (`astro check` en las apps, `tsc --noEmit` en ops). No hay scripts de test/lint configurados aún.
 - React/Svelte/Vue only if a specific UI justifies it
 
 ## Tenant Management (ops)
@@ -101,7 +105,7 @@ npm run ops -- setup-vault   # crea/actualiza secrets de Vault del GC de imágen
 
 ## Styling Strategy
 
-Convenciones de implementación (decisiones de arquitectura en `README.md` §13).
+Convenciones de implementación (decisiones de arquitectura en `README.md` §14).
 
 **CSS nativo** — sin Tailwind, CSS-in-JS ni preprocesadores.
 - **BEM** para nomenclatura de componentes (`.card__title`, `.btn--primary`)
@@ -116,7 +120,7 @@ Estructura por app: `src/styles/{global.css, tokens.css, components/, utilities.
 - `utilities.css`: helpers
 
 Estilos compartidos entre ≥2 apps → `packages/ui` (criterio de la checklist de arquitectura).
-Theming: la elección vive en `businesses.palette_id` (DB); el shell aplica `data-palette` en runtime (README §13). x-site: mismas prácticas CSS, sin theming por paletas.
+Theming: la elección vive en `businesses.palette_id` (DB); el shell aplica `data-palette` en runtime (README §14). x-site: mismas prácticas CSS, sin theming por paletas.
 
 ## MCP Servers (opencode)
 
@@ -127,4 +131,4 @@ Configured in `.opencode/opencode.jsonc`:
 
 ## Reference
 
-Full architecture decisions in `README.md` (400+ lines covering data model, auth, promotions, cart flow, etc.)
+Full architecture decisions in `README.md` (≈600 lines covering data model, auth, promotions, cart flow, etc.)

@@ -2,7 +2,7 @@ Decisiones de arquitectura — Plataforma de pedidos y catálogo.
 
 # 1. Objetivo del proyecto
 
-El sistema será una plataforma web para negocios gastronómicos que permita publicar y administrar su catálogo de productos y facilitar la generación de pedidos. Los negocios tienen posibilidad de modificar los datos de los productos que estos venden mediante un panel de administrador; los clientes UNICAMENTE agregan al carro para poder enviar un mensaje de whatsapp al negocio.  Se gestionan sesiones de negocios; no se gestionan sesiones de clientes.
+El sistema será una plataforma web para negocios gastronómicos que permita publicar y administrar su catálogo de productos y facilitar la generación de pedidos. Los negocios tienen posibilidad de modificar los datos de los productos que estos venden mediante un panel de administrador; los clientes únicamente agregan al carro para poder enviar un mensaje de WhatsApp al negocio. Se gestionan sesiones de negocios; no se gestionan sesiones de clientes.
 
 El cliente final puede:
 
@@ -24,13 +24,13 @@ El negocio puede:
 
 El sistema **no es un sistema completo de gestión de pedidos ni de pagos**; se evita deliberadamente introducir gestión de pagos al alcance del proyecto.
 
-El modelo de negocio que sostiene la plataforma se describe en §27.
+El modelo de negocio que sostiene la plataforma se describe en §20.
 
 ---
 
 # 2. Principios
 
-La información persistente del catálogo esta almacenada en PostgreSQL mediante Supabase.
+La información persistente del catálogo está almacenada en PostgreSQL mediante Supabase.
 El frontend no es una fuente de verdad.
 El navegador podrá mantener temporalmente el estado del carrito, pero ese estado no constituye información persistente del sistema.
 
@@ -42,8 +42,10 @@ La arquitectura base es:
 
 **Frontend / aplicación web**
 
-- Astro
+- Astro 7 (SSG)
 - TypeScript
+- Node.js ≥ 22.12.0
+- `@astrojs/sitemap` (storefront)
 
 **Backend / infraestructura de datos**
 
@@ -57,7 +59,7 @@ No se implementa una API backend propia; la API proporcionada por Supabase es su
 
 ### Estilos
 
-Los estilos se definen en §13 (Estilos y theming).
+Los estilos se definen en §14 (Estilos y theming).
 
 ---
 
@@ -107,7 +109,7 @@ solo puede contener
 productos del negocio A
 ```
 
-No es suficiente con agregar `business_id` a las tablas: las relaciones y restricciones deben diseñarse para evitar referencias cruzadas entre tenants.
+No es suficiente con agregar `business_id` a las tablas: las relaciones y restricciones deben diseñarse para evitar referencias cruzadas entre tenants. El mecanismo implementado se describe en §8.
 
 ---
 
@@ -123,9 +125,10 @@ Aunque el cliente pueda enviar identificadores de negocio, producto u otros dato
 
 ---
 
-# 7. Quienes usan le sistema
+# 7. Quiénes usan el sistema
 
 ## Usuarios
+
 Son las personas que trabajan en los negocios, se estiman 1-3 por negocio; se gestionarán mediante Supabase Auth.
 
 ```
@@ -140,10 +143,11 @@ Negocio
 
 Esto permite que un usuario pueda pertenecer a un único negocio, pero mantiene abierta la posibilidad de que en el futuro un usuario pueda administrar varios negocios.
 
-**PENDIENTE** No se han decidido roles todavía.
+**POR DEFINIR** Los roles de usuario (permisos dentro de un negocio) no se han decidido todavía (§25).
 
 ## Clientes
-Son las personas que estan interesadas en comprarle a los negocios. Solo tienen acceso a la tienda pública; no necesitan registrarse, solo agregan cosas al carro y avisan la negocio.
+
+Son las personas que están interesadas en comprarle a los negocios. Solo tienen acceso a la tienda pública; no necesitan registrarse, solo agregan cosas al carro y avisan al negocio.
 
 ## Separación entre tienda y administración
 
@@ -158,14 +162,43 @@ Supabase (1 backend multi-tenant)
          └── hamburgueseria-juan.com
 ```
 
+Los sitios personalizados (x-site, §20) siguen el mismo esquema conceptual: trabajo a medida, con build y dominio propios.
+
 El admin es una herramienta interna compartida, orientada al negocio.
 
 Las tiendas son la cara pública independiente de cada negocio, orientada al cliente final.
 
 Ambas utilizan el mismo backend y el mismo modelo de datos.
+
 ---
 
-# 8. Catálogo
+# 8. Modelo de datos (resumido)
+
+El esquema completo vive en `supabase/migrations/` (fuente de verdad). Este resumen documenta las decisiones de diseño que lo atraviesan.
+
+## Entidades
+
+- **`businesses`** — el tenant. `slug` legible y único (identificador público, §17), `whatsapp`, `instagram`, `logo_path` y `palette_id` (elección de paleta, §14).
+- **`business_memberships`** — relación usuario-negocio (PK `user_id` + `business_id`). Permite un negocio por usuario y deja abierta la multi-membresía (§7).
+- **`categories`** — categorías opcionales del catálogo.
+- **`products`** — el plato, sin precio propio (§9); `category_id` nullable.
+- **`variants`** — la unidad vendible con `price`; `unit` restringida a `('unidad', 'kg', 'lt')`.
+- **`promotions`** — precio propio y `days` (`integer[]`, 0=domingo … 6=sábado, `{}` = todos los días; convención de §10).
+- **`promotion_items`** — variantes con `quantity` que componen una promoción.
+
+## Aislamiento entre tenants (§5)
+
+- Toda entidad del catálogo lleva `business_id`.
+- Se combinan `unique(id, business_id)` + **foreign keys compuestas** (`products→categories`, `variants→products`, `promotion_items→promotions`/`variants`) para que las referencias nunca crucen de negocio.
+
+## Estados y borrado (§11)
+
+- Cada entidad tiene `is_active` e `is_available`, con check `is_active or not is_available` (lo inactivo no puede estar disponible).
+- Borrado físico: `cascade` (variantes al borrar producto, items al borrar promoción, hijos al borrar negocio), `set null` (categoría al borrar) y `restrict` (variante que pertenece a una promoción).
+
+---
+
+# 9. Catálogo
 
 El catálogo es la parte central del sistema.
 
@@ -204,7 +237,7 @@ El modelo separa el **producto** (el plato, sin precio propio) de la **variante*
 
 ---
 
-# 9. Promociones
+# 10. Promociones
 
 Las promociones se tratan como una entidad propia.
 
@@ -224,13 +257,13 @@ Precio final: $X
 
 El precio de la promoción es independiente de la suma de los precios individuales.
 
-Una promoción puede estar restringida a **determinados días de la semana**; fuera de esos días no puede agregarse al carrito. Sin restricción, vale todos los días.
+Una promoción puede estar restringida a **determinados días de la semana**; fuera de esos días no puede agregarse al carrito. Sin restricción, vale todos los días. La convención de días es la de `JS Date.getDay()`: 0=domingo, 1=lunes, 2=martes, 3=miércoles, 4=jueves, 5=viernes, 6=sábado; un array vacío `{}` vale todos los días (§8).
 
 Las relaciones entre promociones y variantes están restringidas al mismo negocio: un negocio nunca podrá incorporar variantes de otro negocio en una promoción.
 
 ---
 
-# 10. Estados de catálogo, disponibilidad y borrado
+# 11. Estados de catálogo, disponibilidad y borrado
 
 Cada elemento del catálogo (categorías, productos, variantes y promociones) tiene dos estados independientes:
 
@@ -246,7 +279,9 @@ activo + no disponible       ✓ con aviso        ✓
 inactivo                     —                  ✓
 ```
 
-Un producto inactivo, o cuya categoría está inactiva, no se muestra en la tienda. Un producto sin ninguna variante activa tampoco se muestra (no es vendible). La disponibilidad de un producto actúa sobre todas sus variantes.
+La **visibilidad** está garantizada por RLS: la RLS anon solo expone lo activo (con cadena de visibilidad por categoría, §13). Un producto inactivo, o cuya categoría está inactiva, no se muestra en la tienda.
+
+La **disponibilidad** es por entidad: producto y variante tienen su propio `is_available`. La RLS no filtra por disponibilidad; el cliente la interpreta en la tienda (§13). Que un producto sin ninguna variante activa no se muestre (no es vendible) es una **regla del frontend**, no de la base.
 
 ## Borrado
 
@@ -256,11 +291,11 @@ No existe borrado lógico (soft-delete). El borrado es **físico, definitivo e i
 - **Producto**: el borrado arrastra a sus variantes. No se puede borrar si alguna de sus variantes pertenece a una promoción.
 - **Variante**: no se puede borrar si pertenece a una promoción.
 - **Promoción**: el borrado elimina también sus elementos.
-- **Imagen de producto**: se borra siguiendo las reglas de §21 (primero la referencia en la base, luego el archivo).
+- **Imagen de producto**: se borra siguiendo las reglas de §18 (primero la referencia en la base, luego el archivo).
 
 ---
 
-# 11. Pedidos y carrito
+# 12. Pedidos y carrito
 
 **No se almacenan pedidos en base de datos**.
 
@@ -277,8 +312,9 @@ WhatsApp
    ↓
 Negocio
 ```
-No existe pasarela de pago o gestion de pago en todo el sistema; el sistema no tiene responsabilidad sobre nada relacionado a la gestión de pagos.
-El carrito permite cargar productos, mostrar información de la compra y redactar un mensaje predeterminado de whatsapp para hacer el pedido. Este es temporal y pertenece al navegador del cliente.
+
+No existe pasarela de pago o gestión de pago en todo el sistema; el sistema no tiene responsabilidad sobre nada relacionado a la gestión de pagos.
+El carrito permite cargar productos, mostrar información de la compra y redactar un mensaje predeterminado de WhatsApp para hacer el pedido. Este es temporal y pertenece al navegador del cliente.
 El negocio recibe el pedido en WhatsApp y continúa allí el proceso de confirmación.
 
 El sistema almacena en el carrito principalmente referencias a:
@@ -291,19 +327,32 @@ El carrito no es considerado la fuente de verdad del precio; el catálogo de Sup
 
 ---
 
-# 12. Renderizado de la tienda: SSG shell + catálogo en vivo
+# 13. Renderizado de la tienda: SSG shell + catálogo en vivo
 
 ## Decisión
 
-Cada tienda se genera como **sitio estático (SSG)** cuyo build produce únicamente el **shell**: estructura HTML/CSS, theming y branding del negocio (§13), metadata y SEO base, e identidad del tenant (`business_id`).
+Cada tienda se genera como **sitio estático (SSG)** cuyo build produce únicamente el **shell**: estructura HTML/CSS, theming y branding del negocio (§14), metadata y SEO base, e identidad del tenant (`business_id`).
 
 El **catálogo** (categorías, productos, variantes y promociones) **no se congela en el build**: se consulta en **runtime desde el navegador** contra Supabase con la key publishable, filtrando por `business_id`. La RLS anon es la frontera de visibilidad: solo el catálogo activo es legible; la disponibilidad (`is_available`) la interpreta el cliente en la tienda.
 
 ## Consecuencias
 
 - Los cambios del negocio en el panel administrativo se reflejan **al instante**, sin rebuild ni intervención del desarrollador.
-- El carrito (temporal, en el navegador) y el armado del pedido operan sobre este catálogo en vivo; el precio vigente se toma de la base en el momento del pedido (§11).
+- El carrito (temporal, en el navegador) y el armado del pedido operan sobre este catálogo en vivo; el precio vigente se toma de la base en el momento del pedido (§12).
 - El build por tenant (`PUBLIC_BUSINESS_SLUG`) identifica el negocio e inyecta su identidad; no contiene una copia del catálogo.
+
+## Fuente de datos del catálogo
+
+La tienda consulta el catálogo desde Supabase **en runtime, desde el navegador** (regla de esta sección); el panel administrativo modifica ese mismo catálogo.
+
+```
+               PostgreSQL
+              /          \
+             /            \
+        Tienda             Admin
+```
+
+No existen copias independientes del catálogo que deban sincronizarse: la tienda y el admin leen/escriben la misma fuente, en el mismo estado vigente.
 
 ## Tradeoff aceptado
 
@@ -316,7 +365,7 @@ El **SEO de productos individuales es limitado**: el catálogo se renderiza con 
 
 ---
 
-# 13. Estilos y theming
+# 14. Estilos y theming
 
 ## Decisiones de estilos
 
@@ -332,7 +381,7 @@ El **SEO de productos individuales es limitado**: el catálogo se renderiza con 
 
 - El negocio elige su identidad visual entre **paletas predefinidas**; la elección (`businesses.palette_id`) es dato del negocio y vive en la DB.
 - Los valores de color de cada paleta son **design tokens en el código**, nunca en la DB ni hardcodeados en componentes.
-- El shell aplica la paleta elegida **en runtime** (mismo fetch en vivo del negocio que el catálogo, §12): `data-palette` en `<html>` redefine los tokens; los componentes solo consumen `var(--color-*)`. Cambiar de paleta se refleja sin rebuild.
+- El shell aplica la paleta elegida **en runtime** (mismo fetch en vivo del negocio que el catálogo, §13): `data-palette` en `<html>` redefine los tokens; los componentes solo consumen `var(--color-*)`. Cambiar de paleta se refleja sin rebuild.
 - Las paletas se diseñan una vez con **contraste accesible**; no se permiten colores libres por negocio.
 
 ## x-site
@@ -341,7 +390,7 @@ Los sitios personalizados siguen las mismas prácticas CSS que los genéricos (B
 
 ---
 
-# 14. Panel administrativo
+# 15. Panel administrativo
 
 El panel está orientado específicamente a las necesidades del negocio.
 
@@ -391,26 +440,7 @@ Las operaciones iniciales son principalmente CRUD:
 
 ---
 
-# 17. Fuente de datos del catálogo
-
-La tienda consulta el catálogo desde Supabase **en runtime, desde el navegador** (ver §12): el catálogo no se congela en el build; se lee en vivo contra la base con la key publishable, y la RLS anon garantiza que solo lo activo es legible.
-
-El panel administrativo modifica ese mismo catálogo.
-
- Por lo tanto:
-
-```
-               PostgreSQL
-              /          \
-             /            \
-        Tienda             Admin
-```
-
-No existen copias independientes del catálogo que deban sincronizarse: la tienda y el admin leen/escriben la misma fuente, en el mismo estado vigente.
-
----
-
-# 18. Validaciones
+# 16. Validaciones
 
 Las validaciones se realizan en diferentes niveles.
 
@@ -434,9 +464,9 @@ integridad y seguridad
 
 ---
 
-# 20. Identificadores públicos
+# 17. Identificadores públicos
 
-El dominio de cada tienda identifica el tenant en el frontend: cada negocio vive en un sitio independiente, construido en build time con `PUBLIC_BUSINESS_SLUG`.
+El dominio de cada tienda identifica el tenant en el frontend: cada negocio vive en un sitio independiente, construido mediante build por tenant con `PUBLIC_BUSINESS_SLUG` (§13).
 
 ```
 pizzeriamaria.com
@@ -447,11 +477,11 @@ Cada negocio conserva además un `slug` legible en la DB como identificador púb
 
 No es utilizado como mecanismo de seguridad.
 
-La autorización sigue dependiendo de Auth + RLS.
+La autorización sigue dependiendo de Auth + RLS (§6).
 
 ---
 
-# 21. Imágenes
+# 18. Imágenes
 
 Las imágenes de productos se almacenan en Supabase Storage, en el plan gratuito. No se prevé migrar a un plan de pago.
 
@@ -466,7 +496,7 @@ Las imágenes de productos se almacenan en Supabase Storage, en el plan gratuito
 
 ## Seguridad
 
-- La lectura es pública: el catálogo es público por diseño (§12) y las imágenes siguen la misma visibilidad.
+- La lectura es pública: el catálogo es público por diseño (§13) y las imágenes siguen la misma visibilidad.
 - La escritura (subir, reemplazar, borrar) está restringida a los miembros del negocio dueño de la carpeta, mediante RLS sobre Storage. La interfaz no es la frontera de seguridad (§6).
 
 ## Optimización
@@ -484,7 +514,7 @@ Las imágenes de productos se almacenan en Supabase Storage, en el plan gratuito
 
 ---
 
-# 26. Arquitectura
+# 19. Arquitectura
 
 ```
                          ┌───────────────────┐
@@ -495,7 +525,6 @@ Las imágenes de productos se almacenan en Supabase Storage, en el plan gratuito
                          │ RLS               │
                          │ Storage           │
                          └─────────┬─────────┘
-                                   │
                     ┌──────────────┴──────────────┐
                     ▼                             ▼
           ADMIN CENTRAL (1)                TIENDAS (N)
@@ -503,16 +532,21 @@ Las imágenes de productos se almacenan en Supabase Storage, en el plan gratuito
           RLS aísla por negocio           1 build por negocio
           CRUD catálogo                   (PUBLIC_BUSINESS_SLUG)
                                           shell + catálogo en vivo
-                                          desde el navegador (§12)
+                                          desde el navegador (§13)
+
+                    │                    + SITIOS PERSONALIZADOS (x-site, §20):
+                    │                      trabajo a medida, build y dominio propios
                     │                             │
                  Negocio                       Cliente
                                                   │
                                           Carrito → WhatsApp → Negocio
 ```
 
-*Decisión de arquitectura; la implementación del build por tenant (shell) está pendiente. El renderizado de la tienda es SSG shell + catálogo en vivo desde el navegador (§12).*
+*El renderizado de la tienda es SSG shell + catálogo en vivo desde el navegador (§13). El estado de implementación del build por tenant se detalla en §25.*
 
-# 27. Modelo de negocio
+---
+
+# 20. Modelo de negocio
 
 ## Producto
 
@@ -535,33 +569,41 @@ Las imágenes de productos se almacenan en Supabase Storage, en el plan gratuito
 
 - La plataforma corre sobre **Supabase en plan gratuito**; no se prevé migrar a un plan de pago.
 - Los límites del plan (almacenamiento, egress, etc.) son **globales y compartidos** por todos los negocios.
-- Política de **uso razonable**: la plataforma optimiza el uso (imágenes comprimidas en el cliente, §21) y mantiene los límites globales bajo control; **no se imponen cuotas duras por negocio**.
+- Política de **uso razonable**: la plataforma optimiza el uso (imágenes comprimidas en el cliente, §18) y mantiene los límites globales bajo control; **no se imponen cuotas duras por negocio**.
 - Si el uso global se acerca a los límites, se ajustan las políticas de optimización y limpieza antes que migrar de plan.
 
-# 28. Entorno y despliegue
+---
+
+# 21. Entorno y despliegue
 
 - Los sitios (storefront, admin, x-site) son **builds estáticos (SSG)**, portables a cualquier static host.
-- **Un build por tienda**: cada negocio se genera con `PUBLIC_BUSINESS_SLUG` (§12) y se publica en su dominio propio (§20, §27).
+- **Un build por tienda**: cada negocio se genera con `PUBLIC_BUSINESS_SLUG` (§13) y se publica en su dominio propio (§17, §20).
 - El despliegue de cada tienda se hace con un **pipeline o script del operador** que genera el build y lo publica en el dominio correspondiente.
 - **Un solo ambiente de producción**; el desarrollo corre local contra el proyecto Supabase remoto.
-- **PENDIENTE**: el proveedor de hosting (storefront y admin) no está definido aún.
+- El proveedor de hosting (storefront y admin) no está definido aún (**POR DEFINIR**, §25).
 
-# 29. Respaldo y recuperación
+---
+
+# 22. Respaldo y recuperación
 
 - La plataforma corre en plan gratuito de Supabase: **no dispone de backups automáticos accesibles** (los backups diarios y el PITR son de planes de pago).
 - El respaldo es **responsabilidad del operador**: exportación periódica de la base (`supabase db dump`) con copia **fuera del proveedor**.
 - Los **objetos de Storage no están incluidos en respaldos de base de datos** (la DB solo guarda su metadata); su respaldo, o el riesgo aceptado de pérdida, queda a criterio del operador.
-- **Sin PITR** (coherente con la decisión de no migrar a un plan de pago, §27); la pérdida máxima depende de la frecuencia de exportación.
+- **Sin PITR** (coherente con la decisión de no migrar a un plan de pago, §20); la pérdida máxima depende de la frecuencia de exportación.
 - Riesgo aceptado: si no se exporta periódicamente, la base y las imágenes pueden perderse.
 
-# 30. Privacidad de datos
+---
+
+# 23. Privacidad de datos
 
 - La plataforma almacena **solo datos del negocio**: catálogo, membresías, datos de contacto del negocio e imágenes.
-- **No almacena datos de clientes finales**: no hay sesiones de clientes (§7) ni pedidos (§11); el carrito es local y el pedido viaja por WhatsApp entre el cliente y el negocio.
+- **No almacena datos de clientes finales**: no hay sesiones de clientes (§7) ni pedidos (§12); el carrito es local y el pedido viaja por WhatsApp entre el cliente y el negocio.
 - El tratamiento de datos de los consumidores ocurre **fuera de la plataforma** (WhatsApp, entre cliente y negocio); la plataforma no interviene.
 - El operador trata datos personales de los **usuarios administrativos** (miembros de negocios) a través de Supabase Auth.
 
-# Decisiones centrales
+---
+
+# 24. Decisiones centrales
 
 1. **Astro** es la tecnología principal de la aplicación.
 2. **Supabase/PostgreSQL** es el backend y la fuente de verdad.
@@ -581,17 +623,49 @@ Las imágenes de productos se almacenan en Supabase Storage, en el plan gratuito
 16. Se prioriza desactivar u ocultar antes que borrar; el borrado es físico, irreversible y validado por la base de datos.
 17. Las validaciones de negocio importantes deben estar respaldadas por la base de datos.
 18. Las relaciones entre entidades deben impedir referencias entre negocios diferentes.
-19. Backend y admin únicos; tienda independiente por negocio (mismo código, build por tenant con `PUBLIC_BUSINESS_SLUG`) que genera el shell estático y sirve el catálogo en vivo desde el navegador (§12).
+19. Backend y admin únicos; tienda independiente por negocio (mismo código, build por tenant con `PUBLIC_BUSINESS_SLUG`) que genera el shell estático y sirve el catálogo en vivo desde el navegador (§13).
 20. No existe borrado lógico (soft-delete): los estados activo/disponible controlan visibilidad y venta, y el borrado físico es irreversible.
-21. Las imágenes se almacenan en Supabase Storage (plan gratuito); la tenencia se deriva de la ruta por `business_id` y la escritura se controla con RLS sobre Storage (§21).
-22. No se usan transformaciones de imagen on-the-fly; la optimización ocurre en el cliente al subir (§21).
-23. El borrado de imágenes es síncrono al reemplazar/eliminar (referencia primero, archivo después) y se complementa con limpieza periódica de huérfanos (§21).
-24. Las variantes heredan la imagen del producto salvo que tengan la suya propia; el negocio tiene logo (§21).
-25. El theming del negocio se resuelve por **paletas predefinidas aplicadas en runtime**: la DB guarda solo la elección (`businesses.palette_id`); los valores son tokens en el código. No se permiten colores libres por negocio (§13).
-26. Los estilos usan **CSS nativo con BEM y design tokens**; sin frameworks de estilos (Tailwind, CSS-in-JS) ni preprocesadores (§13).
-27. La tienda genérica es gratuita y la opera la plataforma; el trabajo a medida (x-site) se cobra como servicio (§27).
-28. No existen planes ni tiers de suscripción; los límites de infraestructura son globales (plan gratuito) con política de uso razonable por negocio (§27).
-29. Los dominios de las tiendas los gestiona y costea el operador (§27).
-30. Los sitios son builds estáticos por tenant, desplegados por pipeline/script en su dominio; un solo ambiente de producción; hosting pendiente de definición (§28).
-31. En plan gratuito no hay backups automáticos de Supabase ni PITR; el respaldo (base + Storage) es responsabilidad del operador, con exportación periódica fuera del proveedor (§29).
-32. La plataforma no almacena datos de clientes finales; solo datos del negocio y de sus usuarios administrativos (§30).
+21. Las imágenes se almacenan en Supabase Storage (plan gratuito); la tenencia se deriva de la ruta por `business_id` y la escritura se controla con RLS sobre Storage (§18).
+22. No se usan transformaciones de imagen on-the-fly; la optimización ocurre en el cliente al subir (§18).
+23. El borrado de imágenes es síncrono al reemplazar/eliminar (referencia primero, archivo después) y se complementa con limpieza periódica de huérfanos (§18).
+24. Las variantes heredan la imagen del producto salvo que tengan la suya propia; el negocio tiene logo (§18).
+25. El theming del negocio se resuelve por **paletas predefinidas aplicadas en runtime**: la DB guarda solo la elección (`businesses.palette_id`); los valores son tokens en el código. No se permiten colores libres por negocio (§14).
+26. Los estilos usan **CSS nativo con BEM y design tokens**; sin frameworks de estilos (Tailwind, CSS-in-JS) ni preprocesadores (§14).
+27. La tienda genérica es gratuita y la opera la plataforma; el trabajo a medida (x-site) se cobra como servicio (§20).
+28. No existen planes ni tiers de suscripción; los límites de infraestructura son globales (plan gratuito) con política de uso razonable por negocio (§20).
+29. Los dominios de las tiendas los gestiona y costea el operador (§20).
+30. Los sitios son builds estáticos por tenant, desplegados por pipeline/script en su dominio; un solo ambiente de producción; hosting por definir (§21).
+31. En plan gratuito no hay backups automáticos de Supabase ni PITR; el respaldo (base + Storage) es responsabilidad del operador, con exportación periódica fuera del proveedor (§22).
+32. La plataforma no almacena datos de clientes finales; solo datos del negocio y de sus usuarios administrativos (§23).
+
+---
+
+# 25. Por definir y estado de implementación
+
+## Por definir (**POR DEFINIR**)
+
+Temas necesarios aún no decididos. Convención: cada punto queda marcado con `**POR DEFINIR**` hasta que exista decisión; cuando se defina, se documenta y se retira la marca.
+
+- **Roles de usuario** — permisos dentro de un negocio (§7).
+- **Proveedor de hosting** de storefront y admin (§21).
+- **Hosting y dominio de x-site** (§20).
+- **Flujo de login y sesión del admin** — el panel usa Supabase Auth (§7); hoy el frontend redirige a `/login`, página aún no implementada.
+
+## Estado de implementación
+
+**Hecho**
+
+- Migración inicial: esquema completo + RLS + Storage + GC de huérfanos + `delete_business` (§8, §18).
+- Seed de desarrollo con negocio demo (`supabase/seed.sql`).
+- CLI `ops` para gestión de tenants (provision, miembros, reset de password, setup-vault).
+- Subida y optimización de imágenes en el panel (admin).
+
+**Pendiente**
+
+- Shell del build por tenant del storefront (§13, §19).
+- Catálogo en vivo desde el navegador (§13).
+- Carrito y envío por WhatsApp (§12).
+- CRUD completo del panel (§15).
+- Login del admin (§25, por definir).
+- Theming por paletas en runtime (§14).
+- Sitemap/SEO final del storefront (§3).
