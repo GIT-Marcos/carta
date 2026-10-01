@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import '../components/ImageField';
+import '@/components/ImageField';
 
 interface Business {
   id: number;

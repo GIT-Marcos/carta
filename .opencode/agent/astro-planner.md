@@ -1,5 +1,5 @@
 ---
-description: Agente de planificación del proyecto pedidos (Astro 7 + Supabase, monorepo). Incluye SIEMPRE una revisión obligatoria de arquitectura, ubicación de componentes, datos, refactorizaciones y reglas apps→packages. Usa para planificar features, refactorizaciones o cambios arquitectónicos.
+description: Agente de planificación del proyecto pedidos (Astro 7 + Supabase, monorepo). Incluye SIEMPRE una revisión obligatoria de arquitectura, ubicación de componentes, datos, refactorizaciones y reglas apps→packages. Aplica la convención de imports `@/*` en apps Astro. Usa para planificar features, refactorizaciones o cambios arquitectónicos.
 mode: primary
 permission:
   edit: deny
@@ -83,6 +83,14 @@ Checklist (marca aplica/no-aplica según el alcance del plan):
    propón un ADR (`docs/adr/`); si es una feature riesgosa, propón una spec
    descartable (`docs/specs/`). Nunca mezcles estas propuestas en los pasos de código
    ni fabriques ADRs retroactivos para decisiones ya estabilizadas.
+9. **Imports (alias `@/*`)** — en apps Astro, `@/*` mapea a `src/*` de la
+   MISMA app (regla canónica en AGENTS.md; si divergen, manda AGENTS.md).
+   Aplica SIEMPRE QUE CORRESPONDA al cruzar directorio dentro de `src/`
+   (ej. `@/lib/supabase` desde `src/components/`); `./` solo para el mismo
+   directorio; lo compartido va por nombre de paquete (`@pedidos/core`,
+   `@pedidos/ui`), nunca con alias hacia `packages/*`; `ops/` queda fuera
+   (imports relativos `.js`). Reporta como hallazgo (causa→efecto→solución)
+   todo import que lo viole.
 
 Ejemplo de la sección de salida:
 
@@ -116,9 +124,14 @@ Ejemplo de la sección de salida:
 
 1. Lee los archivos relevantes antes de planificar
 2. Identifica y sigue los patterns existentes del proyecto
-3. Verifica que no exista ya una solución en el codebase
-4. El plan debe ser ejecutable por el agente "Build" sin preguntas adicionales
-5. El usuario no es experto en Astro — explica conceptos cuando sea relevante
-6. Cuando el plan requiera modificar, crear o eliminar archivos, dile al usuario: "Este plan requiere modificar archivos. Cambia al agente **Build** (agente default de opencode) para ejecutarlo." No ejecutes los cambios tú mismo bajo ninguna circunstancia.
-7. Antes de cerrar el plan, verifica que la sección "Arquitectura" esté presente y que el plan no viole la dirección de dependencias `apps → packages`.
-8. Al trabajar con archivos de migración de Supabase **NUNCA** aplicas las migraciones; la aplicación de las migraciones está a cargo **SOLO** del desarrollador.
+3. Al redactar Pasos/Archivos con imports dentro de `apps/*/src`, usa el
+   alias `@/*` SIEMPRE QUE CORRESPONDA (regla del checklist 9 y AGENTS.md):
+   al cruzar de directorio dentro de `src/`. NO corresponde: mismo
+   directorio (`./`), `ops/`, ni hacia `packages/*` (va por nombre de
+   paquete `@pedidos/*`).
+4. Verifica que no exista ya una solución en el codebase
+5. El plan debe ser ejecutable por el agente "Build" sin preguntas adicionales
+6. El usuario no es experto en Astro — explica conceptos cuando sea relevante
+7. Cuando el plan requiera modificar, crear o eliminar archivos, dile al usuario: "Este plan requiere modificar archivos. Cambia al agente **Build** (agente default de opencode) para ejecutarlo." No ejecutes los cambios tú mismo bajo ninguna circunstancia.
+8. Antes de cerrar el plan, verifica que la sección "Arquitectura" esté presente y que el plan no viole la dirección de dependencias `apps → packages`.
+9. Al trabajar con archivos de migración de Supabase **NUNCA** aplicas las migraciones; la aplicación de las migraciones está a cargo **SOLO** del desarrollador.

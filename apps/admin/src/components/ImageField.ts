@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabase';
+import { supabase } from '@/lib/supabase';
 import {
   deleteImageObject,
   getPublicImageUrl,
@@ -6,7 +6,7 @@ import {
   optimizeImage,
   uploadEntityImage,
   type ImageEntity,
-} from '../lib/images';
+} from '@/lib/images';
 
 const TABLE_BY_ENTITY: Record<ImageEntity, string> = {
   product: 'products',

@@ -69,6 +69,7 @@ npm run preview -w @pedidos/storefront
 - **No soft deletes:** borrado físico, definitivo e irreversible; la visibilidad se controla con `is_active`/`is_available` (README §11).
 - **Validation:** Frontend for UX only; all integrity enforced in DB.
 - **Public IDs:** Businesses use readable `slug` as public identifier (DB/admin); each storefront is identified by its own domain, not by slug path. Not a security mechanism.
+- **Imports:** `@/*` → `src/*` en las 3 apps Astro. `./` solo para el mismo directorio; `@/` para cruzar directorios dentro de `src`. Lo compartido entre apps se importa por nombre de paquete (`@pedidos/core`, `@pedidos/ui`), nunca con alias ni hacia `packages/*`. `ops/` queda fuera (Node ESM, imports relativos `.js`).
 
 ## Development Notes
 
