@@ -371,6 +371,13 @@ No existen copias independientes del catálogo que deban sincronizarse: la tiend
 
 Los sitios personalizados siguen las mismas prácticas CSS que los genéricos (BEM, tokens, `@layer`), pero **no tienen theming por paletas**: todo su estilo es específico del negocio y está a cargo del desarrollador.
 
+## Accesibilidad (mínimo)
+
+- Nivel objetivo: **mínimo manual** (sin compromiso formal WCAG AA por ahora): teclado completo, foco visible (`:focus-visible`), `alt` en imágenes (el `alt` de producto = su nombre), labels en formularios y semántica HTML correcta (`<button>`/`<a>`, jerarquía de headings).
+- Alcance: **tienda + admin**.
+- El contraste de paletas ya está comprometido arriba (contraste accesible).
+- Verificación: **manual, a cargo del desarrollador**, en cada feature; la skill `web-design-guidelines` sirve como checklist.
+
 ---
 
 # 15. Panel administrativo
@@ -656,3 +663,4 @@ Actualmente **no hay temas por definir** (roles: ADR 0003; hosting: ADR 0004; lo
 - Sitemap/SEO final del storefront (§3).
 - Suite de tests de RLS (pgTAP) vía script local contra una branch de Supabase — decisión de testing: mínimo (solo RLS por ahora; la lógica del carrito/WhatsApp se testea al implementarse).
 - Revisión semanal de límites de uso razonable (procedimiento en `ops/README.md` §8); sin script automático aún.
+- Revisión manual de accesibilidad (nivel mínimo) en cada feature de tienda y admin (decisión: §14).
