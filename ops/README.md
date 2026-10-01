@@ -85,6 +85,20 @@ El job `product-images-gc` corre diario (03:00 UTC) vía `pg_cron` y borra objet
 - `supabase db push` → detecta migraciones pendientes (no debe haberlas en un estado estable).
 - Revisar advisors de seguridad (RLS) periódicamente; RLS es la frontera de aislamiento (README §6).
 
+### 8. Salud de límites (uso razonable)
+
+Límites del plan gratuito (globales, compartidos): **500 MB de base** (límite duro: read-only al superarlo), **5 GB de egress/mes**, **1 GB de storage**.
+
+Revisión **semanal manual**:
+1. Tamaño de base: `select pg_size_pretty(sum(pg_total_relation_size(c.oid))) from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public';` — umbral read-only: 500 MB.
+2. Egress y storage: Dashboard de Supabase → Usage (no hay API pública de egress en free).
+
+Escalera de acción (global):
+- < 60%: normal.
+- 60–79%: observar tendencia.
+- 80–89%: correr GC de huérfanos (`delete_orphan_images`), re-compresión de imágenes, avisar al tenant más pesado para que limpie.
+- ≥ 90%: **avisar al tenant más pesado y optimizar** (sin pausar altas ni subidas); si persiste, evaluar migrar de plan como último recurso (§20).
+
 ## Notas de seguridad
 
 - `SUPABASE_SECRET_KEY` habilita el rol `service_role`: **solo** para `ops` y procedimientos de este runbook; jamás en frontend, jamás `PUBLIC_*`, jamás en el repo.

@@ -552,8 +552,10 @@ Las imágenes de productos se almacenan en Supabase Storage, en el plan gratuito
 ## Infraestructura (límite global)
 
 - La plataforma corre sobre **Supabase en plan gratuito**; no se prevé migrar a un plan de pago.
-- Los límites del plan (almacenamiento, egress, etc.) son **globales y compartidos** por todos los negocios.
+- Los límites del plan (**500 MB de base**, **5 GB de egress**, **1 GB de storage**) son **globales y compartidos** por todos los negocios.
 - Política de **uso razonable**: la plataforma optimiza el uso (imágenes comprimidas en el cliente, §18) y mantiene los límites globales bajo control; **no se imponen cuotas duras por negocio**.
+- **Escalera de umbrales** (global, % del límite): normal < 60%; observar 60–79%; actuar 80–89% (GC de huérfanos, re-compresión, avisar al tenant más pesado); emergencia ≥ 90% (**avisar y optimizar**, sin pausar altas ni subidas).
+- **Revisión semanal manual** de egress, storage y tamaño de base (el de base es límite duro: read-only al superar 500 MB). Procedimiento: `ops/README.md` (§ "Salud de límites").
 - Si el uso global se acerca a los límites, se ajustan las políticas de optimización y limpieza antes que migrar de plan.
 
 ---
@@ -653,3 +655,4 @@ Actualmente **no hay temas por definir** (roles: ADR 0003; hosting: ADR 0004; lo
 - Theming por paletas en runtime (§14).
 - Sitemap/SEO final del storefront (§3).
 - Suite de tests de RLS (pgTAP) vía script local contra una branch de Supabase — decisión de testing: mínimo (solo RLS por ahora; la lógica del carrito/WhatsApp se testea al implementarse).
+- Revisión semanal de límites de uso razonable (procedimiento en `ops/README.md` §8); sin script automático aún.
