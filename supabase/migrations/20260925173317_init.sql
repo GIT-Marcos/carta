@@ -344,12 +344,16 @@ revoke all on function public.delete_orphan_images(text, interval) from public, 
 create extension if not exists pg_net;
 create extension if not exists supabase_vault with schema vault;
 
--- Job diario (03:00 UTC), antigüedad mínima 48 h
-create extension if not exists pg_cron with schema pg_catalog;
-grant usage on schema cron to postgres;
-grant all privileges on all tables in schema cron to postgres;
+-- Job diario (03:00 UTC), antigüedad mínima 48 h.
+-- pg_cron ya viene instalado por la plataforma (event trigger issue_pg_cron_access
+-- gestiona los permisos del schema cron): NO crear la extensión ni conceder permisos aquí.
+-- Se opera como postgres porque cron.job tiene RLS por username (cron_job_policy)
+-- y el rol de la migración (cli_login_postgres) no vería un job ajeno.
+set role postgres;
+select cron.unschedule(jobid) from cron.job where jobname = 'product-images-gc';
 select cron.schedule('product-images-gc', '0 3 * * *',
   $$ select public.delete_orphan_images('product-images', interval '2 days') $$);
+reset role;
 
 -- RPC para que ops cree/actualice los secrets de Vault del GC (setup-vault).
 -- Solo service_role puede ejecutarlo; security definer (owner postgres) accede a vault.
