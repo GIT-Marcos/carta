@@ -641,7 +641,7 @@ Las decisiones de arquitectura se desarrollan en detalle como ADRs (`docs/adr/`)
 
 Temas necesarios aún no decididos. Convención: cada punto queda marcado con `**POR DEFINIR**` hasta que exista decisión; cuando se defina, se documenta como ADR en `docs/adr/`, se retira la marca de esta lista y el README refleja el estado actual.
 
-Actualmente **no hay temas por definir** (roles: ADR 0003; hosting: ADR 0004; login del admin: ADR 0005).
+Actualmente **no hay temas por definir** (roles: ADR 0003; hosting: ADR 0004; login del admin: ADR 0005; testing: esta sección; accesibilidad: §14; uso razonable: §20; analytics: **fuera de alcance por ahora**, se evalúa cuando haya tráfico real; observabilidad: health de sitios y DB vía `ops/README.md`).
 
 ## Estado de implementación
 

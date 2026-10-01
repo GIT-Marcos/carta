@@ -82,6 +82,7 @@ npm run preview -w @pedidos/storefront
 - **Typecheck:** cada workspace tiene script `check` (`astro check` en las apps, `tsc --noEmit` en ops). No hay scripts de test/lint configurados aún.
 - **Testing (decisión):** suite de RLS (pgTAP) vía script local contra una branch de Supabase, por implementar; la lógica del carrito/WhatsApp se testeará al implementarse. Sin UI tests ni E2E por ahora.
 - **Accesibilidad (decisión):** nivel mínimo manual (teclado, foco visible, alt, labels, semántica) en tienda y admin; verificación manual del desarrollador (skill `web-design-guidelines` como checklist); sin WCAG AA formal por ahora (README §14).
+- **Medición (decisión):** sin analytics por ahora (se evalúa cuando haya tráfico real); observabilidad = validación de health de sitios y DB vía `ops/README.md` (salud y límites); sin error tracking (Sentry) ni uptime tools por ahora (README §25).
 - React/Svelte/Vue only if a specific UI justifies it
 
 ## Tenant Management (ops)

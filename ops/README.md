@@ -84,6 +84,7 @@ El job `product-images-gc` corre diario (03:00 UTC) vía `pg_cron` y borra objet
 - `npm run ops -- list` → inventario de negocios.
 - `supabase db push` → detecta migraciones pendientes (no debe haberlas en un estado estable).
 - Revisar advisors de seguridad (RLS) periódicamente; RLS es la frontera de aislamiento (README §6).
+- Decisión: sin error tracking (Sentry) ni uptime tools por ahora — la validación es esta sección + dashboard de Cloudflare (README §25).
 
 ### 8. Salud de límites (uso razonable)
 
