@@ -18,5 +18,10 @@
       "url": "{env:MCP_URL_SUPABASE_PEDIDOS}",
       "enabled": true,
     },
+    "penpot": {
+      "type": "remote",
+      "url": "{env:PEDIDOS_PENPOT_MCP_URL}",
+      "enabled": true,
+    }
   },
 }
