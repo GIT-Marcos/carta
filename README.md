@@ -547,6 +547,7 @@ Las imágenes de productos se almacenan en Supabase Storage, en el plan gratuito
 
 - Cada tienda genérica tiene su **dominio propio** (pizzeriamaria.com).
 - El dominio lo **gestiona y costea el operador** (la operación es de la plataforma; el costo puede trasladarse al negocio según el acuerdo).
+- Los sitios personalizados (x-site) también tienen **dominio propio**, gestionado por el operador por defecto (ADR 0004).
 
 ## Infraestructura (límite global)
 
@@ -563,7 +564,7 @@ Las imágenes de productos se almacenan en Supabase Storage, en el plan gratuito
 - **Un build por tienda**: cada negocio se genera con `PUBLIC_BUSINESS_SLUG` (§13) y se publica en su dominio propio (§17, §20).
 - El despliegue de cada tienda se hace con un **pipeline o script del operador** que genera el build y lo publica en el dominio correspondiente.
 - **Un solo ambiente de producción**; el desarrollo corre local contra el proyecto Supabase remoto.
-- El proveedor de hosting (storefront y admin) no está definido aún (**POR DEFINIR**, §25).
+- **Hosting: Cloudflare Pages** — 1 proyecto por tienda (storefront), 1 proyecto para el admin y 1 proyecto por cliente x-site; deploy por script local vía wrangler (ADR 0004).
 
 ---
 
@@ -619,7 +620,7 @@ Las decisiones de arquitectura se desarrollan en detalle como ADRs (`docs/adr/`)
 27. La tienda genérica es gratuita y la opera la plataforma; el trabajo a medida (x-site) se cobra como servicio (§20).
 28. No existen planes ni tiers de suscripción; los límites de infraestructura son globales (plan gratuito) con política de uso razonable por negocio (§20).
 29. Los dominios de las tiendas los gestiona y costea el operador (§20).
-30. Los sitios son builds estáticos por tenant, desplegados por pipeline/script en su dominio; un solo ambiente de producción; hosting por definir (§21).
+30. Los sitios son builds estáticos por tenant, desplegados por pipeline/script en su dominio; un solo ambiente de producción; hosting en Cloudflare Pages (ADR 0004, §21).
 31. En plan gratuito no hay backups automáticos de Supabase ni PITR; el respaldo (base + Storage) es responsabilidad del operador, con exportación periódica fuera del proveedor (§22).
 32. La plataforma no almacena datos de clientes finales; solo datos del negocio y de sus usuarios administrativos (§23).
 
@@ -631,9 +632,7 @@ Las decisiones de arquitectura se desarrollan en detalle como ADRs (`docs/adr/`)
 
 Temas necesarios aún no decididos. Convención: cada punto queda marcado con `**POR DEFINIR**` hasta que exista decisión; cuando se defina, se documenta como ADR en `docs/adr/`, se retira la marca de esta lista y el README refleja el estado actual.
 
-- **Proveedor de hosting** de storefront y admin (§21).
-- **Hosting y dominio de x-site** (§20).
-- **Flujo de login y sesión del admin** — el panel usa Supabase Auth (§7); hoy el frontend redirige a `/login`, página aún no implementada.
+Actualmente **no hay temas por definir** (roles: ADR 0003; hosting: ADR 0004; login del admin: ADR 0005).
 
 ## Estado de implementación
 
@@ -650,6 +649,6 @@ Temas necesarios aún no decididos. Convención: cada punto queda marcado con `*
 - Catálogo en vivo desde el navegador (§13).
 - Carrito y envío por WhatsApp (§12).
 - CRUD completo del panel (§15).
-- Login del admin (§25, por definir).
+- Login del admin (email + password, ADR 0005).
 - Theming por paletas en runtime (§14).
 - Sitemap/SEO final del storefront (§3).

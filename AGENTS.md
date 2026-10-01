@@ -32,7 +32,7 @@ npm run preview -w @pedidos/storefront
 - Orders sent via WhatsApp — no payment gateway, no order storage
 - Images: Supabase Storage (free plan); tenant derived from `{business_id}/` path + RLS on storage.objects; optimized client-side at upload; no on-the-fly transforms; orphan cleanup periodic (README §18)
 - Business model: mixed — generic storefront free (operator-run), custom sites paid as service; no subscription plans/tiers; infra on Supabase free tier as a global shared limit (README §20)
-- Env/deploy: static SSG builds, one per tenant via `PUBLIC_BUSINESS_SLUG`, deployed per-tenant (pipeline/script); single prod env; hosting por definir (README §21)
+- Env/deploy: static SSG builds, one per tenant via `PUBLIC_BUSINESS_SLUG`, deployed per-tenant (pipeline/script); single prod env; hosting Cloudflare Pages (README §21, ADR 0004)
 - Admin: single central app; tenant isolation via RLS
 - Storefront: independent site per business — same codebase, one SSG build per tenant via `PUBLIC_BUSINESS_SLUG`; the build outputs the shell (branding/SEO; theming por paleta aplicado en runtime, README §14) and the catalog is fetched live from the browser (see README §13)
 - Monorepo (npm workspaces): `apps/*` + `packages/*` + `ops`; Astro deps live in each app's `package.json`, never at the root

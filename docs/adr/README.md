@@ -35,3 +35,5 @@ Los ADR documentan **decisiones de arquitectura significativas**: contexto, deci
 | [0001](./0001-renderizado-ssg-shell-catalogo-en-vivo.md) | Renderizado SSG shell + catálogo en vivo, 1 build por negocio | aceptado | 2026-09-30 |
 | [0002](./0002-multi-tenant-single-db-rls.md) | Multi-tenant en una única base con RLS | aceptado | 2026-09-30 |
 | [0003](./0003-modelo-autorizacion-miembros.md) | Modelo de autorización de miembros: un solo rol | aceptado | 2026-09-30 |
+| [0004](./0004-host-cloudflare-pages.md) | Hosting: Cloudflare Pages (storefront, admin y x-site) | aceptado | 2026-09-30 |
+| [0005](./0005-login-admin-email-password.md) | Login del admin: email + password, sesión en localStorage | aceptado | 2026-09-30 |
