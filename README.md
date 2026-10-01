@@ -143,7 +143,7 @@ Negocio
 
 Esto permite que un usuario pueda pertenecer a un único negocio, pero mantiene abierta la posibilidad de que en el futuro un usuario pueda administrar varios negocios.
 
-**POR DEFINIR** Los roles de usuario (permisos dentro de un negocio) no se han decidido todavía (§25).
+Todos los miembros del negocio tienen los mismos permisos (un solo rol, sin jerarquías); decisión: ADR 0003 (`docs/adr/`).
 
 ## Clientes
 
@@ -631,7 +631,6 @@ Las decisiones de arquitectura se desarrollan en detalle como ADRs (`docs/adr/`)
 
 Temas necesarios aún no decididos. Convención: cada punto queda marcado con `**POR DEFINIR**` hasta que exista decisión; cuando se defina, se documenta como ADR en `docs/adr/`, se retira la marca de esta lista y el README refleja el estado actual.
 
-- **Roles de usuario** — permisos dentro de un negocio (§7).
 - **Proveedor de hosting** de storefront y admin (§21).
 - **Hosting y dominio de x-site** (§20).
 - **Flujo de login y sesión del admin** — el panel usa Supabase Auth (§7); hoy el frontend redirige a `/login`, página aún no implementada.
