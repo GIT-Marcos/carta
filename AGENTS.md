@@ -80,6 +80,7 @@ npm run preview -w @pedidos/storefront
 - **Backups:** en plan gratuito no hay backups automáticos ni PITR; exportar periódicamente con `supabase db dump` (fuera del proveedor). Los objetos de Storage no están en los backups de DB (README §22).
 - **Credenciales dev:** `demo@pedidos.tests` (cliente ficticio persistente — el usuario se crea por Dashboard; `supabase/seed.sql` lo referencia por UUID en `business_memberships`).
 - **Typecheck:** cada workspace tiene script `check` (`astro check` en las apps, `tsc --noEmit` en ops). No hay scripts de test/lint configurados aún.
+- **Testing (decisión):** suite de RLS (pgTAP) vía script local contra una branch de Supabase, por implementar; la lógica del carrito/WhatsApp se testeará al implementarse. Sin UI tests ni E2E por ahora.
 - React/Svelte/Vue only if a specific UI justifies it
 
 ## Tenant Management (ops)

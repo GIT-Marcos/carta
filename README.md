@@ -652,3 +652,4 @@ Actualmente **no hay temas por definir** (roles: ADR 0003; hosting: ADR 0004; lo
 - Login del admin (email + password, ADR 0005).
 - Theming por paletas en runtime (§14).
 - Sitemap/SEO final del storefront (§3).
+- Suite de tests de RLS (pgTAP) vía script local contra una branch de Supabase — decisión de testing: mínimo (solo RLS por ahora; la lógica del carrito/WhatsApp se testea al implementarse).
