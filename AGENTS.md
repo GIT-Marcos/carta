@@ -49,7 +49,7 @@ npm run preview -w @pedidos/storefront
 │   ├── core/          # @pedidos/core — lógica compartida (vacío por ahora)
 │   └── ui/            # @pedidos/ui — componentes/estilos compartidos (vacíos por ahora)
 ├── ops/               # @pedidos/ops — CLI del desarrollador para gestión de tenants
-└── supabase/          # migraciones + seed (fuente de verdad del esquema, README §8)
+└── supabase/          # migraciones (fuente de verdad del esquema, README §8)
 ```
 
 ## Environment
@@ -76,9 +76,9 @@ npm run preview -w @pedidos/storefront
 - Node ≥22.12.0 required
 - `esbuild` allowScripts enabled
 - Monorepo: never install deps at the root (e.g. `npm i astro`) — always `npm i <pkg> -w @pedidos/<app>`
-- **DB workflow remote-only** (máquina 8 GB; el stack local de Supabase exige 7 GB de RAM para Docker): migraciones vía CLI sin `supabase start` (`link` + `db push`) y SQL ad-hoc vía MCP. Usuarios de prueba se crean por Dashboard, no por SQL en `auth.users`.
+- **DB workflow remote-only** (máquina 8 GB; el stack local de Supabase exige 7 GB de RAM para Docker): migraciones vía CLI sin `supabase start` (`link` + `db push`) y SQL ad-hoc vía MCP. No hay seed SQL: el negocio/usuario de desarrollo se crea con `npm run ops -- provision` (ver Tenant Management).
 - **Backups:** en plan gratuito no hay backups automáticos ni PITR; exportar periódicamente con `supabase db dump` (fuera del proveedor). Los objetos de Storage no están en los backups de DB (README §22).
-- **Credenciales dev:** `demo@pedidos.tests` (cliente ficticio persistente — el usuario se crea por Dashboard; `supabase/seed.sql` lo referencia por UUID en `business_memberships`).
+- **Credenciales dev:** `demo@pedidos.tests` (cliente ficticio persistente) se crea con `npm run ops -- provision --slug cliente-demo --name "Cliente Demo" --email demo@pedidos.tests --password '<dev-password>' --whatsapp +5491122334455 --instagram clientedemo`. El catálogo de prueba se carga desde el panel admin (no hay seed SQL).
 - **Typecheck:** cada workspace tiene script `check` (`astro check` en las apps, `tsc --noEmit` en ops). No hay scripts de test/lint configurados aún.
 - **Testing (decisión):** suite de RLS (pgTAP) vía script local contra una branch de Supabase, por implementar; la lógica del carrito/WhatsApp se testeará al implementarse. Sin UI tests ni E2E por ahora.
 - **Accesibilidad (decisión):** nivel mínimo manual (teclado, foco visible, alt, labels, semántica) en tienda y admin; verificación manual del desarrollador (skill `web-design-guidelines` como checklist); sin WCAG AA formal por ahora (README §14).

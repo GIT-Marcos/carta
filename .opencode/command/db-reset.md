@@ -17,7 +17,7 @@ Todo se ejecuta por MCP; no uses CLI ni Docker.
 
 1. **JAMÁS uses `apply_migration`** aquí: registraría en el historial la operación que
    estás limpiando. SOLO `execute_sql`.
-2. **NO toques el repo**: ni `supabase/migrations/*.sql`, ni `seed.sql`, ni nada.
+2. **NO toques el repo**: ni `supabase/migrations/*.sql`, ni nada.
    El reset es SOLO base de datos.
 3. **Confirmación obligatoria** antes de CUALQUIER SQL destructivo: herramienta
    `question`, esperar "sí" explícito. Sin excepciones.
@@ -33,7 +33,6 @@ Ejecuta y MUESTRA al usuario:
 - `list_migrations` · `list_tables` (public)
 - `execute_sql`: `select count(*) as auth_users from auth.users;`
 - `execute_sql`: `select count(*) as migraciones from supabase_migrations.schema_migrations;`
-- `execute_sql`: `select count(*) as seed_files from supabase_migrations.seed_files;`
 
 Resume qué se va a borrar según lo encontrado.
 
@@ -42,8 +41,7 @@ Muestra:
 
 > ⚠️ VAS A EJECUTAR (destructivo e irreversible):
 > 1. `drop schema public cascade; create schema public;` + grants canónicos de Supabase
-> 2. `delete from supabase_migrations.schema_migrations;` y
->    `delete from supabase_migrations.seed_files;`
+> 2. `delete from supabase_migrations.schema_migrations;`
 > 3. `delete from auth.users;` (TODOS los usuarios) — se omite si llegó `--keep-users`
 > Efecto: <resumen del Paso 1>. ¿Confirmas?
 
@@ -69,7 +67,6 @@ alter default privileges for role postgres in schema public
 B. Historial (una llamada):
 ```sql
 delete from supabase_migrations.schema_migrations;
-delete from supabase_migrations.seed_files;
 ```
 C. Usuarios (SOLO si NO llegó `--keep-users`):
 ```sql
@@ -89,4 +86,4 @@ delete from auth.users;
 
 ### Paso 5 — Reporte final
 Lo borrado + verificación completa + próximos pasos opcionales
-(`supabase db push` para re-aplicar; recrear usuarios por Dashboard).
+(`supabase db push` para re-aplicar; recrear el negocio/usuario de desarrollo con `npm run ops -- provision`).

@@ -14,6 +14,7 @@ Operación del desarrollador sobre el proyecto Supabase remoto (workflow remote-
 | Operación | Comando |
 |---|---|
 | Alta de negocio | `npm run ops -- provision --slug <slug> --name "<n>" --email <e> --whatsapp <w> --instagram <i>` |
+| Negocio de desarrollo | `npm run ops -- provision --slug cliente-demo --name "Cliente Demo" --email demo@pedidos.tests --password '<dev-password>' --whatsapp +5491122334455 --instagram clientedemo` |
 | Agregar miembro | `npm run ops -- add-member --slug <slug> --email <email> [--password <pass>]` |
 | Quitar miembro | `npm run ops -- remove-member --slug <slug> --email <email>` |
 | Actualizar negocio | `npm run ops -- update-business --slug <slug> [--name <n>] [--whatsapp <w>] [--instagram <i>]` |
@@ -99,6 +100,19 @@ Escalera de acción (global):
 - 60–79%: observar tendencia.
 - 80–89%: correr GC de huérfanos (`delete_orphan_images`), re-compresión de imágenes, avisar al tenant más pesado para que limpie.
 - ≥ 90%: **avisar al tenant más pesado y optimizar** (sin pausar altas ni subidas); si persiste, evaluar migrar de plan como último recurso (§20).
+
+### 9. Negocio de desarrollo (demo)
+
+Bootstrap del entorno de desarrollo sin seed SQL: el negocio y su usuario admin se crean con `ops provision`, y el catálogo se carga desde el panel admin.
+
+```bash
+npm run ops -- provision --slug cliente-demo --name "Cliente Demo" --email demo@pedidos.tests --password '<dev-password>' --whatsapp +5491122334455 --instagram clientedemo
+```
+
+- Usa `--password` (dev-only, no reutilizar) para evitar los rate limits de invitación por email del plan gratuito.
+- El catálogo de prueba (categorías, productos, variantes, promociones) se carga desde el panel admin; no hay `seed.sql`.
+- Storefront local: `PUBLIC_BUSINESS_SLUG=cliente-demo`.
+- Repetible e idempotente: re-ejecutar `provision` no duplica negocio ni membresía.
 
 ## Notas de seguridad
 

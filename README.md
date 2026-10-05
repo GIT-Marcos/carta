@@ -648,7 +648,7 @@ Actualmente **no hay temas por definir** (roles: ADR 0003; hosting: ADR 0004; lo
 **Hecho**
 
 - Migración inicial: esquema completo + RLS + Storage + GC de huérfanos + `delete_business` (§8, §18).
-- Seed de desarrollo con negocio demo (`supabase/seed.sql`).
+- Bootstrap de desarrollo vía `ops provision` (`cliente-demo` + usuario `demo@pedidos.tests`); el catálogo de prueba se carga desde el panel admin.
 - CLI `ops` para gestión de tenants (provision, miembros, reset de password, setup-vault).
 - Login del admin (email + password, ADR 0005): página `/login`, logout, recuperación de contraseña y guard client-side.
 - Panel admin: CRUD de categorías, productos, variantes y promociones (§15), más datos del negocio (nombre, WhatsApp, Instagram, logo).

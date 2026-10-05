@@ -78,6 +78,6 @@ Hola {nombre del negocio} 👋
 
 ## Validación
 
-- Prueba manual con el negocio demo del seed: catálogo completo, variantes multi-unidad, una promoción con días, un producto no disponible, y casos con WhatsApp configurado y sin configurar.
+- Prueba manual con el negocio demo provisionado con `ops` (catálogo cargado desde el panel admin): catálogo completo, variantes multi-unidad, una promoción con días, un producto no disponible, y casos con WhatsApp configurado y sin configurar.
 - Verificar el mensaje generado (URL-decodificado) y que el drawer refleja el total visual.
 - Verificación manual de accesibilidad mínima (§14) usando la skill `web-design-guidelines` como checklist.
