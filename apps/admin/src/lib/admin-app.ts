@@ -22,16 +22,6 @@ interface Variant {
   image_path: string | null;
 }
 
-async function requireSession(): Promise<void> {
-  const { data } = await supabase.auth.getSession();
-  if (!data.session) {
-    window.location.href = '/login';
-  }
-  supabase.auth.onAuthStateChange((_event, session) => {
-    if (!session) window.location.href = '/login';
-  });
-}
-
 async function fetchBusinessIds(): Promise<number[]> {
   const { data, error } = await supabase.from('business_memberships').select('business_id');
   if (error) throw new Error(`No se pudieron leer las membresías: ${error.message}`);
@@ -150,7 +140,6 @@ function renderProducts(
 }
 
 export async function bootstrapAdmin(root: HTMLElement): Promise<void> {
-  await requireSession();
   const businessIds = await fetchBusinessIds();
   const [businesses, products, variants] = await Promise.all([
     fetchBusinesses(businessIds),

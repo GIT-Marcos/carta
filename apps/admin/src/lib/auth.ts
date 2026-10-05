@@ -1,0 +1,72 @@
+import { supabase } from './supabase';
+import type { User } from '@supabase/supabase-js';
+
+let guardRegistered = false;
+
+function registerSignOutGuard(): void {
+  if (guardRegistered) return;
+  guardRegistered = true;
+  supabase.auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_OUT' && !session) {
+      window.location.assign('/login');
+    }
+  });
+}
+
+export async function requireSession(): Promise<User | null> {
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) {
+    window.location.assign('/login');
+    return null;
+  }
+  registerSignOutGuard();
+  return data.session.user;
+}
+
+export async function redirectIfAuthenticated(): Promise<void> {
+  const { data } = await supabase.auth.getSession();
+  if (data.session) {
+    window.location.assign('/');
+  }
+}
+
+export async function signIn(email: string, password: string): Promise<void> {
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+}
+
+export async function signOut(): Promise<void> {
+  const { error } = await supabase.auth.signOut();
+  if (error) throw error;
+}
+
+export async function requestPasswordReset(email: string): Promise<void> {
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${window.location.origin}/reset-password`,
+  });
+  if (error) throw error;
+}
+
+export async function updatePassword(password: string): Promise<void> {
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) throw error;
+}
+
+const KNOWN_AUTH_MESSAGES: Record<string, string> = {
+  invalid_credentials: 'Email o contraseña incorrectos.',
+  over_email_send_rate_limit: 'Demasiados intentos. Esperá un momento y volvé a intentar.',
+  weak_password: 'La contraseña es demasiado débil.',
+  same_password: 'La nueva contraseña no puede ser igual a la anterior.',
+  email_not_confirmed: 'El email aún no fue confirmado.',
+};
+
+export function authErrorMessage(error: unknown): string {
+  if (error && typeof error === 'object' && 'code' in error) {
+    const code = (error as { code?: unknown }).code;
+    if (typeof code === 'string' && code in KNOWN_AUTH_MESSAGES) {
+      return KNOWN_AUTH_MESSAGES[code];
+    }
+  }
+  if (error instanceof Error && error.message) return error.message;
+  return 'Ocurrió un error inesperado.';
+}

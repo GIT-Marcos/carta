@@ -1,0 +1,121 @@
+---
+import Layout from '@/layouts/layout.astro';
+---
+
+<Layout title="Iniciar sesión">
+	<main class="login">
+		<form class="login__form card" id="login-form">
+			<h1>Iniciar sesión</h1>
+			<p class="form__error" id="login-error" role="alert" hidden></p>
+
+			<div class="field">
+				<label class="field__label" for="email">Email</label>
+				<input class="field__input" id="email" name="email" type="email" autocomplete="email" required />
+			</div>
+
+			<div class="field">
+				<label class="field__label" for="password">Contraseña</label>
+				<input class="field__input" id="password" name="password" type="password" autocomplete="current-password" required />
+			</div>
+
+			<button class="btn btn--primary" type="submit">Ingresar</button>
+
+			<p class="login__forgot">
+				<button class="btn btn--link" id="forgot-toggle" type="button">¿Olvidaste tu contraseña?</button>
+			</p>
+		</form>
+
+		<form class="login__form card" id="forgot-form" hidden>
+			<h1>Restablecer contraseña</h1>
+			<p class="form__error" id="forgot-error" role="alert" hidden></p>
+			<p class="form__status" id="forgot-status" role="status" hidden></p>
+
+			<div class="field">
+				<label class="field__label" for="forgot-email">Email</label>
+				<input class="field__input" id="forgot-email" name="email" type="email" autocomplete="email" required />
+			</div>
+
+			<button class="btn btn--primary" type="submit">Enviar enlace</button>
+			<p class="login__forgot">
+				<button class="btn btn--link" id="forgot-cancel" type="button">Volver</button>
+			</p>
+		</form>
+	</main>
+
+	<script>
+		import { redirectIfAuthenticated, signIn, requestPasswordReset, authErrorMessage } from '@/lib/auth';
+
+		const loginForm = document.getElementById('login-form') as HTMLFormElement;
+		const forgotForm = document.getElementById('forgot-form') as HTMLFormElement;
+		const forgotToggle = document.getElementById('forgot-toggle') as HTMLButtonElement;
+		const forgotCancel = document.getElementById('forgot-cancel') as HTMLButtonElement;
+		const loginError = document.getElementById('login-error') as HTMLParagraphElement;
+		const forgotError = document.getElementById('forgot-error') as HTMLParagraphElement;
+		const forgotStatus = document.getElementById('forgot-status') as HTMLParagraphElement;
+
+		function show(el: HTMLElement): void {
+			el.hidden = false;
+		}
+
+		function hide(el: HTMLElement): void {
+			el.hidden = true;
+		}
+
+		function setMessage(el: HTMLElement, message: string): void {
+			el.textContent = message;
+			el.hidden = false;
+		}
+
+		forgotToggle.addEventListener('click', () => {
+			hide(loginForm);
+			loginForm.reset();
+			hide(loginError);
+			hide(forgotStatus);
+			show(forgotForm);
+			(forgotForm.elements.namedItem('email') as HTMLInputElement).focus();
+		});
+
+		forgotCancel.addEventListener('click', () => {
+			hide(forgotForm);
+			forgotForm.reset();
+			hide(forgotError);
+			show(loginForm);
+			(document.getElementById('email') as HTMLInputElement).focus();
+		});
+
+		loginForm.addEventListener('submit', async (event) => {
+			event.preventDefault();
+			hide(loginError);
+			const email = (loginForm.elements.namedItem('email') as HTMLInputElement).value.trim();
+			const password = (loginForm.elements.namedItem('password') as HTMLInputElement).value;
+			try {
+				await signIn(email, password);
+				window.location.assign('/');
+			} catch (err) {
+				setMessage(loginError, authErrorMessage(err));
+			}
+		});
+
+		forgotForm.addEventListener('submit', async (event) => {
+			event.preventDefault();
+			hide(forgotError);
+			hide(forgotStatus);
+			const email = (forgotForm.elements.namedItem('email') as HTMLInputElement).value.trim();
+			try {
+				await requestPasswordReset(email);
+				setMessage(
+					forgotStatus,
+					'Si existe una cuenta con ese email, te enviamos un enlace para restablecer la contraseña.',
+				);
+			} catch (err) {
+				setMessage(forgotError, authErrorMessage(err));
+			}
+		});
+
+		async function init(): Promise<void> {
+			await redirectIfAuthenticated();
+		}
+
+		void init();
+	</script>
+</Layout>

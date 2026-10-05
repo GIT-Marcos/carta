@@ -1,14 +1,36 @@
 ---
+import Layout from '@/layouts/layout.astro';
 ---
 
-<html lang="es">
-	<head>
-		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Admin</title>
-	</head>
-	<body>
-		<h1>Admin</h1>
-	</body>
-</html>
+<Layout title="Panel de administración">
+	<header class="header">
+		<h1 class="header__title">Panel de administración</h1>
+		<div class="header__user">
+			<span class="header__email" id="user-email"></span>
+			<button class="btn btn--ghost" id="logout-btn" type="button">Salir</button>
+		</div>
+	</header>
+	<main id="app" class="app"></main>
+
+	<script>
+		import { bootstrapAdmin } from '@/lib/admin-app';
+		import { requireSession, signOut } from '@/lib/auth';
+
+		async function init(): Promise<void> {
+			const user = await requireSession();
+			if (!user) return;
+
+			const emailEl = document.getElementById('user-email');
+			if (emailEl) emailEl.textContent = user.email ?? '';
+
+			const logoutBtn = document.getElementById('logout-btn');
+			logoutBtn?.addEventListener('click', () => {
+				void signOut();
+			});
+
+			await bootstrapAdmin(document.getElementById('app') as HTMLElement);
+		}
+
+		void init();
+	</script>
+</Layout>

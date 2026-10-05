@@ -650,7 +650,8 @@ Actualmente **no hay temas por definir** (roles: ADR 0003; hosting: ADR 0004; lo
 - Migración inicial: esquema completo + RLS + Storage + GC de huérfanos + `delete_business` (§8, §18).
 - Seed de desarrollo con negocio demo (`supabase/seed.sql`).
 - CLI `ops` para gestión de tenants (provision, miembros, reset de password, setup-vault).
-- Subida y optimización de imágenes en el panel (admin).
+- Login del admin (email + password, ADR 0005): página `/login`, logout, recuperación de contraseña y guard client-side.
+- Subida y optimización de imágenes en el panel (admin) — cableada en la Fase 1 del admin (login + wiring).
 
 **Pendiente**
 
@@ -658,7 +659,6 @@ Actualmente **no hay temas por definir** (roles: ADR 0003; hosting: ADR 0004; lo
 - Catálogo en vivo desde el navegador (§13).
 - Carrito y envío por WhatsApp (§12).
 - CRUD completo del panel (§15).
-- Login del admin (email + password, ADR 0005).
 - Theming por paletas en runtime (§14).
 - Sitemap/SEO final del storefront (§3).
 - Suite de tests de RLS (pgTAP) vía script local contra una branch de Supabase — decisión de testing: mínimo (solo RLS por ahora; la lógica del carrito/WhatsApp se testea al implementarse).
