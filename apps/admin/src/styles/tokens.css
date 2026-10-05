@@ -13,6 +13,7 @@
     --color-danger-hover: #b91c1c;
     --color-danger-text: #ffffff;
     --color-focus: #2563eb;
+    --color-overlay: rgb(0 0 0 / 0.4);
 
     /* Espaciado */
     --space-1: 0.25rem;

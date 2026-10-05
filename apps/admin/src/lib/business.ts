@@ -1,0 +1,63 @@
+import '@/components/ImageField';
+import { supabase } from './supabase';
+import { formatError } from './errors';
+import { h, clear, imageField } from './ui';
+import {
+  labeledField,
+  labeledBlock,
+  textInput,
+  formErrorMessage,
+  showFormError,
+  clearFormError,
+  readString,
+  readOptionalString,
+} from './form';
+import type { AppContext } from './types';
+
+export async function mountBusiness(root: HTMLElement, ctx: AppContext): Promise<void> {
+  const businessId = ctx.business.id;
+  clear(root);
+
+  const header = h('div', { class: 'section__header' });
+  header.append(h('h2', { class: 'section__title' }, 'Datos del negocio'));
+
+  const form = h('form', { class: 'modal__form' });
+  const name = textInput('name', ctx.business.name);
+  name.required = true;
+  const status = h('p', { class: 'form__status', role: 'status' });
+  status.hidden = true;
+
+  form.append(
+    formErrorMessage(),
+    labeledField('Nombre', name),
+    labeledField('WhatsApp', textInput('whatsapp', ctx.business.whatsapp)),
+    labeledField('Instagram', textInput('instagram', ctx.business.instagram)),
+    labeledBlock('Logo', imageField('business', businessId, businessId, ctx.business.logo_path)),
+    h('button', { class: 'btn btn--primary', type: 'submit' }, 'Guardar'),
+  );
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    clearFormError(form);
+    status.hidden = true;
+    const payload = {
+      name: readString(form, 'name'),
+      whatsapp: readOptionalString(form, 'whatsapp'),
+      instagram: readOptionalString(form, 'instagram'),
+    };
+    try {
+      const { error } = await supabase.from('businesses').update(payload).eq('id', businessId);
+      if (error) throw error;
+      ctx.business.name = payload.name;
+      ctx.business.whatsapp = payload.whatsapp;
+      ctx.business.instagram = payload.instagram;
+      ctx.updateBusinessName(payload.name);
+      status.textContent = 'Guardado.';
+      status.hidden = false;
+    } catch (error) {
+      showFormError(form, formatError(error));
+    }
+  });
+
+  root.append(header, h('div', { class: 'card' }, form));
+}

@@ -1,0 +1,137 @@
+import { h } from './ui';
+
+let fieldCounter = 0;
+
+function nextId(name: string): string {
+  fieldCounter += 1;
+  return `${name}-${fieldCounter}`;
+}
+
+export function labeledField(labelText: string, control: HTMLElement): HTMLElement {
+  const field = h('div', { class: 'field' });
+  const label = h('label', { class: 'field__label', for: control.id }, labelText);
+  field.append(label, control);
+  return field;
+}
+
+export function labeledBlock(labelText: string, control: HTMLElement): HTMLElement {
+  const field = h('div', { class: 'field' });
+  field.append(h('span', { class: 'field__label' }, labelText), control);
+  return field;
+}
+
+export function textInput(name: string, value?: string | null): HTMLInputElement {
+  const input = h('input', { class: 'field__input', type: 'text', name, id: nextId(name) });
+  input.value = value ?? '';
+  return input;
+}
+
+export function numberInput(
+  name: string,
+  value?: number | null,
+  min?: number,
+  step = 'any',
+): HTMLInputElement {
+  const input = h('input', { class: 'field__input', type: 'number', name, id: nextId(name), step });
+  if (min !== undefined) input.min = String(min);
+  if (value !== null && value !== undefined) input.value = String(value);
+  return input;
+}
+
+export function textareaInput(name: string, value?: string | null): HTMLTextAreaElement {
+  const input = h('textarea', { class: 'field__input', name, id: nextId(name), rows: '3' });
+  input.value = value ?? '';
+  return input;
+}
+
+export function checkboxField(name: string, label: string, checked: boolean): HTMLElement {
+  const id = nextId(name);
+  const input = h('input', { type: 'checkbox', name, id });
+  input.checked = checked;
+  const wrap = h('div', { class: 'checkbox-field' });
+  wrap.append(input, h('label', { for: id }, label));
+  return wrap;
+}
+
+export interface SelectOption {
+  value: string;
+  label: string;
+}
+
+export function selectField(
+  name: string,
+  options: SelectOption[],
+  value?: string | null,
+): HTMLSelectElement {
+  const select = h('select', { class: 'field__input', name, id: nextId(name) });
+  for (const option of options) {
+    select.append(h('option', { value: option.value }, option.label));
+  }
+  if (value !== null && value !== undefined) select.value = value;
+  return select;
+}
+
+export function formActions(): HTMLElement {
+  const wrap = h('div', { class: 'button-group' });
+  wrap.append(
+    h('button', { class: 'btn btn--primary', type: 'submit' }, 'Guardar'),
+    h('button', { class: 'btn btn--ghost', type: 'button', 'data-cancel': '' }, 'Cancelar'),
+  );
+  return wrap;
+}
+
+export function formErrorMessage(): HTMLParagraphElement {
+  const p = h('p', { class: 'form__error', role: 'alert' });
+  p.hidden = true;
+  return p;
+}
+
+export function showFormError(form: HTMLFormElement, message: string): void {
+  const el = form.querySelector('.form__error');
+  if (el instanceof HTMLElement) {
+    el.textContent = message;
+    el.hidden = false;
+  }
+}
+
+export function clearFormError(form: HTMLFormElement): void {
+  const el = form.querySelector('.form__error');
+  if (el instanceof HTMLElement) el.hidden = true;
+}
+
+function namedControl(form: HTMLFormElement, name: string): HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null {
+  const el = form.elements.namedItem(name);
+  if (
+    el instanceof HTMLInputElement ||
+    el instanceof HTMLTextAreaElement ||
+    el instanceof HTMLSelectElement
+  ) {
+    return el;
+  }
+  return null;
+}
+
+export function readString(form: HTMLFormElement, name: string): string {
+  return namedControl(form, name)?.value.trim() ?? '';
+}
+
+export function readOptionalString(form: HTMLFormElement, name: string): string | null {
+  const value = readString(form, name);
+  return value === '' ? null : value;
+}
+
+export function readNumber(form: HTMLFormElement, name: string): number {
+  return Number(readString(form, name));
+}
+
+export function readId(form: HTMLFormElement, name: string): number | null {
+  const value = readString(form, name);
+  if (value === '') return null;
+  const parsed = Number(value);
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
+export function readBoolean(form: HTMLFormElement, name: string): boolean {
+  const el = form.elements.namedItem(name);
+  return el instanceof HTMLInputElement ? el.checked : false;
+}
