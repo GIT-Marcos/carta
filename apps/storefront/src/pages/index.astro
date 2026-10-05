@@ -1,17 +1,29 @@
 ---
-
+import Layout from '@/layouts/layout.astro';
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<Layout>
+	<header class="header" id="store-header">
+		<div class="header__brand">
+			<img class="header__logo" id="store-logo" alt="" hidden />
+			<span class="header__name" id="store-name"></span>
+		</div>
+		<button class="btn btn--ghost header__cart" id="cart-toggle" type="button" aria-label="Abrir carrito">
+			Carrito
+			<span class="header__count" id="cart-count" hidden>0</span>
+		</button>
+	</header>
+
+	<main class="catalog" id="catalog"></main>
+
+	<aside class="drawer" id="cart-drawer" hidden aria-label="Carrito"></aside>
+
+	<p class="status" id="status" role="status" hidden></p>
+
+	<footer class="footer" id="store-footer"></footer>
+
+	<script>
+		import { bootstrapStorefront } from '@/lib/storefront-app';
+		void bootstrapStorefront();
+	</script>
+</Layout>

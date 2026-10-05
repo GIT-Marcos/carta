@@ -1,4 +1,5 @@
 import '@/components/ImageField';
+import { formatPrice } from '@pedidos/core';
 import { supabase } from './supabase';
 import { formatError } from './errors';
 import { h, clear, confirmDelete, createTable, showFormDialog, imageField } from './ui';
@@ -145,7 +146,7 @@ export async function mountVariants(root: HTMLElement, ctx: AppContext): Promise
               h('td', {}, variant.name),
               h('td', {}, variant.size ?? '—'),
               h('td', {}, variant.unit),
-              h('td', {}, String(variant.price)),
+              h('td', {}, formatPrice(variant.price)),
               h('td', {}, variant.is_active ? 'Sí' : 'No'),
               h('td', {}, variant.is_available ? 'Sí' : 'No'),
               h('td', {}, rowActions(variant)),

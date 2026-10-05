@@ -19,11 +19,11 @@ import {
   readBoolean,
   type SelectOption,
 } from './form';
+import { DAY_LABELS, daysSummary, formatPrice } from '@pedidos/core';
 import { listVariants } from './variants';
 import type { AppContext, Promotion } from './types';
 
 const TABLE = 'promotions';
-const DAY_LABELS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
 interface PromotionPayload {
   business_id: number;
@@ -48,11 +48,6 @@ async function listPromotions(businessId: number): Promise<Promotion[]> {
     .order('name');
   if (error) throw error;
   return (data ?? []) as Promotion[];
-}
-
-function daysSummary(days: number[]): string {
-  if (!days || days.length === 0) return 'Todos los días';
-  return [...days].sort((a, b) => a - b).map((day) => DAY_LABELS[day] ?? String(day)).join(', ');
 }
 
 function daysEditor(selected: number[]): { element: HTMLElement; read: () => number[] } {
@@ -172,7 +167,7 @@ export async function mountPromotions(root: HTMLElement, ctx: AppContext): Promi
             ['Nombre', 'Precio', 'Días', 'Activa', 'Disponible', 'Acciones'],
             promotions.map((promotion) => [
               h('td', {}, promotion.name),
-              h('td', {}, String(promotion.price)),
+              h('td', {}, formatPrice(promotion.price)),
               h('td', {}, daysSummary(promotion.days)),
               h('td', {}, promotion.is_active ? 'Sí' : 'No'),
               h('td', {}, promotion.is_available ? 'Sí' : 'No'),

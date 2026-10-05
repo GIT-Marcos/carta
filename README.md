@@ -653,14 +653,11 @@ Actualmente **no hay temas por definir** (roles: ADR 0003; hosting: ADR 0004; lo
 - Login del admin (email + password, ADR 0005): página `/login`, logout, recuperación de contraseña y guard client-side.
 - Panel admin: CRUD de categorías, productos, variantes y promociones (§15), más datos del negocio (nombre, WhatsApp, Instagram, logo).
 - Subida y optimización de imágenes en el panel (admin) — cableada en la Fase 1 del admin (login + wiring).
+- Storefront: shell por tenant (negocio y paleta resueltos en runtime por `PUBLIC_BUSINESS_SLUG`), catálogo en vivo, detalle de producto, carrito (`localStorage`) y envío por WhatsApp (§12, §13, §14; ADR 0006).
+- SEO base del storefront: título/descripción, `robots.txt` y sitemap (dominio placeholder `pedidos-app`, a definir por tenant).
 
 **Pendiente**
 
-- Shell del build por tenant del storefront (§13, §19).
-- Catálogo en vivo desde el navegador (§13).
-- Carrito y envío por WhatsApp (§12).
-- Theming por paletas en runtime (§14).
-- Sitemap/SEO final del storefront (§3).
 - Suite de tests de RLS (pgTAP) vía script local contra una branch de Supabase — decisión de testing: mínimo (solo RLS por ahora; la lógica del carrito/WhatsApp se testea al implementarse).
 - Revisión semanal de límites de uso razonable (procedimiento en `ops/README.md` §8); sin script automático aún.
 - Revisión manual de accesibilidad (nivel mínimo) en cada feature de tienda y admin (decisión: §14).

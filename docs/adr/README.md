@@ -37,3 +37,4 @@ Los ADR documentan **decisiones de arquitectura significativas**: contexto, deci
 | [0003](./0003-modelo-autorizacion-miembros.md) | Modelo de autorización de miembros: un solo rol | aceptado | 2026-09-30 |
 | [0004](./0004-host-cloudflare-pages.md) | Hosting: Cloudflare Pages (storefront, admin y x-site) | aceptado | 2026-09-30 |
 | [0005](./0005-login-admin-email-password.md) | Login del admin: email + password, sesión en localStorage | aceptado | 2026-09-30 |
+| [0006](./0006-packages-core.md) | Paquete compartido `@pedidos/core` (fuente TypeScript) | aceptado | 2026-10-05 |

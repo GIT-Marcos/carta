@@ -1,3 +1,4 @@
+import { storagePublicUrl } from '@pedidos/core';
 import { supabase } from './supabase';
 
 export const IMAGE_BUCKET = 'product-images';
@@ -132,5 +133,5 @@ export async function deleteImageObject(path: string): Promise<void> {
 }
 
 export function getPublicImageUrl(path: string): string {
-  return supabase.storage.from(IMAGE_BUCKET).getPublicUrl(path).data.publicUrl;
+  return storagePublicUrl(import.meta.env.PUBLIC_SUPABASE_URL, IMAGE_BUCKET, path);
 }
