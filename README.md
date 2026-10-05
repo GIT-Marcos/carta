@@ -641,7 +641,11 @@ Las decisiones de arquitectura se desarrollan en detalle como ADRs (`docs/adr/`)
 
 Temas necesarios aún no decididos. Convención: cada punto queda marcado con `**POR DEFINIR**` hasta que exista decisión; cuando se defina, se documenta como ADR en `docs/adr/`, se retira la marca de esta lista y el README refleja el estado actual.
 
-Actualmente **no hay temas por definir** (roles: ADR 0003; hosting: ADR 0004; login del admin: ADR 0005; testing: esta sección; accesibilidad: §14; uso razonable: §20; analytics: **fuera de alcance por ahora**, se evalúa cuando haya tráfico real; observabilidad: health de sitios y DB vía `ops/README.md`).
+Actualmente hay un tema por definir:
+
+- **¿Se elimina por completo la funcionalidad de sitios genéricos?** Mientras se resuelve, la producción de sitios genéricos está suspendida (ADR 0007).
+
+Los demás temas están resueltos (roles: ADR 0003; hosting: ADR 0004; login del admin: ADR 0005; testing: esta sección; accesibilidad: §14; uso razonable: §20; analytics: **fuera de alcance por ahora**, se evalúa cuando haya tráfico real; observabilidad: health de sitios y DB vía `ops/README.md`).
 
 ## Estado de implementación
 
@@ -661,3 +665,7 @@ Actualmente **no hay temas por definir** (roles: ADR 0003; hosting: ADR 0004; lo
 - Suite de tests de RLS (pgTAP) vía script local contra una branch de Supabase — decisión de testing: mínimo (solo RLS por ahora; la lógica del carrito/WhatsApp se testea al implementarse).
 - Revisión semanal de límites de uso razonable (procedimiento en `ops/README.md` §8); sin script automático aún.
 - Revisión manual de accesibilidad (nivel mínimo) en cada feature de tienda y admin (decisión: §14).
+
+**Suspendido (ADR 0007)**
+
+- Producción y desarrollo del sitio genérico: no se generan/despliegan nuevos storefronts genéricos ni se invierte en ese producto mientras se evalúa su eliminación completa. El backend multi-tenant, `ops` y el admin central no se ven afectados.
