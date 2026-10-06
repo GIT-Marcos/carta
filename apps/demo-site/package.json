@@ -5,11 +5,15 @@
   "version": "0.0.1",
   "scripts": {
     "dev": "astro dev",
+    "prebuild": "node ../../scripts/check-site-slug.mjs",
     "build": "astro build",
     "check": "astro check",
     "preview": "astro preview"
   },
   "dependencies": {
+    "@pedidos/core": "*",
+    "@pedidos/ui": "*",
+    "@supabase/supabase-js": "^2.117.1",
     "astro": "^7.3.4"
   },
   "devDependencies": {

@@ -1,14 +1,23 @@
 ---
+import Layout from '@/layouts/layout.astro';
 ---
 
-<html lang="es">
-	<head>
-		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>demo-site</title>
-	</head>
-	<body>
-		<h1>demo-site</h1>
-	</body>
-</html>
+<Layout title="Catálogo">
+	<header class="header">
+		<div class="header__brand">
+			<img class="header__logo" id="store-logo" alt="" hidden />
+			<span class="header__name" id="store-name"></span>
+		</div>
+	</header>
+
+	<main class="catalog" id="catalog"></main>
+
+	<p class="status" id="status" role="status" hidden></p>
+
+	<footer class="footer" id="store-footer"></footer>
+
+	<script>
+		import { bootstrapDemoSite } from '@/lib/app';
+		void bootstrapDemoSite();
+	</script>
+</Layout>

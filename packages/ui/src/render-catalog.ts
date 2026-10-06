@@ -1,0 +1,121 @@
+import { daysSummary, formatPrice, isAvailableToday } from '@pedidos/core';
+import type { Catalog, CatalogProduct, CatalogPromotion } from '@pedidos/core';
+import { h, clear } from './dom';
+
+export interface RenderOptions {
+  imageUrl: (path: string | null) => string | null;
+}
+
+function productImage(
+  catalogProduct: CatalogProduct,
+  imageUrl: RenderOptions['imageUrl'],
+): string | null {
+  return (
+    imageUrl(catalogProduct.product.image_path) ??
+    imageUrl(catalogProduct.variants[0]?.image_path ?? null)
+  );
+}
+
+function variantLabel(catalogProductVariant: CatalogProduct['variants'][number]): string {
+  const { name, size, unit } = catalogProductVariant;
+  const sizePart = size ? ` (${size})` : '';
+  const unitPart = unit && unit !== 'unidad' ? ` · ${unit}` : '';
+  return `${name}${sizePart}${unitPart}`;
+}
+
+function productCard(catalogProduct: CatalogProduct, options: RenderOptions): HTMLElement {
+  const { product, variants } = catalogProduct;
+  const card = h('article', { class: 'card' });
+
+  const url = productImage(catalogProduct, options.imageUrl);
+  if (url) {
+    card.append(h('img', { class: 'card__image', src: url, alt: product.name, loading: 'lazy' }));
+  }
+
+  card.append(h('h3', { class: 'card__name' }, product.name));
+  if (product.description) {
+    card.append(h('p', { class: 'card__description' }, product.description));
+  }
+
+  const minPrice = Math.min(...variants.map((variant) => Number(variant.price)));
+  card.append(h('span', { class: 'card__price' }, `desde ${formatPrice(minPrice)}`));
+
+  const list = h('ul', { class: 'variants' });
+  for (const variant of variants) {
+    const item = h('li', { class: 'variants__item' });
+    item.append(h('span', { class: 'variants__label' }, variantLabel(variant)));
+    item.append(h('span', { class: 'card__price' }, formatPrice(variant.price)));
+    list.append(item);
+  }
+  card.append(list);
+
+  const unavailable = !product.is_available || variants.every((variant) => !variant.is_available);
+  if (unavailable) {
+    card.append(h('span', { class: 'card__badge' }, 'No disponible por ahora'));
+  }
+
+  return card;
+}
+
+function promotionCard(catalogPromotion: CatalogPromotion): HTMLElement {
+  const { promotion } = catalogPromotion;
+  const card = h('article', { class: 'card' });
+
+  card.append(h('h3', { class: 'card__name' }, promotion.name));
+  if (promotion.description) {
+    card.append(h('p', { class: 'card__description' }, promotion.description));
+  }
+  card.append(h('span', { class: 'card__price' }, formatPrice(promotion.price)));
+  card.append(h('span', { class: 'card__badge' }, daysSummary(promotion.days)));
+
+  if (!promotion.is_available) {
+    card.append(h('span', { class: 'card__badge' }, 'No disponible por ahora'));
+  } else if (!isAvailableToday(promotion.days)) {
+    card.append(h('span', { class: 'card__badge' }, 'No disponible hoy'));
+  }
+
+  return card;
+}
+
+function renderSection(title: string, id: string | null, cards: HTMLElement[]): HTMLElement {
+  const section = h('section', { class: 'section', id: id ?? undefined });
+  section.append(h('h2', { class: 'section__title' }, title));
+  const grid = h('div', { class: 'grid' });
+  for (const card of cards) grid.append(card);
+  section.append(grid);
+  return section;
+}
+
+export function renderCatalog(root: HTMLElement, catalog: Catalog, options: RenderOptions): void {
+  clear(root);
+
+  if (catalog.promotions.length > 0) {
+    root.append(
+      renderSection('Promociones', null, catalog.promotions.map((promotion) => promotionCard(promotion))),
+    );
+  }
+
+  for (const entry of catalog.categories) {
+    root.append(
+      renderSection(
+        entry.category.name,
+        `cat-${entry.category.id}`,
+        entry.products.map((product) => productCard(product, options)),
+      ),
+    );
+  }
+
+  if (catalog.uncategorized.length > 0) {
+    root.append(
+      renderSection('Otros', null, catalog.uncategorized.map((product) => productCard(product, options))),
+    );
+  }
+
+  if (
+    catalog.promotions.length === 0 &&
+    catalog.categories.length === 0 &&
+    catalog.uncategorized.length === 0
+  ) {
+    root.append(h('p', { class: 'status' }, 'No hay productos disponibles por ahora.'));
+  }
+}

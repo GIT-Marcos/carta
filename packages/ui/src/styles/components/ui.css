@@ -1,0 +1,134 @@
+@layer components {
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-bg);
+  }
+
+  .header__brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .header__logo {
+    width: 2rem;
+    height: 2rem;
+    object-fit: contain;
+    border-radius: var(--radius-sm);
+  }
+
+  .header__name {
+    font-size: var(--font-size-lg);
+    font-weight: 600;
+  }
+
+  .catalog {
+    max-width: 64rem;
+    margin: 0 auto;
+    padding: var(--space-4);
+  }
+
+  .section {
+    margin-bottom: var(--space-8);
+  }
+
+  .section__title {
+    margin: 0 0 var(--space-3);
+    font-size: var(--font-size-lg);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: var(--space-4);
+  }
+
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg);
+    text-align: left;
+  }
+
+  .card__image {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+
+  .card__image--placeholder {
+    display: block;
+  }
+
+  .card__name {
+    font-weight: 600;
+  }
+
+  .card__description {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .card__price {
+    font-weight: 600;
+  }
+
+  .card__badge {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .variants {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .variants__item {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    font-size: var(--font-size-sm);
+  }
+
+  .variants__size {
+    color: var(--color-text-muted);
+  }
+
+  .status {
+    max-width: 64rem;
+    margin: 0 auto;
+    padding: var(--space-8) var(--space-4);
+    color: var(--color-text-muted);
+    text-align: center;
+  }
+
+  .footer {
+    max-width: 64rem;
+    margin: 0 auto;
+    padding: var(--space-6) var(--space-4);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    text-align: center;
+  }
+}

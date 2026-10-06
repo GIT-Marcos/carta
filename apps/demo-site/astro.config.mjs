@@ -1,8 +1,8 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 
-// Sitio de pruebas y demostración — dominio propio en el futuro
+// Sitio de pruebas y demostración — negocio ficticio `cliente-demo`
 export default defineConfig({
-  // site: 'https://<dominio-demo-site>',  // ← completar cuando exista dominio
+  site: 'https://pedidos-demo.pages.dev',
   vite: { envDir: '../../' },
 });

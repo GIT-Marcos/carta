@@ -1,0 +1,20 @@
+{
+  "name": "@pedidos/ui",
+  "private": true,
+  "type": "module",
+  "version": "0.0.1",
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles.css": "./src/styles/global.css"
+  },
+  "types": "./src/index.ts",
+  "scripts": {
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@pedidos/core": "*"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.3"
+  }
+}
