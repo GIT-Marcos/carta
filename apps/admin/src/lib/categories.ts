@@ -1,6 +1,6 @@
+import { createCrudSection } from './crud';
 import { supabase } from './supabase';
-import { formatError } from './errors';
-import { h, clear, confirmDelete, createTable, showFormDialog } from './ui';
+import { h } from './ui';
 import {
   labeledField,
   textInput,
@@ -9,8 +9,6 @@ import {
   checkboxField,
   formActions,
   formErrorMessage,
-  showFormError,
-  clearFormError,
   readString,
   readOptionalString,
   readNumber,
@@ -21,7 +19,6 @@ import type { AppContext, Category } from './types';
 const TABLE = 'categories';
 
 interface CategoryPayload {
-  business_id: number;
   name: string;
   description: string | null;
   priority: number;
@@ -57,134 +54,29 @@ function buildForm(category: Category | null): HTMLFormElement {
 }
 
 export async function mountCategories(root: HTMLElement, ctx: AppContext): Promise<void> {
-  const businessId = ctx.business.id;
-
-  function linkButton(label: string, onClick: () => void, extra = ''): HTMLButtonElement {
-    const button = h('button', { class: `btn btn--link ${extra}`, type: 'button' }, label);
-    button.addEventListener('click', onClick);
-    return button;
-  }
-
-  function renderHeader(onAdd: () => void): HTMLElement {
-    const header = h('div', { class: 'section__header' });
-    const addButton = h('button', { class: 'btn btn--primary', type: 'button' }, 'Nueva categoría');
-    addButton.addEventListener('click', onAdd);
-    header.append(h('h2', { class: 'section__title' }, 'Categorías'), addButton);
-    return header;
-  }
-
-  function rowActions(category: Category): HTMLElement {
-    const wrap = h('div', { class: 'table__actions' });
-    wrap.append(
-      linkButton('Editar', () => openForm(category)),
-      linkButton(category.is_active ? 'Desactivar' : 'Activar', () => void toggle(category, 'is_active')),
-      linkButton(
-        category.is_available ? 'No disponible' : 'Disponible',
-        () => void toggle(category, 'is_available'),
-      ),
-      linkButton('Borrar', () => void remove(category), 'btn--danger'),
-    );
-    return wrap;
-  }
-
-  async function reload(): Promise<void> {
-    clear(root);
-    const errorBox = h('p', { class: 'form__error', role: 'alert' });
-    errorBox.hidden = true;
-
-    let categories: Category[];
-    try {
-      categories = await listCategories(businessId);
-    } catch (error) {
-      root.append(renderHeader(() => openForm(null)), errorBox);
-      errorBox.textContent = formatError(error);
-      errorBox.hidden = false;
-      return;
-    }
-
-    const body =
-      categories.length === 0
-        ? h('p', { class: 'empty' }, 'No hay categorías todavía.')
-        : createTable(
-            ['Nombre', 'Prioridad', 'Activa', 'Disponible', 'Acciones'],
-            categories.map((category) => [
-              h('td', {}, category.name),
-              h('td', {}, String(category.priority)),
-              h('td', {}, category.is_active ? 'Sí' : 'No'),
-              h('td', {}, category.is_available ? 'Sí' : 'No'),
-              h('td', {}, rowActions(category)),
-            ]),
-          );
-
-    root.append(renderHeader(() => openForm(null)), errorBox, body);
-  }
-
-  function openForm(category: Category | null): void {
-    const form = buildForm(category);
-    const dialog = showFormDialog(category ? 'Editar categoría' : 'Nueva categoría', form);
-    form.querySelector('[data-cancel]')?.addEventListener('click', () => dialog.close());
-
-    form.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      clearFormError(form);
-      const payload: CategoryPayload = {
-        business_id: businessId,
-        name: readString(form, 'name'),
-        description: readOptionalString(form, 'description'),
-        priority: readNumber(form, 'priority') || 0,
-        is_active: readBoolean(form, 'is_active'),
-        is_available: readBoolean(form, 'is_available'),
-      };
-      try {
-        if (category) {
-          const { error } = await supabase
-            .from(TABLE)
-            .update(payload)
-            .eq('id', category.id)
-            .eq('business_id', businessId);
-          if (error) throw error;
-        } else {
-          const { error } = await supabase.from(TABLE).insert(payload);
-          if (error) throw error;
-        }
-        dialog.close();
-        await reload();
-      } catch (error) {
-        showFormError(form, formatError(error));
-      }
-    });
-  }
-
-  async function toggle(category: Category, field: 'is_active' | 'is_available'): Promise<void> {
-    try {
-      const { error } = await supabase
-        .from(TABLE)
-        .update({ [field]: !category[field] })
-        .eq('id', category.id)
-        .eq('business_id', businessId);
-      if (error) throw error;
-    } catch (error) {
-      window.alert(formatError(error));
-    }
-    await reload();
-  }
-
-  async function remove(category: Category): Promise<void> {
-    if (!confirmDelete(`¿Borrar la categoría "${category.name}"? Los productos quedarán sin categoría.`)) {
-      return;
-    }
-    try {
-      const { error } = await supabase
-        .from(TABLE)
-        .delete()
-        .eq('id', category.id)
-        .eq('business_id', businessId);
-      if (error) throw error;
-    } catch (error) {
-      window.alert(formatError(error));
-    }
-    await reload();
-  }
-
-  await reload();
+  await createCrudSection<Category, CategoryPayload>({
+    title: 'Categorías',
+    addLabel: 'Nueva categoría',
+    editLabel: 'Editar categoría',
+    emptyLabel: 'No hay categorías todavía.',
+    table: TABLE,
+    columns: ['Nombre', 'Prioridad', 'Activa', 'Disponible', 'Acciones'],
+    list: (id) => listCategories(id),
+    cells: (category) => [
+      h('td', {}, category.name),
+      h('td', {}, String(category.priority)),
+      h('td', {}, category.is_active ? 'Sí' : 'No'),
+      h('td', {}, category.is_available ? 'Sí' : 'No'),
+    ],
+    buildForm: (category) => buildForm(category),
+    readPayload: (form) => ({
+      name: readString(form, 'name'),
+      description: readOptionalString(form, 'description'),
+      priority: readNumber(form, 'priority') || 0,
+      is_active: readBoolean(form, 'is_active'),
+      is_available: readBoolean(form, 'is_available'),
+    }),
+    deleteMessage: (category) =>
+      `¿Borrar la categoría "${category.name}"? Los productos quedarán sin categoría.`,
+  })(root, ctx);
 }

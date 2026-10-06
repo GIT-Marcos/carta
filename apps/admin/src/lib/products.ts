@@ -1,7 +1,7 @@
 import '@/components/ImageField';
+import { createCrudSection } from './crud';
 import { supabase } from './supabase';
-import { formatError } from './errors';
-import { h, clear, confirmDelete, createTable, showFormDialog, imageField } from './ui';
+import { h, imageField } from './ui';
 import {
   labeledField,
   labeledBlock,
@@ -11,8 +11,6 @@ import {
   selectField,
   formActions,
   formErrorMessage,
-  showFormError,
-  clearFormError,
   readString,
   readOptionalString,
   readId,
@@ -25,7 +23,6 @@ import type { AppContext, Category, Product } from './types';
 const TABLE = 'products';
 
 interface ProductPayload {
-  business_id: number;
   category_id: number | null;
   name: string;
   description: string | null;
@@ -59,14 +56,20 @@ function buildForm(product: Product | null, categories: Category[]): HTMLFormEle
     labeledField('Nombre', name),
     labeledField(
       'Categoría',
-      selectField('category_id', categoryOptions(categories), product?.category_id != null ? String(product.category_id) : ''),
+      selectField(
+        'category_id',
+        categoryOptions(categories),
+        product?.category_id != null ? String(product.category_id) : '',
+      ),
     ),
     labeledField('Descripción', textareaInput('description', product?.description ?? null)),
     checkboxField('is_active', 'Activo', product?.is_active ?? true),
     checkboxField('is_available', 'Disponible', product?.is_available ?? true),
   );
   if (product) {
-    form.append(labeledBlock('Imagen', imageField('product', product.id, product.business_id, product.image_path)));
+    form.append(
+      labeledBlock('Imagen', imageField('product', product.id, product.business_id, product.image_path)),
+    );
   }
   form.append(formActions());
   return form;
@@ -74,142 +77,44 @@ function buildForm(product: Product | null, categories: Category[]): HTMLFormEle
 
 export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise<void> {
   const businessId = ctx.business.id;
+  const categoryName = new Map<number, string>();
 
-  function linkButton(label: string, onClick: () => void, extra = ''): HTMLButtonElement {
-    const button = h('button', { class: `btn btn--link ${extra}`, type: 'button' }, label);
-    button.addEventListener('click', onClick);
-    return button;
-  }
-
-  function renderHeader(onAdd: () => void): HTMLElement {
-    const header = h('div', { class: 'section__header' });
-    const addButton = h('button', { class: 'btn btn--primary', type: 'button' }, 'Nuevo producto');
-    addButton.addEventListener('click', onAdd);
-    header.append(h('h2', { class: 'section__title' }, 'Productos'), addButton);
-    return header;
-  }
-
-  function rowActions(product: Product): HTMLElement {
-    const wrap = h('div', { class: 'table__actions' });
-    wrap.append(
-      linkButton('Editar', () => void openForm(product)),
-      linkButton(product.is_active ? 'Desactivar' : 'Activar', () => void toggle(product, 'is_active')),
-      linkButton(
-        product.is_available ? 'No disponible' : 'Disponible',
-        () => void toggle(product, 'is_available'),
-      ),
-      linkButton('Borrar', () => void remove(product), 'btn--danger'),
-    );
-    return wrap;
-  }
-
-  async function reload(): Promise<void> {
-    clear(root);
-    const errorBox = h('p', { class: 'form__error', role: 'alert' });
-    errorBox.hidden = true;
-
-    let products: Product[];
-    let categories: Category[];
-    try {
-      [products, categories] = await Promise.all([listProducts(businessId), listCategories(businessId)]);
-    } catch (error) {
-      root.append(renderHeader(() => void openForm(null)), errorBox);
-      errorBox.textContent = formatError(error);
-      errorBox.hidden = false;
-      return;
-    }
-
-    const categoryName = new Map(categories.map((category) => [category.id, category.name]));
-    const body =
-      products.length === 0
-        ? h('p', { class: 'empty' }, 'No hay productos todavía.')
-        : createTable(
-            ['Nombre', 'Categoría', 'Activo', 'Disponible', 'Acciones'],
-            products.map((product) => [
-              h('td', {}, product.name),
-              h('td', {}, product.category_id != null ? (categoryName.get(product.category_id) ?? '—') : '—'),
-              h('td', {}, product.is_active ? 'Sí' : 'No'),
-              h('td', {}, product.is_available ? 'Sí' : 'No'),
-              h('td', {}, rowActions(product)),
-            ]),
-          );
-
-    root.append(renderHeader(() => void openForm(null)), errorBox, body);
-  }
-
-  async function openForm(product: Product | null): Promise<void> {
-    let categories: Category[] = [];
-    try {
-      categories = await listCategories(businessId);
-    } catch {
-      categories = [];
-    }
-
-    const form = buildForm(product, categories);
-    const dialog = showFormDialog(product ? 'Editar producto' : 'Nuevo producto', form);
-    form.querySelector('[data-cancel]')?.addEventListener('click', () => dialog.close());
-
-    form.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      clearFormError(form);
-      const payload: ProductPayload = {
-        business_id: businessId,
-        category_id: readId(form, 'category_id'),
-        name: readString(form, 'name'),
-        description: readOptionalString(form, 'description'),
-        is_active: readBoolean(form, 'is_active'),
-        is_available: readBoolean(form, 'is_available'),
-      };
+  await createCrudSection<Product, ProductPayload>({
+    title: 'Productos',
+    addLabel: 'Nuevo producto',
+    editLabel: 'Editar producto',
+    emptyLabel: 'No hay productos todavía.',
+    table: TABLE,
+    columns: ['Nombre', 'Categoría', 'Activo', 'Disponible', 'Acciones'],
+    list: async (id) => {
+      const [products, categories] = await Promise.all([listProducts(id), listCategories(id)]);
+      categoryName.clear();
+      for (const category of categories) categoryName.set(category.id, category.name);
+      return products;
+    },
+    cells: (product) => [
+      h('td', {}, product.name),
+      h('td', {}, product.category_id != null ? (categoryName.get(product.category_id) ?? '—') : '—'),
+      h('td', {}, product.is_active ? 'Sí' : 'No'),
+      h('td', {}, product.is_available ? 'Sí' : 'No'),
+    ],
+    buildForm: async (product) => {
+      let categories: Category[] = [];
       try {
-        if (product) {
-          const { error } = await supabase
-            .from(TABLE)
-            .update(payload)
-            .eq('id', product.id)
-            .eq('business_id', businessId);
-          if (error) throw error;
-        } else {
-          const { error } = await supabase.from(TABLE).insert(payload);
-          if (error) throw error;
-        }
-        dialog.close();
-        await reload();
-      } catch (error) {
-        showFormError(form, formatError(error));
+        categories = await listCategories(businessId);
+      } catch {
+        categories = [];
       }
-    });
-  }
-
-  async function toggle(product: Product, field: 'is_active' | 'is_available'): Promise<void> {
-    try {
-      const { error } = await supabase
-        .from(TABLE)
-        .update({ [field]: !product[field] })
-        .eq('id', product.id)
-        .eq('business_id', businessId);
-      if (error) throw error;
-    } catch (error) {
-      window.alert(formatError(error));
-    }
-    await reload();
-  }
-
-  async function remove(product: Product): Promise<void> {
-    if (!confirmDelete(`¿Borrar el producto "${product.name}"? Se borrarán sus variantes.`)) {
-      return;
-    }
-    try {
-      const { error } = await supabase
-        .from(TABLE)
-        .delete()
-        .eq('id', product.id)
-        .eq('business_id', businessId);
-      if (error) throw error;
-    } catch (error) {
-      window.alert(formatError(error));
-    }
-    await reload();
-  }
-
-  await reload();
+      return buildForm(product, categories);
+    },
+    readPayload: (form) => ({
+      category_id: readId(form, 'category_id'),
+      name: readString(form, 'name'),
+      description: readOptionalString(form, 'description'),
+      is_active: readBoolean(form, 'is_active'),
+      is_available: readBoolean(form, 'is_available'),
+    }),
+    deleteMessage: (product) =>
+      `¿Borrar el producto "${product.name}"? Se borrarán sus variantes.`,
+  })(root, ctx);
 }
