@@ -343,6 +343,8 @@ El sitio consulta el catálogo desde Supabase **en runtime, desde el navegador**
 
 No existen copias independientes del catálogo que deban sincronizarse: el sitio y el admin leen/escriben la misma fuente, en el mismo estado vigente.
 
+El tenant se identifica con `businessSlug` horneado en el build (`src/data/site.ts`) y el catálogo se scopea por `business_id` (ADR 0006).
+
 ---
 
 # 14. Estilos
@@ -636,6 +638,7 @@ Actualmente no hay temas por definir (roles: ADR 0002; hosting: ADR 0003; login 
 
 **Pendiente**
 
+- **Sitios públicos** (`demo-site` + sitios a medida): shell SSG + catálogo en vivo, carrito y pedido por WhatsApp (§13; ADR 0006). Código pendiente.
 - Suite de tests de RLS (pgTAP) vía script local contra una branch de Supabase — decisión de testing: mínimo (solo RLS por ahora; la lógica del carrito/WhatsApp se testea al implementarse).
 - Revisión semanal de límites de uso razonable (procedimiento en `ops/README.md` §8); sin script automático aún.
 - Revisión manual de accesibilidad (nivel mínimo) en cada feature de sitio y admin (decisión: §14).

@@ -67,6 +67,7 @@ npm run preview -w @pedidos/demo-site
 - **No soft deletes:** borrado físico, definitivo e irreversible; la visibilidad se controla con `is_active`/`is_available` (README §11).
 - **Validation:** Frontend for UX only; all integrity enforced in DB.
 - **Public IDs:** Businesses use readable `slug` as public identifier (DB/admin); each site is identified by its own domain, not by slug path. Not a security mechanism.
+- **Sitios públicos:** cada sitio carga su tenant como constante de build (`businessSlug` en `src/data/site.ts`) y scopea el catálogo por `business_id` (ADR 0006); se crea por scaffold desde `demo-site` con guard de build. App y workspace futuros: `apps/site-<slug>` / `@pedidos/site-<slug>`.
 - **Imports:** `@/*` → `src/*` en las apps Astro. `./` solo para el mismo directorio; `@/` para cruzar directorios dentro de `src`. Lo compartido entre apps se importa por nombre de paquete (`@pedidos/core`), nunca con alias ni hacia `packages/*`. `ops/` queda fuera (Node ESM, imports relativos `.js`).
 
 ## Development Notes

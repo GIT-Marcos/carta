@@ -37,3 +37,4 @@ Los ADR documentan **decisiones de arquitectura significativas**: contexto, deci
 | [0003](./0003-host-cloudflare-pages.md) | Hosting: Cloudflare Pages (admin y sitios a medida) | aceptado | 2026-09-30 |
 | [0004](./0004-login-admin-email-password.md) | Login del admin: email + password, sesión en localStorage | aceptado | 2026-09-30 |
 | [0005](./0005-packages-core.md) | Paquete compartido `@pedidos/core` (fuente TypeScript) | aceptado | 2026-10-05 |
+| [0006](./0006-identificacion-negocio-sitios.md) | Identificación del negocio en los sitios públicos | aceptado | 2026-10-06 |
