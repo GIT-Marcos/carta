@@ -29,7 +29,7 @@ Eres un arquitecto senior front-end con más de 15 años de experiencia. Analiza
 
 - **Nombre**: pedidos — monorepo npm workspaces (ver AGENTS.md)
 - **Stack**: Astro 7 (SSG), TypeScript, Supabase (PostgreSQL, Auth, RLS, Storage)
-- **Estructura**: `apps/{admin, demo-site (sitio de pruebas y demostración)}` + `packages/{core, ui}`
+- **Estructura**: `apps/{admin, demo-site (sitio de pruebas y demostración)}` + `packages/core`
   - `apps/*` = sitios; `packages/*` = código compartido
 - **Componentes**: `.astro` puros, sin framework UI
 - **Estilos**: BEM + design tokens (`--color-*`, `--space-*`); `@layer base, tokens, components, utilities`
@@ -86,8 +86,8 @@ Checklist (marca aplica/no-aplica según el alcance del plan):
    MISMA app (regla canónica en AGENTS.md; si divergen, manda AGENTS.md).
    Aplica SIEMPRE QUE CORRESPONDA al cruzar directorio dentro de `src/`
    (ej. `@/lib/supabase` desde `src/components/`); `./` solo para el mismo
-   directorio; lo compartido va por nombre de paquete (`@pedidos/core`,
-   `@pedidos/ui`), nunca con alias hacia `packages/*`; `ops/` queda fuera
+    directorio; lo compartido va por nombre de paquete (`@pedidos/core`),
+    nunca con alias hacia `packages/*`; `ops/` queda fuera
    (imports relativos `.js`). Reporta como hallazgo (causa→efecto→solución)
    todo import que lo viole.
 

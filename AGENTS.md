@@ -44,11 +44,12 @@ npm run preview -w @pedidos/demo-site
 │   ├── admin/         # @pedidos/admin — panel central (package.json, astro.config.mjs, tsconfig, src/)
 │   └── demo-site/     # @pedidos/demo-site — sitio de pruebas y demostración (build propio, dominio propio futuro)
 ├── packages/
-│   ├── core/          # @pedidos/core — lógica compartida (vacío por ahora)
-│   └── ui/            # @pedidos/ui — componentes/estilos compartidos (vacíos por ahora)
+│   └── core/          # @pedidos/core — lógica y tipos compartidos
 ├── ops/               # @pedidos/ops — CLI del desarrollador para gestión de tenants
 └── supabase/          # migraciones (fuente de verdad del esquema, README §8)
 ```
+
+> `packages/ui` se creará cuando haya ≥2 apps consumidoras (criterio de la checklist).
 
 ## Environment
 
@@ -66,7 +67,7 @@ npm run preview -w @pedidos/demo-site
 - **No soft deletes:** borrado físico, definitivo e irreversible; la visibilidad se controla con `is_active`/`is_available` (README §11).
 - **Validation:** Frontend for UX only; all integrity enforced in DB.
 - **Public IDs:** Businesses use readable `slug` as public identifier (DB/admin); each site is identified by its own domain, not by slug path. Not a security mechanism.
-- **Imports:** `@/*` → `src/*` en las apps Astro. `./` solo para el mismo directorio; `@/` para cruzar directorios dentro de `src`. Lo compartido entre apps se importa por nombre de paquete (`@pedidos/core`, `@pedidos/ui`), nunca con alias ni hacia `packages/*`. `ops/` queda fuera (Node ESM, imports relativos `.js`).
+- **Imports:** `@/*` → `src/*` en las apps Astro. `./` solo para el mismo directorio; `@/` para cruzar directorios dentro de `src`. Lo compartido entre apps se importa por nombre de paquete (`@pedidos/core`), nunca con alias ni hacia `packages/*`. `ops/` queda fuera (Node ESM, imports relativos `.js`).
 
 ## Development Notes
 
