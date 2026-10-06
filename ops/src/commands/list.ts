@@ -3,8 +3,8 @@ import { loadEnv } from '../lib/env.js';
 import { info, table } from '../lib/logger.js';
 import {
   createDataClient,
+  listAllMemberships,
   listBusinesses,
-  listMembershipsByBusiness,
 } from '../lib/tenants.js';
 
 export interface ListOptions {
@@ -28,14 +28,20 @@ export async function list(opts: ListOptions): Promise<void> {
   const users = await listAllUsers(admin);
   const emailByUserId = new Map(users.map((u) => [u.id, u.email ?? u.id]));
 
-  const rows: string[][] = [];
-  for (const b of businesses) {
-    const memberships = await listMembershipsByBusiness(db, b.id);
-    const emails = memberships
-      .map((m) => emailByUserId.get(m.user_id) ?? m.user_id)
-      .join(', ');
-    rows.push([String(b.id), b.slug, b.name, b.whatsapp ?? '-', b.instagram ?? '-', emails]);
+  const memberships = await listAllMemberships(db);
+  const userIdsByBusiness = new Map<number, string[]>();
+  for (const membership of memberships) {
+    const ids = userIdsByBusiness.get(membership.business_id) ?? [];
+    ids.push(membership.user_id);
+    userIdsByBusiness.set(membership.business_id, ids);
   }
+
+  const rows: string[][] = businesses.map((b) => {
+    const emails = (userIdsByBusiness.get(b.id) ?? [])
+      .map((id) => emailByUserId.get(id) ?? id)
+      .join(', ');
+    return [String(b.id), b.slug, b.name, b.whatsapp ?? '-', b.instagram ?? '-', emails];
+  });
 
   table(['id', 'slug', 'name', 'whatsapp', 'instagram', 'miembros'], rows);
 }

@@ -32,7 +32,7 @@ export async function mountBusiness(root: HTMLElement, ctx: AppContext): Promise
     labeledField('Nombre', name),
     labeledField('WhatsApp', textInput('whatsapp', ctx.business.whatsapp)),
     labeledField('Instagram', textInput('instagram', ctx.business.instagram)),
-    labeledBlock('Logo', imageField('business', businessId, businessId, ctx.business.logo_path)),
+    labeledBlock('Logo', imageField('business', businessId, businessId, ctx.business.logo_path, ctx.business.name)),
     h('button', { class: 'btn btn--primary', type: 'submit' }, 'Guardar'),
   );
 

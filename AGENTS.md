@@ -33,7 +33,7 @@ npm run preview -w @pedidos/demo-site
 - Business model: custom sites (a medida) paid as a service; no subscription plans/tiers; infra on Supabase free tier as a global shared limit (README §20)
 - Env/deploy: static SSG builds (admin + sitios a medida), deployed per site (pipeline/script); single prod env; hosting Cloudflare Pages (README §21, ADR 0003)
 - Admin: single central app; tenant isolation via RLS
-- Sitios a medida: independent site per client, 1 app/dominio por sitio; the build outputs the shell (branding/SEO) and the catalog is fetched live from the browser (see README §13)
+- Sitios a medida (planeado): independent site per client, 1 app/dominio por sitio; the build outputs the shell (branding/SEO) and the catalog is fetched live from the browser (see README §13)
 - Monorepo (npm workspaces): `apps/*` + `packages/*` + `ops`; Astro deps live in each app's `package.json`, never at the root
 
 ## Project Structure
@@ -103,7 +103,7 @@ npm run ops -- setup-vault   # crea/actualiza secrets de Vault del GC de imágen
 - Requiere `SUPABASE_URL` + `SUPABASE_SECRET_KEY` en el `.env` raíz. La secret key (`sb_secret_...`) **solo** para `ops`; jamás en frontend ni `PUBLIC_*`.
 - `setup-vault`: requiere la migración aplicada (función `set_storage_secret`) y las credenciales en `.env`; idempotente (si la secret key rota, se vuelve a correr y actualiza).
 - Necesita la migración de DB aplicada (`supabase db push`) — columnas `whatsapp`/`instagram`, policy `members update own business` y función `delete_business`.
-- Reglas: nunca editar migraciones ya aplicadas; el slug es el identificador público y no se renombra; email de invitación con rate limits en plan gratuito.
+- **Etapa temprana: existe una única migración (`supabase/migrations/20260925173317_init.sql`). Los cambios de esquema se agregan a ese archivo; NO se crean migraciones nuevas.** El desarrollador es el único que aplica los cambios al remoto. El slug es el identificador público y no se renombra; email de invitación con rate limits en plan gratuito.
 - Procedimientos detallados (backup/restauración, GC, salud): ver `ops/README.md` (runbook).
 
 ## Styling Strategy

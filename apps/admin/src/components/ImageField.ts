@@ -25,11 +25,12 @@ export class ImageField extends HTMLElement {
   private entityId = 0;
   private businessId = 0;
   private imagePath: string | null = null;
+  private name = '';
   private statusEl: HTMLElement | null = null;
   private previewEl: HTMLImageElement | null = null;
 
   static get observedAttributes(): string[] {
-    return ['entity', 'entity-id', 'business-id', 'image-path'];
+    return ['entity', 'entity-id', 'business-id', 'image-path', 'name'];
   }
 
   connectedCallback(): void {
@@ -37,6 +38,7 @@ export class ImageField extends HTMLElement {
     this.entityId = Number(this.getAttribute('entity-id'));
     this.businessId = Number(this.getAttribute('business-id'));
     this.imagePath = this.getAttribute('image-path');
+    this.name = this.getAttribute('name') ?? '';
     this.render();
   }
 
@@ -57,7 +59,7 @@ export class ImageField extends HTMLElement {
     this.previewEl.className = 'editor__preview';
     if (this.imagePath) {
       this.previewEl.src = getPublicImageUrl(this.imagePath);
-      this.previewEl.alt = 'Imagen';
+      this.previewEl.alt = this.name;
     } else {
       this.previewEl.hidden = true;
     }

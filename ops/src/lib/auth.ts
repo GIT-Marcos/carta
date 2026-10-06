@@ -6,6 +6,9 @@ export function createAdminClient(url: string, secretKey: string): SupabaseClien
   });
 }
 
+// No usar data.nextPage/lastPage del SDK para paginar: en la versión instalada la
+// página se parsea del header Link con substring(0,1) y se rompe en páginas >= 10.
+// Se pagina con contador propio y corte por tamaño de página.
 const USERS_PER_PAGE = 1000;
 const MAX_PAGES = 1000;
 

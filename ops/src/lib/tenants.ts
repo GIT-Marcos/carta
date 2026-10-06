@@ -143,6 +143,14 @@ export async function listMembershipsByBusiness(
   return data ?? [];
 }
 
+export async function listAllMemberships(db: SupabaseClient): Promise<MembershipRow[]> {
+  const { data, error } = await db
+    .from('business_memberships')
+    .select('user_id, business_id');
+  if (error) throw new Error(`Error consultando membresías: ${error.message}`);
+  return data ?? [];
+}
+
 export async function listMembershipsByUser(
   db: SupabaseClient,
   userId: string,

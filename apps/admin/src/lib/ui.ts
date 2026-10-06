@@ -64,11 +64,13 @@ export function imageField(
   entityId: number,
   businessId: number,
   imagePath: string | null,
+  name?: string,
 ): HTMLElement {
   const field = document.createElement('image-field');
   field.setAttribute('entity', entity);
   field.setAttribute('entity-id', String(entityId));
   field.setAttribute('business-id', String(businessId));
   if (imagePath) field.setAttribute('image-path', imagePath);
+  if (name) field.setAttribute('name', name);
   return field;
 }

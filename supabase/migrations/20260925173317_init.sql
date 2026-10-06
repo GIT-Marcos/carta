@@ -245,6 +245,59 @@ $$;
 revoke all on function public.delete_business(bigint) from public, anon, authenticated;
 grant execute on function public.delete_business(bigint) to service_role;
 
+-- ── Alta/edición transaccional de promociones (admin) ──
+create or replace function public.save_promotion(
+  p_promotion_id bigint,
+  p_business_id bigint,
+  p_name text,
+  p_description text,
+  p_days integer[],
+  p_price numeric,
+  p_is_active boolean,
+  p_is_available boolean,
+  p_items jsonb
+)
+returns bigint
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_id bigint;
+begin
+  if p_promotion_id is null then
+    insert into public.promotions (business_id, name, description, days, price, is_active, is_available)
+    values (p_business_id, p_name, p_description, p_days, p_price, p_is_active, p_is_available)
+    returning id into v_id;
+  else
+    update public.promotions
+    set name = p_name,
+        description = p_description,
+        days = p_days,
+        price = p_price,
+        is_active = p_is_active,
+        is_available = p_is_available
+    where id = p_promotion_id and business_id = p_business_id
+    returning id into v_id;
+    if v_id is null then
+      raise exception 'Promoción inexistente o sin permiso';
+    end if;
+  end if;
+
+  delete from public.promotion_items
+  where promotion_id = v_id and business_id = p_business_id;
+
+  insert into public.promotion_items (promotion_id, variant_id, quantity, business_id)
+  select v_id, (item->>'variant_id')::bigint, (item->>'quantity')::int, p_business_id
+  from jsonb_array_elements(coalesce(p_items, '[]'::jsonb)) as item;
+
+  return v_id;
+end;
+$$;
+
+revoke all on function public.save_promotion(bigint, bigint, text, text, integer[], numeric, boolean, boolean, jsonb) from public, anon;
+grant execute on function public.save_promotion(bigint, bigint, text, text, integer[], numeric, boolean, boolean, jsonb) to authenticated;
+
 -- ── Imágenes (Storage) ─────────────────────────────
 -- Bucket público. Límites del bucket = frontera real
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

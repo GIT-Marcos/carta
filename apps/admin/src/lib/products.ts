@@ -68,7 +68,7 @@ function buildForm(product: Product | null, categories: Category[]): HTMLFormEle
   );
   if (product) {
     form.append(
-      labeledBlock('Imagen', imageField('product', product.id, product.business_id, product.image_path)),
+      labeledBlock('Imagen', imageField('product', product.id, product.business_id, product.image_path, product.name)),
     );
   }
   form.append(formActions());

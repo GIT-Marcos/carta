@@ -10,10 +10,11 @@ export interface CrudEntity {
   is_available: boolean;
 }
 
-export interface CrudAfterSaveArgs {
+export interface CrudSaveArgs<TEntity extends CrudEntity, TPayload> {
   form: HTMLFormElement;
-  savedId: number | null;
+  entity: TEntity | null;
   businessId: number;
+  payload: TPayload & { business_id: number };
 }
 
 export interface CrudConfig<TEntity extends CrudEntity, TPayload> {
@@ -31,7 +32,7 @@ export interface CrudConfig<TEntity extends CrudEntity, TPayload> {
   ): HTMLFormElement | Promise<HTMLFormElement>;
   readPayload(form: HTMLFormElement): TPayload;
   deleteMessage(entity: TEntity): string;
-  afterSave?(args: CrudAfterSaveArgs): Promise<void>;
+  save?(args: CrudSaveArgs<TEntity, TPayload>): Promise<void>;
 }
 
 export function createCrudSection<TEntity extends CrudEntity, TPayload>(
@@ -105,27 +106,19 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
         clearFormError(form);
         const payload = { business_id: businessId, ...config.readPayload(form) };
         try {
-          let savedId: number | null = null;
-          if (entity) {
+          if (config.save) {
+            await config.save({ form, entity, businessId, payload });
+          } else if (entity) {
             const { error } = await supabase
               .from(config.table)
               .update(payload)
               .eq('id', entity.id)
               .eq('business_id', businessId);
             if (error) throw error;
-            savedId = entity.id;
           } else {
-            const insert = supabase.from(config.table).insert(payload);
-            if (config.afterSave) {
-              const { data, error } = await insert.select('id').single();
-              if (error) throw error;
-              savedId = (data as { id: number }).id;
-            } else {
-              const { error } = await insert;
-              if (error) throw error;
-            }
+            const { error } = await supabase.from(config.table).insert(payload);
+            if (error) throw error;
           }
-          await config.afterSave?.({ form, savedId, businessId });
           dialog.close();
           await reload();
         } catch (error) {

@@ -193,28 +193,23 @@ export async function mountPromotions(root: HTMLElement, ctx: AppContext): Promi
       is_active: readBoolean(form, 'is_active'),
       is_available: readBoolean(form, 'is_available'),
     }),
-    afterSave: async ({ form, savedId, businessId: bid }) => {
-      if (savedId === null) return;
-
-      const { error: deleteError } = await supabase
-        .from('promotion_items')
-        .delete()
-        .eq('promotion_id', savedId)
-        .eq('business_id', bid);
-      if (deleteError) throw deleteError;
-
-      const items = readPromotionItems(form);
-      if (items.length === 0) return;
-
-      const { error: insertError } = await supabase.from('promotion_items').insert(
-        items.map((item) => ({
-          promotion_id: savedId,
-          variant_id: item.variant_id,
-          quantity: item.quantity,
-          business_id: bid,
-        })),
-      );
-      if (insertError) throw insertError;
+    save: async ({ form, entity, businessId: bid, payload }) => {
+      const items = readPromotionItems(form).map((item) => ({
+        variant_id: item.variant_id,
+        quantity: item.quantity,
+      }));
+      const { error } = await supabase.rpc('save_promotion', {
+        p_promotion_id: entity?.id ?? null,
+        p_business_id: bid,
+        p_name: payload.name,
+        p_description: payload.description,
+        p_days: payload.days,
+        p_price: payload.price,
+        p_is_active: payload.is_active,
+        p_is_available: payload.is_available,
+        p_items: items,
+      });
+      if (error) throw error;
     },
     deleteMessage: (promotion) =>
       `¿Borrar la promoción "${promotion.name}"? Se borrarán sus items.`,

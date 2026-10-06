@@ -326,6 +326,8 @@ El carrito no es considerado la fuente de verdad del precio; el catálogo de Sup
 
 # 13. Renderizado de los sitios: SSG + catálogo en vivo
 
+> **Estado: planeado.** Aún no hay sitios a medida implementados; hoy existen el admin central y `apps/demo-site` (pruebas/demostración). Esta sección describe la arquitectura objetivo.
+
 Cada sitio a medida es un **sitio estático (SSG)**: el build produce el **shell** (estructura HTML/CSS, branding, metadata y SEO base) y el **catálogo** (categorías, productos, variantes y promociones) **no se congela en el build**: se consulta en **runtime desde el navegador** contra Supabase con la key publishable, filtrando por `business_id`. La RLS anon es la frontera de visibilidad: solo el catálogo activo es legible; la disponibilidad (`is_available`) la interpreta el cliente en el sitio. Los cambios del panel se reflejan al instante, sin rebuild.
 
 ## Fuente de datos del catálogo

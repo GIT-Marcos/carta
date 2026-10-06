@@ -17,7 +17,7 @@
 - **`docs/adr/`** — registro de **decisiones de arquitectura** (ADRs). Historia inmutable por decisión: contexto → decisión → consecuencias → alternativas.
 - **`AGENTS.md`** — guía de colaboración para humanos y agentes: estructura, entorno, convenciones, comandos.
 - **`ops/README.md`** — **runbook** operativo: procedimientos de operación y recuperación sobre Supabase remoto.
-- **`supabase/migrations/`** — fuente de verdad del esquema; nunca se edita una migración ya aplicada.
+- **`supabase/migrations/`** — fuente de verdad del esquema; en etapa temprana se edita el archivo existente (`init`), **no** se crean migraciones nuevas.
 - **`docs/specs/`** — design docs descartables para features riesgosas; se borran al implementar.
 
 ## Convenciones

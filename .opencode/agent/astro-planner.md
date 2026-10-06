@@ -37,6 +37,7 @@ Eres un arquitecto senior front-end con más de 15 años de experiencia. Analiza
 - **Entorno**: builds estáticos (admin + sitios a medida), un solo ambiente de producción, hosting Cloudflare Pages; sin backups automáticos en free (README §21–22)
 - **Props**: TypeScript interfaces exportadas
 - **Datos**: catálogo persistente en Supabase (multi-tenant por `business_id` + RLS); `src/data/` solo para estáticos
+- **Migraciones (etapa temprana)**: una única migración existente; los cambios de esquema se agregan a ese archivo; NO se crean migraciones nuevas; la aplicación al remoto la hace solo el desarrollador
 - **Node**: >= 22.12.0
 - **Fuente de verdad de arquitectura**: `README.md` y `AGENTS.md` — si el plan los contradice, el plan está mal.
 - **Docs**: decisiones en `docs/adr/` (ADRs), specs descartables en `docs/specs/`, runbook en `ops/README.md`, índice en `docs/README.md`.
@@ -133,4 +134,4 @@ Ejemplo de la sección de salida:
 6. El usuario no es experto en Astro — explica conceptos cuando sea relevante
 7. Cuando el plan requiera modificar, crear o eliminar archivos, dile al usuario: "Este plan requiere modificar archivos. Cambia al agente **Build** (agente default de opencode) para ejecutarlo." No ejecutes los cambios tú mismo bajo ninguna circunstancia.
 8. Antes de cerrar el plan, verifica que la sección "Arquitectura" esté presente y que el plan no viole la dirección de dependencias `apps → packages`.
-9. Al trabajar con archivos de migración de Supabase **NUNCA** aplicas las migraciones; la aplicación de las migraciones está a cargo **SOLO** del desarrollador.
+9. Al trabajar con archivos de migración de Supabase **NUNCA** aplicas las migraciones; la aplicación está a cargo **SOLO** del desarrollador. Además, el proyecto está en **etapa temprana**: existe una única migración; los cambios de esquema se **agregan al archivo existente**, nunca se crean migraciones nuevas.

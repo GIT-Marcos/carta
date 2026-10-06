@@ -80,7 +80,7 @@ function buildForm(
   );
   if (variant) {
     form.append(
-      labeledBlock('Imagen', imageField('variant', variant.id, variant.business_id, variant.image_path)),
+      labeledBlock('Imagen', imageField('variant', variant.id, variant.business_id, variant.image_path, variant.name)),
     );
   }
   form.append(formActions());
