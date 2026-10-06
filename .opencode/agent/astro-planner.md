@@ -29,7 +29,7 @@ Eres un arquitecto senior front-end con más de 15 años de experiencia. Analiza
 
 - **Nombre**: pedidos — monorepo npm workspaces (ver AGENTS.md)
 - **Stack**: Astro 7 (SSG), TypeScript, Supabase (PostgreSQL, Auth, RLS, Storage)
-- **Estructura**: `apps/{admin, x-site (placeholder de sitio personalizado)}` + `packages/{core, ui}`
+- **Estructura**: `apps/{admin, demo-site (sitio de pruebas y demostración)}` + `packages/{core, ui}`
   - `apps/*` = sitios; `packages/*` = código compartido
 - **Componentes**: `.astro` puros, sin framework UI
 - **Estilos**: BEM + design tokens (`--color-*`, `--space-*`); `@layer base, tokens, components, utilities`

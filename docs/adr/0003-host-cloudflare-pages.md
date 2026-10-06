@@ -14,7 +14,7 @@ Los sitios son **builds estáticos (SSG)** portables a cualquier static host: el
 **Cloudflare Pages** es el proveedor de hosting de toda la plataforma:
 
 - **Admin**: 1 proyecto Pages para el panel central.
-- **Sitios a medida**: mismo proveedor, **1 proyecto Pages por cliente**, cuando existan clientes reales (hoy `apps/x-site` es solo un placeholder de estructura).
+- **Sitios a medida**: mismo proveedor, **1 proyecto Pages por cliente**, cuando existan clientes reales (hoy `apps/demo-site` es un sitio de pruebas/demostración).
 
 El deploy se hace con **script local del operador vía wrangler** (no CI por ahora).
 

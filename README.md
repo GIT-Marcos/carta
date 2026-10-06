@@ -524,7 +524,7 @@ Las imágenes de productos se almacenan en Supabase Storage, en el plan gratuito
 
 ## Producto
 
-- La plataforma ofrece **sitios a medida** (x-site): trabajo personalizado; el diseño y el desarrollo son un servicio que se cobra.
+- La plataforma ofrece **sitios a medida**: trabajo personalizado; el diseño y el desarrollo son un servicio que se cobra.
 - El operador de la plataforma gestiona los negocios (onboarding, datos, dominios); no existe autoservicio.
 
 ## Planes de suscripción
@@ -554,6 +554,7 @@ Las imágenes de productos se almacenan en Supabase Storage, en el plan gratuito
 - El despliegue de cada sitio se hace con un **pipeline o script del operador** que genera el build y lo publica en el dominio correspondiente.
 - **Un solo ambiente de producción**; el desarrollo corre local contra el proyecto Supabase remoto.
 - **Hosting: Cloudflare Pages** — 1 proyecto para el admin y 1 proyecto por sitio a medida; deploy por script local vía wrangler (ADR 0003).
+- El repo incluye además `apps/demo-site`, un **sitio de pruebas y demostración** (build estático propio); no es un sitio de cliente.
 
 ---
 

@@ -13,10 +13,10 @@
   ],
   "scripts": {
     "dev:admin": "npm run dev -w @pedidos/admin",
-    "dev:x-site": "npm run dev -w @pedidos/x-site",
+    "dev:demo-site": "npm run dev -w @pedidos/demo-site",
     "build:admin": "npm run build -w @pedidos/admin",
-    "build:x-site": "npm run build -w @pedidos/x-site",
-    "build": "npm run build:admin && npm run build:x-site",
+    "build:demo-site": "npm run build -w @pedidos/demo-site",
+    "build": "npm run build:admin && npm run build:demo-site",
     "ops": "npm run ops -w @pedidos/ops --"
   },
   "allowScripts": {

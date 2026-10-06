@@ -8,16 +8,16 @@ npm install
 
 # Dev servers (pick one; default port 4321)
 npm run dev:admin      # panel admin central
-npm run dev:x-site     # ejemplo de sitio personalizado
+npm run dev:demo-site  # sitio de pruebas y demostración
 
-# Build for production (admin y x-site)
+# Build for production (admin y demo-site)
 npm run build
 
 # Or build one app
-npm run build:admin    # build:x-site
+npm run build:admin    # build:demo-site
 
-# Preview (desde la raíz del repo, ej. x-site)
-npm run preview -w @pedidos/x-site
+# Preview (desde la raíz del repo, ej. demo-site)
+npm run preview -w @pedidos/demo-site
 ```
 
 ## Architecture Overview
@@ -42,7 +42,7 @@ npm run preview -w @pedidos/x-site
 /  (workspace — no es un proyecto Astro)
 ├── apps/
 │   ├── admin/         # @pedidos/admin — panel central (package.json, astro.config.mjs, tsconfig, src/)
-│   └── x-site/        # @pedidos/x-site — sitio personalizado fijo (build propio, dominio propio futuro)
+│   └── demo-site/     # @pedidos/demo-site — sitio de pruebas y demostración (build propio, dominio propio futuro)
 ├── packages/
 │   ├── core/          # @pedidos/core — lógica compartida (vacío por ahora)
 │   └── ui/            # @pedidos/ui — componentes/estilos compartidos (vacíos por ahora)
