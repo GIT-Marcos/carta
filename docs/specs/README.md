@@ -6,10 +6,8 @@ Design docs cortos para **features riesgosas**, escritos antes de implementar y 
 
 Solo para features con riesgo de diseño, integración o alcance:
 
-- Build por tenant (shell del storefront).
 - Carrito + envío por WhatsApp.
 - Login/sesión del admin.
-- Theming por paletas en runtime.
 
 No se escriben specs para CRUD triviales ni tareas de pulido.
 

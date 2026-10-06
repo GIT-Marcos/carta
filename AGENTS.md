@@ -7,18 +7,17 @@
 npm install
 
 # Dev servers (pick one; default port 4321)
-npm run dev:store      # storefront genérico
 npm run dev:admin      # panel admin central
 npm run dev:x-site     # ejemplo de sitio personalizado
 
-# Build for production (las 3 apps)
+# Build for production (admin y x-site)
 npm run build
 
 # Or build one app
-npm run build:admin    # build:store / build:x-site
+npm run build:admin    # build:x-site
 
-# Preview (desde la raíz del repo, ej. storefront)
-npm run preview -w @pedidos/storefront
+# Preview (desde la raíz del repo, ej. x-site)
+npm run preview -w @pedidos/x-site
 ```
 
 ## Architecture Overview
@@ -31,10 +30,10 @@ npm run preview -w @pedidos/storefront
 - Cart is client-side only (localStorage/sessionStorage), not persisted
 - Orders sent via WhatsApp — no payment gateway, no order storage
 - Images: Supabase Storage (free plan); tenant derived from `{business_id}/` path + RLS on storage.objects; optimized client-side at upload; no on-the-fly transforms; orphan cleanup periodic (README §18)
-- Business model: mixed — generic storefront free (operator-run), custom sites paid as service; no subscription plans/tiers; infra on Supabase free tier as a global shared limit (README §20)
-- Env/deploy: static SSG builds, one per tenant via `PUBLIC_BUSINESS_SLUG`, deployed per-tenant (pipeline/script); single prod env; hosting Cloudflare Pages (README §21, ADR 0004)
+- Business model: custom sites (a medida) paid as a service; no subscription plans/tiers; infra on Supabase free tier as a global shared limit (README §20)
+- Env/deploy: static SSG builds (admin + sitios a medida), deployed per site (pipeline/script); single prod env; hosting Cloudflare Pages (README §21, ADR 0003)
 - Admin: single central app; tenant isolation via RLS
-- Storefront: independent site per business — same codebase, one SSG build per tenant via `PUBLIC_BUSINESS_SLUG`; the build outputs the shell (branding/SEO; theming por paleta aplicado en runtime, README §14) and the catalog is fetched live from the browser (see README §13)
+- Sitios a medida: independent site per client, 1 app/dominio por sitio; the build outputs the shell (branding/SEO) and the catalog is fetched live from the browser (see README §13)
 - Monorepo (npm workspaces): `apps/*` + `packages/*` + `ops`; Astro deps live in each app's `package.json`, never at the root
 
 ## Project Structure
@@ -43,7 +42,6 @@ npm run preview -w @pedidos/storefront
 /  (workspace — no es un proyecto Astro)
 ├── apps/
 │   ├── admin/         # @pedidos/admin — panel central (package.json, astro.config.mjs, tsconfig, src/)
-│   ├── storefront/    # @pedidos/storefront — tienda genérica multi-tenant (sitemap + env schema)
 │   └── x-site/        # @pedidos/x-site — sitio personalizado fijo (build propio, dominio propio futuro)
 ├── packages/
 │   ├── core/          # @pedidos/core — lógica compartida (vacío por ahora)
@@ -56,11 +54,10 @@ npm run preview -w @pedidos/storefront
 
 - `PUBLIC_SUPABASE_URL` — Supabase project URL
 - `PUBLIC_SUPABASE_PUBLISHABLE_KEY` — publishable key (cliente); jamás `service_role`
-- `PUBLIC_BUSINESS_SLUG` — tenant target of the build (required for storefront build; optional in dev)
 - `SUPABASE_URL` — Supabase project URL (solo scripts `ops`; misma URL que `PUBLIC_SUPABASE_URL`, sin el prefijo `PUBLIC_`)
 - `SUPABASE_SECRET_KEY` — secret key (`sb_secret_...`; solo scripts `ops`; jamás `PUBLIC_*` ni en el frontend)
 
-`.env` lives at the repo root and is shared by all apps via `vite.envDir: '../../'` in each `astro.config.mjs`. `PUBLIC_BUSINESS_SLUG` must NOT be filled in the root `.env` for production — pass it per build/CLI (otherwise it leaks to the other apps).
+`.env` lives at the repo root and is shared by all apps via `vite.envDir: '../../'` in each `astro.config.mjs`.
 
 ## Important Conventions
 
@@ -68,8 +65,8 @@ npm run preview -w @pedidos/storefront
 - **Data isolation:** Every entity tied to `business_id`. Cross-tenant references prevented by DB constraints.
 - **No soft deletes:** borrado físico, definitivo e irreversible; la visibilidad se controla con `is_active`/`is_available` (README §11).
 - **Validation:** Frontend for UX only; all integrity enforced in DB.
-- **Public IDs:** Businesses use readable `slug` as public identifier (DB/admin); each storefront is identified by its own domain, not by slug path. Not a security mechanism.
-- **Imports:** `@/*` → `src/*` en las 3 apps Astro. `./` solo para el mismo directorio; `@/` para cruzar directorios dentro de `src`. Lo compartido entre apps se importa por nombre de paquete (`@pedidos/core`, `@pedidos/ui`), nunca con alias ni hacia `packages/*`. `ops/` queda fuera (Node ESM, imports relativos `.js`).
+- **Public IDs:** Businesses use readable `slug` as public identifier (DB/admin); each site is identified by its own domain, not by slug path. Not a security mechanism.
+- **Imports:** `@/*` → `src/*` en las apps Astro. `./` solo para el mismo directorio; `@/` para cruzar directorios dentro de `src`. Lo compartido entre apps se importa por nombre de paquete (`@pedidos/core`, `@pedidos/ui`), nunca con alias ni hacia `packages/*`. `ops/` queda fuera (Node ESM, imports relativos `.js`).
 
 ## Development Notes
 
@@ -81,7 +78,7 @@ npm run preview -w @pedidos/storefront
 - **Credenciales dev:** `demo@pedidos.tests` (cliente ficticio persistente) se crea con `npm run ops -- provision --slug cliente-demo --name "Cliente Demo" --email demo@pedidos.tests --password '<dev-password>' --whatsapp +5491122334455 --instagram clientedemo`. El catálogo de prueba se carga desde el panel admin (no hay seed SQL).
 - **Typecheck:** cada workspace tiene script `check` (`astro check` en las apps, `tsc --noEmit` en ops). No hay scripts de test/lint configurados aún.
 - **Testing (decisión):** suite de RLS (pgTAP) vía script local contra una branch de Supabase, por implementar; la lógica del carrito/WhatsApp se testeará al implementarse. Sin UI tests ni E2E por ahora.
-- **Accesibilidad (decisión):** nivel mínimo manual (teclado, foco visible, alt, labels, semántica) en tienda y admin; verificación manual del desarrollador (skill `web-design-guidelines` como checklist); sin WCAG AA formal por ahora (README §14).
+- **Accesibilidad (decisión):** nivel mínimo manual (teclado, foco visible, alt, labels, semántica) en sitio y admin; verificación manual del desarrollador (skill `web-design-guidelines` como checklist); sin WCAG AA formal por ahora (README §14).
 - **Medición (decisión):** sin analytics por ahora (se evalúa cuando haya tráfico real); observabilidad = validación de health de sitios y DB vía `ops/README.md` (salud y límites); sin error tracking (Sentry) ni uptime tools por ahora (README §25).
 - React/Svelte/Vue only if a specific UI justifies it
 
@@ -105,7 +102,7 @@ npm run ops -- setup-vault   # crea/actualiza secrets de Vault del GC de imágen
 - Requiere `SUPABASE_URL` + `SUPABASE_SECRET_KEY` en el `.env` raíz. La secret key (`sb_secret_...`) **solo** para `ops`; jamás en frontend ni `PUBLIC_*`.
 - `setup-vault`: requiere la migración aplicada (función `set_storage_secret`) y las credenciales en `.env`; idempotente (si la secret key rota, se vuelve a correr y actualiza).
 - Necesita la migración de DB aplicada (`supabase db push`) — columnas `whatsapp`/`instagram`, policy `members update own business` y función `delete_business`.
-- Reglas: nunca editar migraciones ya aplicadas; el slug es la llave del build y no se renombra; email de invitación con rate limits en plan gratuito.
+- Reglas: nunca editar migraciones ya aplicadas; el slug es el identificador público y no se renombra; email de invitación con rate limits en plan gratuito.
 - Procedimientos detallados (backup/restauración, GC, salud): ver `ops/README.md` (runbook).
 
 ## Styling Strategy
@@ -120,12 +117,11 @@ Convenciones de implementación (decisiones de arquitectura en `README.md` §14)
 
 Estructura por app: `src/styles/{global.css, tokens.css, components/, utilities.css}`
 - `global.css`: reset + orden de `@layer` + imports
-- `tokens.css`: paletas como sets de variables (`:root` defaults + `[data-palette="..."]`)
+- `tokens.css`: design tokens como variables CSS (`:root`)
 - `components/`: estilos compartidos de la app
 - `utilities.css`: helpers
 
 Estilos compartidos entre ≥2 apps → `packages/ui` (criterio de la checklist de arquitectura).
-Theming: la elección vive en `businesses.palette_id` (DB); el shell aplica `data-palette` en runtime (README §14). x-site: mismas prácticas CSS, sin theming por paletas.
 
 ## MCP Servers (opencode)
 

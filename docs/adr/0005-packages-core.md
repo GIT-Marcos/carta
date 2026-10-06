@@ -7,7 +7,7 @@ fecha: 2026-10-05
 
 ## Contexto
 
-El admin definía los tipos del catálogo localmente (`apps/admin/src/lib/types.ts`). El storefront está por necesitar los mismos tipos, además del formato de precio es-AR, el generador del mensaje de WhatsApp, los helpers de días (convención `Date.getDay()`, README §10) y la URL pública de Supabase Storage. Tener esa lógica en dos apps genera duplicación y divergencia. La checklist de arquitectura establece que lo compartido entre ≥2 apps vive en `packages/*`.
+El admin definía los tipos del catálogo localmente (`apps/admin/src/lib/types.ts`). Los sitios a medida necesitan los mismos tipos, además del formato de precio es-AR, el generador del mensaje de WhatsApp, los helpers de días (convención `Date.getDay()`, README §10) y la URL pública de Supabase Storage. Tener esa lógica duplicada entre apps genera divergencia. La checklist de arquitectura establece que lo compartido entre ≥2 apps vive en `packages/*`.
 
 ## Decisión
 
@@ -21,7 +21,7 @@ Se consume como **fuente TypeScript directa**: el `exports` del package apunta a
 
 - Positivas:
   - Una única definición de tipos y de lógica de formato/mensaje/días/storage.
-  - Sin build ni publicación del package; cambios inmediatos en ambas apps.
+  - Sin build ni publicación del package; cambios inmediatos en todas las apps.
   - Detecta divergencias en `check` (los tipos son la frontera).
 - Negativas / trade-offs:
   - Depende del bundler de cada app para transpilar TS de un workspace (Vite lo resuelve; si no, `optimizeDeps`/`resolve`).
@@ -30,5 +30,5 @@ Se consume como **fuente TypeScript directa**: el `exports` del package apunta a
 ## Alternativas consideradas
 
 - **Compilar `core` con `tsc` a `dist/`**: más pasos y configuración; innecesario en un monorepo con bundler.
-- **Dejar los tipos en el admin y duplicarlos en el storefront**: divergencia garantizada entre apps.
+- **Dejar los tipos en el admin y duplicarlos en cada app/sitio**: divergencia garantizada entre apps.
 - **Crear `packages/ui` ahora**: descartado por YAGNI; los estilos actuales los consume una sola app.

@@ -8,15 +8,12 @@ create table public.businesses (
   whatsapp text,
   instagram text,
   logo_path text,
-  palette_id text not null default 'default',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint businesses_whatsapp_check
       check (whatsapp is null or whatsapp ~ '^\+[1-9][0-9]{6,14}$'),
     constraint businesses_instagram_check
-      check (instagram is null or instagram ~ '^[A-Za-z0-9._]{1,30}$'),
-    constraint businesses_palette_check
-      check (palette_id ~ '^[a-z0-9-]{1,30}$')
+      check (instagram is null or instagram ~ '^[A-Za-z0-9._]{1,30}$')
 );
 
 create table public.business_memberships (
@@ -142,7 +139,7 @@ create policy "members update own business" on public.businesses
   using (id in (select business_id from public.business_memberships where user_id = (select auth.uid())))
   with check (id in (select business_id from public.business_memberships where user_id = (select auth.uid())));
 
-grant update (name, whatsapp, instagram, logo_path, palette_id) on public.businesses to authenticated;
+grant update (name, whatsapp, instagram, logo_path) on public.businesses to authenticated;
 
 -- Catálogo: lectura pública SOLO de lo activo (con cadena de visibilidad completa)
 create policy "catalog public read active" on public.categories

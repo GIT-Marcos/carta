@@ -5,7 +5,6 @@ export interface Business {
   whatsapp: string | null;
   instagram: string | null;
   logo_path: string | null;
-  palette_id: string;
 }
 
 export interface Category {

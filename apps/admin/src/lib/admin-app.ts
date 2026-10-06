@@ -32,7 +32,7 @@ async function resolveBusiness(): Promise<Business | null> {
 
   const { data, error: businessError } = await supabase
     .from('businesses')
-    .select('id, name, slug, whatsapp, instagram, logo_path, palette_id')
+    .select('id, name, slug, whatsapp, instagram, logo_path')
     .eq('id', businessId)
     .maybeSingle();
   if (businessError) throw businessError;

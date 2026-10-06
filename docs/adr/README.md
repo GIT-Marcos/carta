@@ -4,7 +4,7 @@ Los ADR documentan **decisiones de arquitectura significativas**: contexto, deci
 
 ## Cuándo escribir un ADR
 
-- Una decisión significativa, costosa de revertir o que afecta a todo el sistema (multi-tenant, seguridad, renderizado, storage).
+- Una decisión significativa, costosa de revertir o que afecta a todo el sistema (multi-tenant, seguridad, hosting, storage).
 - Una decisión **en revisión** (los pendientes de README §25, cuando se resuelvan).
 - Una decisión existente **cuando se revise o se toque** — no se fabrican ADRs retroactivos para decisiones ya estabilizadas que nadie va a cuestionar.
 
@@ -32,10 +32,8 @@ Los ADR documentan **decisiones de arquitectura significativas**: contexto, deci
 
 | ADR | Título | Estado | Fecha |
 |---|---|---|---|
-| [0001](./0001-renderizado-ssg-shell-catalogo-en-vivo.md) | Renderizado SSG shell + catálogo en vivo, 1 build por negocio | aceptado | 2026-09-30 |
-| [0002](./0002-multi-tenant-single-db-rls.md) | Multi-tenant en una única base con RLS | aceptado | 2026-09-30 |
-| [0003](./0003-modelo-autorizacion-miembros.md) | Modelo de autorización de miembros: un solo rol | aceptado | 2026-09-30 |
-| [0004](./0004-host-cloudflare-pages.md) | Hosting: Cloudflare Pages (storefront, admin y x-site) | aceptado | 2026-09-30 |
-| [0005](./0005-login-admin-email-password.md) | Login del admin: email + password, sesión en localStorage | aceptado | 2026-09-30 |
-| [0006](./0006-packages-core.md) | Paquete compartido `@pedidos/core` (fuente TypeScript) | aceptado | 2026-10-05 |
-| [0007](./0007-suspension-sitios-genericos.md) | Suspensión del producto de sitios genéricos (remoción en evaluación) | aceptado | 2026-10-05 |
+| [0001](./0001-multi-tenant-single-db-rls.md) | Multi-tenant en una única base con RLS | aceptado | 2026-09-30 |
+| [0002](./0002-modelo-autorizacion-miembros.md) | Modelo de autorización de miembros: un solo rol | aceptado | 2026-09-30 |
+| [0003](./0003-host-cloudflare-pages.md) | Hosting: Cloudflare Pages (admin y sitios a medida) | aceptado | 2026-09-30 |
+| [0004](./0004-login-admin-email-password.md) | Login del admin: email + password, sesión en localStorage | aceptado | 2026-09-30 |
+| [0005](./0005-packages-core.md) | Paquete compartido `@pedidos/core` (fuente TypeScript) | aceptado | 2026-10-05 |

@@ -7,7 +7,7 @@ fecha: 2026-09-30
 
 ## Contexto
 
-El admin es una app estática (SSG, sin servidor ni SSR): no hay middleware ni cookies HttpOnly disponibles. Los usuarios son miembros de negocios (1-3 por negocio, §7, ADR 0003). La gestión de cuentas se hace vía ops (invitación con password, `reset-password`). Hoy el frontend (`admin-app.ts`) redirige a `/login`, página que aún no existe. La autenticación usa Supabase Auth y la RLS filtra por `auth.uid()` vía `business_memberships`.
+El admin es una app estática (SSG, sin servidor ni SSR): no hay middleware ni cookies HttpOnly disponibles. Los usuarios son miembros de negocios (1-3 por negocio, §7, ADR 0002). La gestión de cuentas se hace vía ops (invitación con password, `reset-password`). Hoy el frontend (`admin-app.ts`) redirige a `/login`, página que aún no existe. La autenticación usa Supabase Auth y la RLS filtra por `auth.uid()` vía `business_memberships`.
 
 ## Decisión
 
@@ -28,7 +28,7 @@ El guard de rutas es client-side con `onAuthStateChange` (patrón ya presente en
 - Positivas:
   - Simple y ya soportado por ops (invitación con password y reset).
   - Sin servidor ni infraestructura extra; RLS sigue siendo la frontera de seguridad real (§6).
-  - Coherente con la elección de Cloudflare Pages (ADR 0004), hosting estático.
+  - Coherente con la elección de Cloudflare Pages (ADR 0003), hosting estático.
 - Negativas / trade-offs:
   - El token de sesión vive en localStorage → un XSS podría leerlo. Aceptado: herramienta interna, pocos usuarios, RLS protege los datos.
   - Los usuarios deben recordar una contraseña (magic link queda como mejora futura de UX si lo pide el negocio).
@@ -37,8 +37,8 @@ El guard de rutas es client-side con `onAuthStateChange` (patrón ya presente en
 ## Alternativas consideradas
 
 - **Magic link**: mejor UX, pero requiere emails operativos y no se justifica hoy; pospuesto.
-- **Cookies HttpOnly con `@supabase/ssr`**: descartado — requiere SSR/middleware, no disponible en hosting estático (ADR 0004).
-- **MFA**: descartado por YAGNI (1-3 usuarios de confianza, ADR 0003).
+- **Cookies HttpOnly con `@supabase/ssr`**: descartado — requiere SSR/middleware, no disponible en hosting estático (ADR 0003).
+- **MFA**: descartado por YAGNI (1-3 usuarios de confianza, ADR 0002).
 
 ## Criterios de revisita
 

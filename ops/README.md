@@ -52,7 +52,7 @@ npm run ops -- provision --slug pizzeria-maria --name "Pizzeria Maria" --email m
 ```
 
 - Idempotente; usa **invitación por email** salvo `--password`.
-- El slug es la llave del build (storefront) y **no se renombra**.
+- El slug es el identificador público y **no se renombra**.
 - El email de invitación tiene rate limits en plan gratuito.
 
 ### 4. Baja de negocio
@@ -111,7 +111,6 @@ npm run ops -- provision --slug cliente-demo --name "Cliente Demo" --email demo@
 
 - Usa `--password` (dev-only, no reutilizar) para evitar los rate limits de invitación por email del plan gratuito.
 - El catálogo de prueba (categorías, productos, variantes, promociones) se carga desde el panel admin; no hay `seed.sql`.
-- Storefront local: `PUBLIC_BUSINESS_SLUG=cliente-demo`.
 - Repetible e idempotente: re-ejecutar `provision` no duplica negocio ni membresía.
 
 ## Notas de seguridad

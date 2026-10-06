@@ -45,7 +45,6 @@ La arquitectura base es:
 - Astro 7 (SSG)
 - TypeScript
 - Node.js ≥ 22.12.0
-- `@astrojs/sitemap` (storefront)
 
 **Backend / infraestructura de datos**
 
@@ -143,32 +142,30 @@ Negocio
 
 Esto permite que un usuario pueda pertenecer a un único negocio, pero mantiene abierta la posibilidad de que en el futuro un usuario pueda administrar varios negocios.
 
-Todos los miembros del negocio tienen los mismos permisos (un solo rol, sin jerarquías); decisión: ADR 0003 (`docs/adr/`).
+Todos los miembros del negocio tienen los mismos permisos (un solo rol, sin jerarquías); decisión: ADR 0002 (`docs/adr/`).
 
 ## Clientes
 
-Son las personas que están interesadas en comprarle a los negocios. Solo tienen acceso a la tienda pública; no necesitan registrarse, solo agregan cosas al carro y avisan al negocio.
+Son las personas que están interesadas en comprarle a los negocios. Solo tienen acceso al sitio público; no necesitan registrarse, solo agregan cosas al carro y avisan al negocio.
 
-## Separación entre tienda y administración
+## Separación entre sitio y administración
 
-Hay un backend compartido, un panel central y una tienda independiente por negocio:
+Hay un backend compartido, un panel central y un sitio a medida por cliente:
 
 ```
 Supabase (1 backend multi-tenant)
    │
    ├── Admin central (1 app, 1 dominio; RLS aísla por negocio)
-   └── Tiendas (N apps independientes; 1 build por negocio)
+   └── Sitios a medida (1 app y 1 dominio por cliente)
          ├── pizzeriamaria.com
          └── hamburgueseria-juan.com
 ```
 
-Los sitios personalizados (x-site, §20) siguen el mismo esquema conceptual: trabajo a medida, con build y dominio propios.
-
 El admin es una herramienta interna compartida, orientada al negocio.
 
-Las tiendas son la cara pública independiente de cada negocio, orientada al cliente final.
+Los sitios a medida son la cara pública independiente de cada negocio, orientada al cliente final.
 
-Ambas utilizan el mismo backend y el mismo modelo de datos.
+Ambos utilizan el mismo backend y el mismo modelo de datos.
 
 ---
 
@@ -178,7 +175,7 @@ El esquema completo vive en `supabase/migrations/` (fuente de verdad). Este resu
 
 ## Entidades
 
-- **`businesses`** — el tenant. `slug` legible y único (identificador público, §17), `whatsapp`, `instagram`, `logo_path` y `palette_id` (elección de paleta, §14).
+- **`businesses`** — el tenant. `slug` legible y único (identificador público, §17), `whatsapp`, `instagram` y `logo_path`.
 - **`business_memberships`** — relación usuario-negocio (PK `user_id` + `business_id`). Permite un negocio por usuario y deja abierta la multi-membresía (§7).
 - **`categories`** — categorías opcionales del catálogo.
 - **`products`** — el plato, sin precio propio (§9); `category_id` nullable.
@@ -327,28 +324,26 @@ El carrito no es considerado la fuente de verdad del precio; el catálogo de Sup
 
 ---
 
-# 13. Renderizado de la tienda: SSG shell + catálogo en vivo
+# 13. Renderizado de los sitios: SSG + catálogo en vivo
 
-**Estado actual**: cada tienda se genera como **sitio estático (SSG)** cuyo build produce únicamente el **shell**: estructura HTML/CSS, theming y branding del negocio (§14), metadata y SEO base, e identidad del tenant (`business_id`). El **catálogo** (categorías, productos, variantes y promociones) **no se congela en el build**: se consulta en **runtime desde el navegador** contra Supabase con la key publishable, filtrando por `business_id`. La RLS anon es la frontera de visibilidad: solo el catálogo activo es legible; la disponibilidad (`is_available`) la interpreta el cliente en la tienda. El build por tenant (`PUBLIC_BUSINESS_SLUG`) identifica el negocio e inyecta su identidad; no contiene una copia del catálogo. Los cambios del panel se reflejan al instante, sin rebuild.
-
-Decisión completa, tradeoff (SEO de productos limitado) y alternativas descartadas: **ADR 0001** (`docs/adr/0001-renderizado-ssg-shell-catalogo-en-vivo.md`).
+Cada sitio a medida es un **sitio estático (SSG)**: el build produce el **shell** (estructura HTML/CSS, branding, metadata y SEO base) y el **catálogo** (categorías, productos, variantes y promociones) **no se congela en el build**: se consulta en **runtime desde el navegador** contra Supabase con la key publishable, filtrando por `business_id`. La RLS anon es la frontera de visibilidad: solo el catálogo activo es legible; la disponibilidad (`is_available`) la interpreta el cliente en el sitio. Los cambios del panel se reflejan al instante, sin rebuild.
 
 ## Fuente de datos del catálogo
 
-La tienda consulta el catálogo desde Supabase **en runtime, desde el navegador**; el panel administrativo modifica ese mismo catálogo.
+El sitio consulta el catálogo desde Supabase **en runtime, desde el navegador**; el panel administrativo modifica ese mismo catálogo.
 
 ```
                PostgreSQL
               /          \
              /            \
-        Tienda             Admin
+         Sitio             Admin
 ```
 
-No existen copias independientes del catálogo que deban sincronizarse: la tienda y el admin leen/escriben la misma fuente, en el mismo estado vigente.
+No existen copias independientes del catálogo que deban sincronizarse: el sitio y el admin leen/escriben la misma fuente, en el mismo estado vigente.
 
 ---
 
-# 14. Estilos y theming
+# 14. Estilos
 
 ## Decisiones de estilos
 
@@ -360,22 +355,14 @@ No existen copias independientes del catálogo que deban sincronizarse: la tiend
 - Estilos compartidos entre **≥2 apps** se extraen a `packages/ui` (criterio de la checklist de arquitectura).
 - **Razón**: control total, theming dinámico trivial, 0 build overhead, cacheable.
 
-## Theming por paletas
+## Sitios a medida
 
-- El negocio elige su identidad visual entre **paletas predefinidas**; la elección (`businesses.palette_id`) es dato del negocio y vive en la DB.
-- Los valores de color de cada paleta son **design tokens en el código**, nunca en la DB ni hardcodeados en componentes.
-- El shell aplica la paleta elegida **en runtime** (mismo fetch en vivo del negocio que el catálogo, §13): `data-palette` en `<html>` redefine los tokens; los componentes solo consumen `var(--color-*)`. Cambiar de paleta se refleja sin rebuild.
-- Las paletas se diseñan una vez con **contraste accesible**; no se permiten colores libres por negocio.
-
-## x-site
-
-Los sitios personalizados siguen las mismas prácticas CSS que los genéricos (BEM, tokens, `@layer`), pero **no tienen theming por paletas**: todo su estilo es específico del negocio y está a cargo del desarrollador.
+Cada sitio a medida sigue las mismas prácticas CSS (BEM, tokens, `@layer`); todo su estilo es específico del negocio y está a cargo del desarrollador.
 
 ## Accesibilidad (mínimo)
 
 - Nivel objetivo: **mínimo manual** (sin compromiso formal WCAG AA por ahora): teclado completo, foco visible (`:focus-visible`), `alt` en imágenes (el `alt` de producto = su nombre), labels en formularios y semántica HTML correcta (`<button>`/`<a>`, jerarquía de headings).
-- Alcance: **tienda + admin**.
-- El contraste de paletas ya está comprometido arriba (contraste accesible).
+- Alcance: **sitio + admin**.
 - Verificación: **manual, a cargo del desarrollador**, en cada feature; la skill `web-design-guidelines` sirve como checklist.
 
 ---
@@ -456,7 +443,7 @@ integridad y seguridad
 
 # 17. Identificadores públicos
 
-El dominio de cada tienda identifica el tenant en el frontend: cada negocio vive en un sitio independiente, construido mediante build por tenant con `PUBLIC_BUSINESS_SLUG` (§13).
+El dominio de cada sitio identifica al negocio en el frontend: cada negocio vive en un sitio a medida independiente.
 
 ```
 pizzeriamaria.com
@@ -481,7 +468,7 @@ Las imágenes de productos se almacenan en Supabase Storage, en el plan gratuito
 - La tenencia de cada archivo se deriva de su ruta: la carpeta raíz es el `business_id` del negocio. Ningún archivo existe fuera de la carpeta de un negocio.
 - La base de datos guarda la referencia como **ruta relativa**, no como URL.
 - Cada producto referencia una sola imagen (sin galería por ahora); las carpetas son `{business_id}/products/`, `{business_id}/variants/` y `{business_id}/logos/`.
-- Cada variante puede referenciar su propia imagen; si no la tiene, la tienda muestra la imagen de su producto (herencia con override).
+- Cada variante puede referenciar su propia imagen; si no la tiene, el sitio muestra la imagen de su producto (herencia con override).
 - Cada negocio tiene un logo propio (`{business_id}/logos/`).
 
 ## Seguridad
@@ -517,22 +504,19 @@ Las imágenes de productos se almacenan en Supabase Storage, en el plan gratuito
                          └─────────┬─────────┘
                     ┌──────────────┴──────────────┐
                     ▼                             ▼
-          ADMIN CENTRAL (1)                TIENDAS (N)
-          1 app, 1 dominio                mismo código fuente,
-          RLS aísla por negocio           1 build por negocio
-          CRUD catálogo                   (PUBLIC_BUSINESS_SLUG)
-                                          shell + catálogo en vivo
-                                          desde el navegador (§13)
+          ADMIN CENTRAL (1)                SITIOS A MEDIDA (N)
+          1 app, 1 dominio                1 app y 1 dominio por cliente
+          RLS aísla por negocio           shell + catálogo en vivo
+          CRUD catálogo                   desde el navegador (§13)
 
-                    │                    + SITIOS PERSONALIZADOS (x-site, §20):
-                    │                      trabajo a medida, build y dominio propios
-                    │                             │
+                    │
+                    │
                  Negocio                       Cliente
                                                   │
                                           Carrito → WhatsApp → Negocio
 ```
 
-*El renderizado de la tienda es SSG shell + catálogo en vivo desde el navegador (§13, ADR 0001). El estado de implementación del build por tenant se detalla en §25.*
+*El renderizado de cada sitio es SSG + catálogo en vivo desde el navegador (§13).*
 
 ---
 
@@ -540,21 +524,17 @@ Las imágenes de productos se almacenan en Supabase Storage, en el plan gratuito
 
 ## Producto
 
-- La plataforma ofrece **dos productos**:
-  - **Tienda genérica** (storefront multi-tenant): producto de la plataforma, **gratuito para el negocio**; el operador la crea, la opera y la mantiene.
-  - **Sitio personalizado** (x-site): trabajo **a medida**; el diseño y el desarrollo son un servicio que se cobra.
+- La plataforma ofrece **sitios a medida** (x-site): trabajo personalizado; el diseño y el desarrollo son un servicio que se cobra.
 - El operador de la plataforma gestiona los negocios (onboarding, datos, dominios); no existe autoservicio.
 
 ## Planes de suscripción
 
-- **No existen planes ni tiers de suscripción.** Todos los negocios comparten el mismo alcance del producto.
+- **No existen planes ni tiers de suscripción.**
 - No se prevé implementar planes: su costo de implementación y mantenimiento no se justifica en esta etapa.
 
 ## Dominios
 
-- Cada tienda genérica tiene su **dominio propio** (pizzeriamaria.com).
-- El dominio lo **gestiona y costea el operador** (la operación es de la plataforma; el costo puede trasladarse al negocio según el acuerdo).
-- Los sitios personalizados (x-site) también tienen **dominio propio**, gestionado por el operador por defecto (ADR 0004).
+- Cada sitio tiene su **dominio propio** (pizzeriamaria.com), gestionado y costeado por el operador (la operación es de la plataforma; el costo puede trasladarse al negocio según el acuerdo).
 
 ## Infraestructura (límite global)
 
@@ -569,11 +549,11 @@ Las imágenes de productos se almacenan en Supabase Storage, en el plan gratuito
 
 # 21. Entorno y despliegue
 
-- Los sitios (storefront, admin, x-site) son **builds estáticos (SSG)**, portables a cualquier static host.
-- **Un build por tienda**: cada negocio se genera con `PUBLIC_BUSINESS_SLUG` (§13) y se publica en su dominio propio (§17, §20).
-- El despliegue de cada tienda se hace con un **pipeline o script del operador** que genera el build y lo publica en el dominio correspondiente.
+- Los sitios (admin y sitios a medida) son **builds estáticos (SSG)**, portables a cualquier static host.
+- Cada sitio a medida se publica en su **dominio propio** (§17, §20).
+- El despliegue de cada sitio se hace con un **pipeline o script del operador** que genera el build y lo publica en el dominio correspondiente.
 - **Un solo ambiente de producción**; el desarrollo corre local contra el proyecto Supabase remoto.
-- **Hosting: Cloudflare Pages** — 1 proyecto por tienda (storefront), 1 proyecto para el admin y 1 proyecto por cliente x-site; deploy por script local vía wrangler (ADR 0004).
+- **Hosting: Cloudflare Pages** — 1 proyecto para el admin y 1 proyecto por sitio a medida; deploy por script local vía wrangler (ADR 0003).
 
 ---
 
@@ -618,20 +598,17 @@ Las decisiones de arquitectura se desarrollan en detalle como ADRs (`docs/adr/`)
 16. Se prioriza desactivar u ocultar antes que borrar; el borrado es físico, irreversible y validado por la base de datos.
 17. Las validaciones de negocio importantes deben estar respaldadas por la base de datos.
 18. Las relaciones entre entidades deben impedir referencias entre negocios diferentes.
-19. Backend y admin únicos; tienda independiente por negocio (mismo código, build por tenant con `PUBLIC_BUSINESS_SLUG`) que genera el shell estático y sirve el catálogo en vivo desde el navegador (§13).
-20. No existe borrado lógico (soft-delete): los estados activo/disponible controlan visibilidad y venta, y el borrado físico es irreversible.
-21. Las imágenes se almacenan en Supabase Storage (plan gratuito); la tenencia se deriva de la ruta por `business_id` y la escritura se controla con RLS sobre Storage (§18).
-22. No se usan transformaciones de imagen on-the-fly; la optimización ocurre en el cliente al subir (§18).
-23. El borrado de imágenes es síncrono al reemplazar/eliminar (referencia primero, archivo después) y se complementa con limpieza periódica de huérfanos (§18).
-24. Las variantes heredan la imagen del producto salvo que tengan la suya propia; el negocio tiene logo (§18).
-25. El theming del negocio se resuelve por **paletas predefinidas aplicadas en runtime**: la DB guarda solo la elección (`businesses.palette_id`); los valores son tokens en el código. No se permiten colores libres por negocio (§14).
-26. Los estilos usan **CSS nativo con BEM y design tokens**; sin frameworks de estilos (Tailwind, CSS-in-JS) ni preprocesadores (§14).
-27. La tienda genérica es gratuita y la opera la plataforma; el trabajo a medida (x-site) se cobra como servicio (§20).
-28. No existen planes ni tiers de suscripción; los límites de infraestructura son globales (plan gratuito) con política de uso razonable por negocio (§20).
-29. Los dominios de las tiendas los gestiona y costea el operador (§20).
-30. Los sitios son builds estáticos por tenant, desplegados por pipeline/script en su dominio; un solo ambiente de producción; hosting en Cloudflare Pages (ADR 0004, §21).
-31. En plan gratuito no hay backups automáticos de Supabase ni PITR; el respaldo (base + Storage) es responsabilidad del operador, con exportación periódica fuera del proveedor (§22).
-32. La plataforma no almacena datos de clientes finales; solo datos del negocio y de sus usuarios administrativos (§23).
+19. No existe borrado lógico (soft-delete): los estados activo/disponible controlan visibilidad y venta, y el borrado físico es irreversible.
+20. Las imágenes se almacenan en Supabase Storage (plan gratuito); la tenencia se deriva de la ruta por `business_id` y la escritura se controla con RLS sobre Storage (§18).
+21. No se usan transformaciones de imagen on-the-fly; la optimización ocurre en el cliente al subir (§18).
+22. El borrado de imágenes es síncrono al reemplazar/eliminar (referencia primero, archivo después) y se complementa con limpieza periódica de huérfanos (§18).
+23. Las variantes heredan la imagen del producto salvo que tengan la suya propia; el negocio tiene logo (§18).
+24. Los estilos usan **CSS nativo con BEM y design tokens**; sin frameworks de estilos (Tailwind, CSS-in-JS) ni preprocesadores (§14).
+25. No existen planes ni tiers de suscripción; los límites de infraestructura son globales (plan gratuito) con política de uso razonable (§20).
+26. Los dominios de los sitios los gestiona y costea el operador (§20).
+27. Los sitios (admin y a medida) son builds estáticos, desplegados por pipeline/script en su dominio; un solo ambiente de producción; hosting en Cloudflare Pages (ADR 0003, §21).
+28. En plan gratuito no hay backups automáticos de Supabase ni PITR; el respaldo (base + Storage) es responsabilidad del operador, con exportación periódica fuera del proveedor (§22).
+29. La plataforma no almacena datos de clientes finales; solo datos del negocio y de sus usuarios administrativos (§23).
 
 ---
 
@@ -641,11 +618,7 @@ Las decisiones de arquitectura se desarrollan en detalle como ADRs (`docs/adr/`)
 
 Temas necesarios aún no decididos. Convención: cada punto queda marcado con `**POR DEFINIR**` hasta que exista decisión; cuando se defina, se documenta como ADR en `docs/adr/`, se retira la marca de esta lista y el README refleja el estado actual.
 
-Actualmente hay un tema por definir:
-
-- **¿Se elimina por completo la funcionalidad de sitios genéricos?** Mientras se resuelve, la producción de sitios genéricos está suspendida (ADR 0007).
-
-Los demás temas están resueltos (roles: ADR 0003; hosting: ADR 0004; login del admin: ADR 0005; testing: esta sección; accesibilidad: §14; uso razonable: §20; analytics: **fuera de alcance por ahora**, se evalúa cuando haya tráfico real; observabilidad: health de sitios y DB vía `ops/README.md`).
+Actualmente no hay temas por definir (roles: ADR 0002; hosting: ADR 0003; login del admin: ADR 0004; testing: esta sección; accesibilidad: §14; uso razonable: §20; analytics: **fuera de alcance por ahora**, se evalúa cuando haya tráfico real; observabilidad: health de sitios y DB vía `ops/README.md`).
 
 ## Estado de implementación
 
@@ -654,18 +627,12 @@ Los demás temas están resueltos (roles: ADR 0003; hosting: ADR 0004; login del
 - Migración inicial: esquema completo + RLS + Storage + GC de huérfanos + `delete_business` (§8, §18).
 - Bootstrap de desarrollo vía `ops provision` (`cliente-demo` + usuario `demo@pedidos.tests`); el catálogo de prueba se carga desde el panel admin.
 - CLI `ops` para gestión de tenants (provision, miembros, reset de password, setup-vault).
-- Login del admin (email + password, ADR 0005): página `/login`, logout, recuperación de contraseña y guard client-side.
+- Login del admin (email + password, ADR 0004): página `/login`, logout, recuperación de contraseña y guard client-side.
 - Panel admin: CRUD de categorías, productos, variantes y promociones (§15), más datos del negocio (nombre, WhatsApp, Instagram, logo).
 - Subida y optimización de imágenes en el panel (admin) — cableada en la Fase 1 del admin (login + wiring).
-- Storefront: shell por tenant (negocio y paleta resueltos en runtime por `PUBLIC_BUSINESS_SLUG`), catálogo en vivo, detalle de producto, carrito (`localStorage`) y envío por WhatsApp (§12, §13, §14; ADR 0006).
-- SEO base del storefront: título/descripción, `robots.txt` y sitemap (dominio placeholder `pedidos-app`, a definir por tenant).
 
 **Pendiente**
 
 - Suite de tests de RLS (pgTAP) vía script local contra una branch de Supabase — decisión de testing: mínimo (solo RLS por ahora; la lógica del carrito/WhatsApp se testea al implementarse).
 - Revisión semanal de límites de uso razonable (procedimiento en `ops/README.md` §8); sin script automático aún.
-- Revisión manual de accesibilidad (nivel mínimo) en cada feature de tienda y admin (decisión: §14).
-
-**Suspendido (ADR 0007)**
-
-- Producción y desarrollo del sitio genérico: no se generan/despliegan nuevos storefronts genéricos ni se invierte en ese producto mientras se evalúa su eliminación completa. El backend multi-tenant, `ops` y el admin central no se ven afectados.
+- Revisión manual de accesibilidad (nivel mínimo) en cada feature de sitio y admin (decisión: §14).

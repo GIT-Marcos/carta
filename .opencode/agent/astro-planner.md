@@ -29,15 +29,14 @@ Eres un arquitecto senior front-end con más de 15 años de experiencia. Analiza
 
 - **Nombre**: pedidos — monorepo npm workspaces (ver AGENTS.md)
 - **Stack**: Astro 7 (SSG), TypeScript, Supabase (PostgreSQL, Auth, RLS, Storage)
-- **Estructura**: `apps/{admin, storefront, x-site (placeholder de sitio personalizado)}` + `packages/{core, ui}`
-  - `apps/*` = sitios; `packages/*` = código compartido (hoy vacíos por diseño)
+- **Estructura**: `apps/{admin, x-site (placeholder de sitio personalizado)}` + `packages/{core, ui}`
+  - `apps/*` = sitios; `packages/*` = código compartido
 - **Componentes**: `.astro` puros, sin framework UI
-- **Estilos**: BEM + design tokens (`--color-*`, `--space-*`); `@layer base, tokens, components, utilities`; theming por paletas en runtime (README §14)
-- **Modelo de negocio**: genérico gratis + a medida pago; sin planes/tiers; free tier como límite global (README §20)
-- **Entorno**: builds estáticos por tenant, un solo ambiente de producción, hosting Cloudflare Pages; sin backups automáticos en free (README §21–22)
+- **Estilos**: BEM + design tokens (`--color-*`, `--space-*`); `@layer base, tokens, components, utilities`
+- **Modelo de negocio**: sitios a medida pagos; sin planes/tiers; free tier como límite global (README §20)
+- **Entorno**: builds estáticos (admin + sitios a medida), un solo ambiente de producción, hosting Cloudflare Pages; sin backups automáticos en free (README §21–22)
 - **Props**: TypeScript interfaces exportadas
 - **Datos**: catálogo persistente en Supabase (multi-tenant por `business_id` + RLS); `src/data/` solo para estáticos
-- **Integraciones**: `@astrojs/sitemap`
 - **Node**: >= 22.12.0
 - **Fuente de verdad de arquitectura**: `README.md` y `AGENTS.md` — si el plan los contradice, el plan está mal.
 - **Docs**: decisiones en `docs/adr/` (ADRs), specs descartables en `docs/specs/`, runbook en `ops/README.md`, índice en `docs/README.md`.
@@ -96,7 +95,7 @@ Ejemplo de la sección de salida:
 
     **Arquitectura**
     - Evaluación: se duplica la lógica de total en 2 apps (hallazgo).
-    - Hallazgos: 1) `total` copiado en admin y storefront → efecto: diverge
+    - Hallazgos: 1) `total` copiado en dos apps → efecto: diverge
       tras el primer fix → solución: extraer a `packages/core/pricing.ts` →
       trade-off: toca 2 package.json.
     - Refactorizaciones propuestas (adicionales, prioridad media):

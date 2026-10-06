@@ -7,7 +7,7 @@ fecha: 2026-09-30
 
 ## Contexto
 
-Los negocios son pequeños (1-3 miembros estimados, §7) y operan su catálogo desde un panel central. La gestión de miembros se realiza solo vía CLI `ops` (service_role); no hay UI de invitación. Las policies RLS actuales tratan a todos los miembros por igual (cualquier miembro gestiona el catálogo de su negocio y puede actualizar la información del negocio). Se evaluó introducir roles (owner/member) para restringir la identidad pública del negocio (whatsapp, instagram, logo, paleta).
+Los negocios son pequeños (1-3 miembros estimados, §7) y operan su catálogo desde un panel central. La gestión de miembros se realiza solo vía CLI `ops` (service_role); no hay UI de invitación. Las policies RLS actuales tratan a todos los miembros por igual (cualquier miembro gestiona el catálogo de su negocio y puede actualizar la información del negocio). Se evaluó introducir roles (owner/member) para restringir la identidad pública del negocio (whatsapp, instagram, logo).
 
 ## Decisión
 
@@ -22,7 +22,7 @@ El modelo de confianza es explícito: cualquier miembro puede modificar la ident
   - Modelo mental simple para negocios chicos: "todos los que entran, operan".
   - Sin costos de UI/UX para gestionar roles.
 - Negativas / trade-offs:
-  - Cualquier miembro puede cambiar la identidad pública del negocio (whatsapp/instagram/logo/paleta).
+  - Cualquier miembro puede cambiar la identidad pública del negocio (whatsapp/instagram/logo).
   - No hay forma de limitar borrado ni estados a un subconjunto de miembros.
   - Si un negocio crece más allá del tamaño de confianza, la decisión deberá revisitarse.
 
