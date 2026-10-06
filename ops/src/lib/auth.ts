@@ -6,10 +6,24 @@ export function createAdminClient(url: string, secretKey: string): SupabaseClien
   });
 }
 
-export async function getUserByEmail(admin: SupabaseClient, email: string): Promise<User | null> {
-  const { data, error } = await admin.auth.admin.listUsers();
+const USERS_PER_PAGE = 1000;
+const MAX_PAGES = 1000;
+
+async function fetchUsersPage(admin: SupabaseClient, page: number): Promise<User[]> {
+  const { data, error } = await admin.auth.admin.listUsers({ page, perPage: USERS_PER_PAGE });
   if (error) throw new Error(`Error consultando usuarios: ${error.message}`);
-  return data.users.find((u) => u.email?.toLowerCase() === email.toLowerCase()) ?? null;
+  return data.users;
+}
+
+export async function getUserByEmail(admin: SupabaseClient, email: string): Promise<User | null> {
+  const target = email.toLowerCase();
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const users = await fetchUsersPage(admin, page);
+    const hit = users.find((u) => u.email?.toLowerCase() === target);
+    if (hit) return hit;
+    if (users.length < USERS_PER_PAGE) return null;
+  }
+  throw new Error('getUserByEmail: se superó el máximo de páginas buscando usuarios');
 }
 
 export async function createUser(
@@ -49,7 +63,11 @@ export async function updateUserPassword(
 }
 
 export async function listAllUsers(admin: SupabaseClient): Promise<User[]> {
-  const { data, error } = await admin.auth.admin.listUsers({ perPage: 1000 });
-  if (error) throw new Error(`Error consultando usuarios: ${error.message}`);
-  return data.users;
+  const all: User[] = [];
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const users = await fetchUsersPage(admin, page);
+    all.push(...users);
+    if (users.length < USERS_PER_PAGE) return all;
+  }
+  throw new Error('listAllUsers: se superó el máximo de páginas listando usuarios');
 }
