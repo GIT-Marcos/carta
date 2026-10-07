@@ -159,6 +159,19 @@ supabase stop       # apagar al terminar
 - Cada archivo de test se ejecuta en su propia transacción y se revierte.
 - Al cambiar el esquema/policies: repetir `supabase db reset` y `npm run test:db`.
 
+### 12. Onboarding de un sitio de cliente (manual)
+
+Los sitios a medida se crean **manualmente tomando `apps/demo-site` como referencia** (ADR 0007); no hay scaffold.
+
+1. Alta del negocio: `npm run ops -- provision --slug <slug> --name "<nombre>" --email <email> --whatsapp <wa> --instagram <ig>`.
+2. Crear `apps/site-<slug>` copiando la estructura de `apps/demo-site`: `package.json` (nombre `@pedidos/site-<slug>`, deps `@pedidos/core`/`@pedidos/ui`/`@supabase/supabase-js`, script `prebuild: node ../../scripts/check-site-slug.mjs`), `astro.config.mjs` (`site` + `envDir: '../../'`), `tsconfig.json`, `src/data/site.ts`, `src/styles/theme.css`, `src/lib/{supabase,app}.ts`, `src/layouts/layout.astro`, `src/pages/index.astro`, `public/favicon.svg`.
+3. En `src/data/site.ts`: `businessSlug = '<slug>'` y `domain` (provisional `pedidos-<slug>.pages.dev`).
+4. Personalizar `src/styles/theme.css` (tokens) y el markup; `app.ts` llama a `bootstrapStorefront` (en `@pedidos/ui`).
+5. `npm install`; `npm run check -w @pedidos/site-<slug>`; `npm run build -w @pedidos/site-<slug>` (el guard pasa con slug real).
+6. Dominio (propio o subdominio de plataforma) y deploy: `npm run deploy -- site-<slug>`.
+
+Los `apps/site-*` se descubren en el deploy por convención (workspace del `package.json`, proyecto `pedidos-<slug>`, dominio de `site.ts`).
+
 ## Notas de seguridad
 
 - `SUPABASE_SECRET_KEY` habilita el rol `service_role`: **solo** para `ops` y procedimientos de este runbook; jamás en frontend, jamás `PUBLIC_*`, jamás en el repo.

@@ -19,7 +19,7 @@ Cada sitio público carga su negocio como una **constante de build**: `businessS
 
 En runtime, el navegador resuelve `business_id` consultando `businesses?slug=eq.<slug>` (policy `businesses public read`) y **scopea todas las consultas del catálogo** con `.eq('business_id', …)`.
 
-Los sitios a medida se crean por **scaffold** desde la plantilla `demo-site` (que es además el sitio de un negocio ficticio de demostración) y cada app incluye un **guard de build** que falla si el `businessSlug` es un placeholder.
+Los sitios a medida se crean **manualmente tomando `demo-site` como referencia** (ADR 0007) y cada app incluye un **guard de build** que falla si el `businessSlug` es un placeholder.
 
 Convenciones de nombres asociadas (infraestructura):
 
@@ -37,7 +37,7 @@ Convenciones de nombres asociadas (infraestructura):
   - Independiente del dominio: un sitio puede cambiar de dominio sin tocar datos.
   - Deja abierto el camino a SSR (el slug sirve como clave de unión si se añade una tabla de dominios).
 - Negativas / trade-offs:
-  - Riesgo de arrastrar el slug equivocado al clonar la plantilla; mitigado por scaffold + guard de build.
+  - Riesgo de arrastrar el slug equivocado al copiar la plantilla; mitigado por la convención documentada (ADR 0007) y el guard de build.
   - La policy `businesses public read` (`using (true)`) permite a anon enumerar todos los negocios (nombre, slug, whatsapp, instagram, logo). Se acepta como dato de contacto público del negocio.
 
 ## Alternativas consideradas

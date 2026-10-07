@@ -11,3 +11,5 @@ export { renderCartDrawer, setCartCount } from './cart-drawer';
 export type { CartDrawerView, CartDrawerHandlers } from './cart-drawer';
 export { openProductDetail } from './product-detail';
 export type { ProductDetailOptions, ProductSelection } from './product-detail';
+export { bootstrapStorefront } from './storefront';
+export type { StorefrontConfig } from './storefront';

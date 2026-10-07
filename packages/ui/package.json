@@ -12,7 +12,8 @@
     "check": "tsc --noEmit"
   },
   "dependencies": {
-    "@pedidos/core": "*"
+    "@pedidos/core": "*",
+    "@supabase/supabase-js": "^2.117.1"
   },
   "devDependencies": {
     "typescript": "^6.0.3"

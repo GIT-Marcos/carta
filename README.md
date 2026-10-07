@@ -456,6 +456,8 @@ hamburgueseria-juan.com
 
 Cada negocio conserva además un `slug` legible en la DB como identificador público (admin, APIs, referencias).
 
+Cada sitio a medida vive en `apps/site-<slug>`, creado manualmente tomando `demo-site` como referencia (ADR 0007).
+
 No es utilizado como mecanismo de seguridad.
 
 La autorización sigue dependiendo de Auth + RLS (§6).
@@ -521,6 +523,8 @@ Las imágenes de productos se almacenan en Supabase Storage, en el plan gratuito
 ```
 
 *El renderizado de cada sitio es SSG + catálogo en vivo desde el navegador (§13).*
+
+Los sitios a medida viven en `apps/site-<slug>` (creación manual desde `demo-site`; ADR 0007).
 
 ---
 
@@ -623,7 +627,7 @@ Las decisiones de arquitectura se desarrollan en detalle como ADRs (`docs/adr/`)
 
 Temas necesarios aún no decididos. Convención: cada punto queda marcado con `**POR DEFINIR**` hasta que exista decisión; cuando se defina, se documenta como ADR en `docs/adr/`, se retira la marca de esta lista y el README refleja el estado actual.
 
-Actualmente no hay temas por definir (roles: ADR 0002; hosting: ADR 0003; login del admin: ADR 0004; testing: esta sección; accesibilidad: §14; uso razonable: §20; analytics: **fuera de alcance por ahora**, se evalúa cuando haya tráfico real; observabilidad: health de sitios y DB vía `ops/README.md`).
+Actualmente no hay temas por definir (roles: ADR 0002; hosting: ADR 0003; login del admin: ADR 0004; testing: esta sección; accesibilidad: §14; uso razonable: §20; identidad y dominios de sitios de cliente: ADR 0007; analytics: **fuera de alcance por ahora**, se evalúa cuando haya tráfico real; observabilidad: health de sitios y DB vía `ops/README.md`).
 
 ## Estado de implementación
 
