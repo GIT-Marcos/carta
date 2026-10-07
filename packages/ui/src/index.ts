@@ -7,3 +7,7 @@ export { setStatus, clearStatus } from './status';
 export { renderCatalog } from './render-catalog';
 export type { RenderOptions } from './render-catalog';
 export { renderShell } from './shell';
+export { renderCartDrawer, setCartCount } from './cart-drawer';
+export type { CartDrawerView, CartDrawerHandlers } from './cart-drawer';
+export { openProductDetail } from './product-detail';
+export type { ProductDetailOptions, ProductSelection } from './product-detail';

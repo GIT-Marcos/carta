@@ -635,10 +635,11 @@ Actualmente no hay temas por definir (roles: ADR 0002; hosting: ADR 0003; login 
 - Login del admin (email + password, ADR 0004): página `/login`, logout, recuperación de contraseña y guard client-side.
 - Panel admin: CRUD de categorías, productos, variantes y promociones (§15), más datos del negocio (nombre, WhatsApp, Instagram, logo).
 - Subida y optimización de imágenes en el panel (admin) — cableada en la Fase 1 del admin (login + wiring).
+- Sitio público `demo-site` (`@pedidos/demo-site`, negocio ficticio `cliente-demo`): shell SSG, catálogo en vivo, carrito y pedido por WhatsApp (§13; ADR 0006).
 
 **Pendiente**
 
-- **Sitios públicos** (`demo-site` + sitios a medida): shell SSG + catálogo en vivo, carrito y pedido por WhatsApp (§13; ADR 0006). Código pendiente.
+- Sitios a medida (`apps/site-<slug>`) y su pipeline de deploy por dominio (§13; ADR 0006): el patrón público ya está implementado y probado en `demo-site`.
 - Suite de tests de RLS (pgTAP) vía script local contra una branch de Supabase — decisión de testing: mínimo (solo RLS por ahora; la lógica del carrito/WhatsApp se testea al implementarse).
 - Revisión semanal de límites de uso razonable (procedimiento en `ops/README.md` §8); sin script automático aún.
 - Revisión manual de accesibilidad (nivel mínimo) en cada feature de sitio y admin (decisión: §14).

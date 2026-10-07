@@ -4,6 +4,8 @@ import { h, clear } from './dom';
 
 export interface RenderOptions {
   imageUrl: (path: string | null) => string | null;
+  onProductClick?: (product: CatalogProduct) => void;
+  onPromotionClick?: (promotion: CatalogPromotion) => void;
 }
 
 function productImage(
@@ -25,7 +27,7 @@ function variantLabel(catalogProductVariant: CatalogProduct['variants'][number])
 
 function productCard(catalogProduct: CatalogProduct, options: RenderOptions): HTMLElement {
   const { product, variants } = catalogProduct;
-  const card = h('article', { class: 'card' });
+  const card = h('button', { class: 'card', type: 'button' });
 
   const url = productImage(catalogProduct, options.imageUrl);
   if (url) {
@@ -54,12 +56,16 @@ function productCard(catalogProduct: CatalogProduct, options: RenderOptions): HT
     card.append(h('span', { class: 'card__badge' }, 'No disponible por ahora'));
   }
 
+  if (options.onProductClick) {
+    card.addEventListener('click', () => options.onProductClick?.(catalogProduct));
+  }
+
   return card;
 }
 
-function promotionCard(catalogPromotion: CatalogPromotion): HTMLElement {
+function promotionCard(catalogPromotion: CatalogPromotion, options: RenderOptions): HTMLElement {
   const { promotion } = catalogPromotion;
-  const card = h('article', { class: 'card' });
+  const card = h('button', { class: 'card', type: 'button' });
 
   card.append(h('h3', { class: 'card__name' }, promotion.name));
   if (promotion.description) {
@@ -72,6 +78,10 @@ function promotionCard(catalogPromotion: CatalogPromotion): HTMLElement {
     card.append(h('span', { class: 'card__badge' }, 'No disponible por ahora'));
   } else if (!isAvailableToday(promotion.days)) {
     card.append(h('span', { class: 'card__badge' }, 'No disponible hoy'));
+  }
+
+  if (options.onPromotionClick) {
+    card.addEventListener('click', () => options.onPromotionClick?.(catalogPromotion));
   }
 
   return card;
@@ -91,7 +101,11 @@ export function renderCatalog(root: HTMLElement, catalog: Catalog, options: Rend
 
   if (catalog.promotions.length > 0) {
     root.append(
-      renderSection('Promociones', null, catalog.promotions.map((promotion) => promotionCard(promotion))),
+      renderSection(
+        'Promociones',
+        null,
+        catalog.promotions.map((promotion) => promotionCard(promotion, options)),
+      ),
     );
   }
 

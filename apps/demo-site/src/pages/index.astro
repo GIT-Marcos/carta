@@ -8,9 +8,15 @@ import Layout from '@/layouts/layout.astro';
 			<img class="header__logo" id="store-logo" alt="" hidden />
 			<span class="header__name" id="store-name"></span>
 		</div>
+		<button class="btn btn--ghost header__cart" id="cart-toggle" type="button" aria-label="Abrir carrito">
+			Carrito
+			<span class="header__count" id="cart-count" hidden>0</span>
+		</button>
 	</header>
 
 	<main class="catalog" id="catalog"></main>
+
+	<aside class="drawer" id="cart-drawer" hidden aria-label="Carrito"></aside>
 
 	<p class="status" id="status" role="status" hidden></p>
 
