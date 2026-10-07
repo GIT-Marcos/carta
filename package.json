@@ -17,7 +17,8 @@
     "build:admin": "npm run build -w @pedidos/admin",
     "build:demo-site": "npm run build -w @pedidos/demo-site",
     "build": "npm run build:admin && npm run build:demo-site",
-    "ops": "npm run ops -w @pedidos/ops --"
+    "ops": "npm run ops -w @pedidos/ops --",
+    "deploy": "node scripts/deploy.mjs"
   },
   "allowScripts": {
     "esbuild": true

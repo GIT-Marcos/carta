@@ -22,6 +22,7 @@ Operación del desarrollador sobre el proyecto Supabase remoto (workflow remote-
 | Reset de password | `npm run ops -- reset-password --email <email>` |
 | Secrets del GC | `npm run ops -- setup-vault` |
 | **Baja de negocio** | `npm run ops -- delete-business --slug <slug> --yes` |
+| Deploy de un sitio | `npm run deploy -- <admin\|demo-site>` |
 
 Todos los comandos se ejecutan desde la raíz del repo.
 
@@ -112,6 +113,34 @@ npm run ops -- provision --slug cliente-demo --name "Cliente Demo" --email demo@
 - Usa `--password` (dev-only, no reutilizar) para evitar los rate limits de invitación por email del plan gratuito.
 - El catálogo de prueba (categorías, productos, variantes, promociones) se carga desde el panel admin; no hay `seed.sql`.
 - Repetible e idempotente: re-ejecutar `provision` no duplica negocio ni membresía.
+
+### 10. Deploy de sitios (Cloudflare Pages)
+
+Build local + Direct Upload (ADR 0003). La versión de wrangler y los targets (workspace, `dist`, proyecto, dominio) viven en `deploy.config.mjs`.
+
+Requisitos (una vez):
+
+- Cuenta de Cloudflare.
+- `npx wrangler@4.148.0 login` (sesión OAuth local).
+- Crear los proyectos:
+
+```bash
+npx wrangler@4.148.0 pages project create pedidos-admin --production-branch=main
+npx wrangler@4.148.0 pages project create pedidos-demo --production-branch=main
+```
+
+Deploy (por cada publicación, desde la raíz):
+
+```bash
+npm run deploy -- admin
+npm run deploy -- demo-site
+```
+
+- Construye el workspace (`astro build`; en los sitios corre el guard de slug en `prebuild`) y publica `dist/` con `wrangler pages deploy`.
+- La rama de producción está fijada en `deploy.config.mjs` (`PRODUCTION_BRANCH = 'main'`); el deploy pasa `--branch=main`, así nunca cae en un preview por estar en otra rama.
+- El slug (`src/data/site.ts`) y `PUBLIC_SUPABASE_*` se hornean en el build desde el `.env` raíz; **no** se configuran env vars en el proyecto Pages.
+- Dominios: `pedidos-admin.pages.dev` y `pedidos-demo.pages.dev`.
+- Revertir: dashboard de Cloudflare → Pages → proyecto → Deployments → Rollback.
 
 ## Notas de seguridad
 

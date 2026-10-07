@@ -555,7 +555,7 @@ Las imágenes de productos se almacenan en Supabase Storage, en el plan gratuito
 
 - Los sitios (admin y sitios a medida) son **builds estáticos (SSG)**, portables a cualquier static host.
 - Cada sitio a medida se publica en su **dominio propio** (§17, §20).
-- El despliegue de cada sitio se hace con un **pipeline o script del operador** que genera el build y lo publica en el dominio correspondiente.
+- El despliegue lo hace un **script local del operador** (`npm run deploy -- <target>`; `scripts/deploy.mjs` + `deploy.config.mjs`): construye el workspace y publica `dist/` en su proyecto de Cloudflare Pages (Direct Upload, sin CI).
 - **Un solo ambiente de producción**; el desarrollo corre local contra el proyecto Supabase remoto.
 - **Hosting: Cloudflare Pages** — 1 proyecto para el admin y 1 proyecto por sitio a medida; deploy por script local vía wrangler (ADR 0003).
 - El repo incluye además `apps/demo-site`, un **sitio de pruebas y demostración** (build estático propio); no es un sitio de cliente.
