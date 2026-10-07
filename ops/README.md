@@ -142,6 +142,23 @@ npm run deploy -- demo-site
 - Dominios: `pedidos-admin.pages.dev` y `pedidos-demo.pages.dev`.
 - Revertir: dashboard de Cloudflare → Pages → proyecto → Deployments → Rollback.
 
+### 11. Tests de RLS (Supabase local)
+
+Suite pgTAP en `supabase/tests/database/` (RLS habilitada en todas las tablas públicas, visibilidad anon y aislamiento entre negocios).
+
+Requiere **Docker Desktop** y RAM suficiente (~7 GB; recomendado 16 GB).
+
+```bash
+supabase start      # levanta el stack local (Postgres 17)
+supabase db reset   # aplica la migración a la base local
+npm run test:db     # corre pgTAP (cada test se revierte)
+supabase stop       # apagar al terminar
+```
+
+- Corre contra el **stack local**, no contra el remoto: sin riesgo para dev/prod.
+- Cada archivo de test se ejecuta en su propia transacción y se revierte.
+- Al cambiar el esquema/policies: repetir `supabase db reset` y `npm run test:db`.
+
 ## Notas de seguridad
 
 - `SUPABASE_SECRET_KEY` habilita el rol `service_role`: **solo** para `ops` y procedimientos de este runbook; jamás en frontend, jamás `PUBLIC_*`, jamás en el repo.

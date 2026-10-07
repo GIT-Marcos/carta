@@ -75,11 +75,11 @@ npm run preview -w @pedidos/demo-site
 - Node ≥22.12.0 required
 - `esbuild` allowScripts enabled
 - Monorepo: never install deps at the root (e.g. `npm i astro`) — always `npm i <pkg> -w @pedidos/<app>`
-- **DB workflow remote-only** (máquina 8 GB; el stack local de Supabase exige 7 GB de RAM para Docker): migraciones vía CLI sin `supabase start` (`link` + `db push`) y SQL ad-hoc vía MCP. No hay seed SQL: el negocio/usuario de desarrollo se crea con `npm run ops -- provision` (ver Tenant Management).
+- **DB workflow remote-only** (máquina 8 GB; el stack local de Supabase exige 7 GB de RAM para Docker): migraciones vía CLI sin `supabase start` (`link` + `db push`) y SQL ad-hoc vía MCP. No hay seed SQL: el negocio/usuario de desarrollo se crea con `npm run ops -- provision` (ver Tenant Management). Excepción: los **tests de RLS** correrán en el **stack local (Docker)** cuando haya RAM (hoy pendientes); el workflow de dev sigue remote-only.
 - **Backups:** en plan gratuito no hay backups automáticos ni PITR; exportar periódicamente con `supabase db dump` (fuera del proveedor). Los objetos de Storage no están en los backups de DB (README §22).
 - **Credenciales dev:** `demo@pedidos.tests` (cliente ficticio persistente) se crea con `npm run ops -- provision --slug cliente-demo --name "Cliente Demo" --email demo@pedidos.tests --password '<dev-password>' --whatsapp +5491122334455 --instagram clientedemo`. El catálogo de prueba se carga desde el panel admin (no hay seed SQL).
 - **Typecheck:** cada workspace tiene script `check` (`astro check` en las apps, `tsc --noEmit` en ops). No hay scripts de test/lint configurados aún.
-- **Testing (decisión):** suite de RLS (pgTAP) vía script local contra una branch de Supabase, por implementar; la lógica del carrito/WhatsApp se testeará al implementarse. Sin UI tests ni E2E por ahora.
+- **Testing (decisión):** suite de RLS (pgTAP) en `supabase/tests/database/`, ejecutada con `npm run test:db` contra el **stack local de Supabase (Docker)**; implementada pero pendiente de ejecución hasta ampliar RAM. La lógica del carrito/WhatsApp se testea manualmente. Sin UI tests ni E2E ni CI por ahora.
 - **Accesibilidad (decisión):** nivel mínimo manual (teclado, foco visible, alt, labels, semántica) en sitio y admin; verificación manual del desarrollador (skill `web-design-guidelines` como checklist); sin WCAG AA formal por ahora (README §14).
 - **Medición (decisión):** sin analytics por ahora (se evalúa cuando haya tráfico real); observabilidad = validación de health de sitios y DB vía `ops/README.md` (salud y límites); sin error tracking (Sentry) ni uptime tools por ahora (README §25).
 - React/Svelte/Vue only if a specific UI justifies it

@@ -640,6 +640,6 @@ Actualmente no hay temas por definir (roles: ADR 0002; hosting: ADR 0003; login 
 **Pendiente**
 
 - Sitios a medida (`apps/site-<slug>`) y su pipeline de deploy por dominio (§13; ADR 0006): el patrón público ya está implementado y probado en `demo-site`.
-- Suite de tests de RLS (pgTAP) vía script local contra una branch de Supabase — decisión de testing: mínimo (solo RLS por ahora; la lógica del carrito/WhatsApp se testea al implementarse).
+- Suite de tests de RLS (pgTAP) vía **stack local de Supabase (Docker)** — decisión de testing: mínimo (solo RLS por ahora; la lógica del carrito/WhatsApp se testea al implementarse). Los tests ya están en `supabase/tests/database/`; su ejecución queda pendiente hasta ampliar RAM. Procedimiento: `ops/README.md` §11.
 - Revisión semanal de límites de uso razonable (procedimiento en `ops/README.md` §8); sin script automático aún.
 - Revisión manual de accesibilidad (nivel mínimo) en cada feature de sitio y admin (decisión: §14).
