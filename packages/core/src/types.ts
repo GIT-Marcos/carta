@@ -26,9 +26,35 @@ export interface Product {
   name: string;
   description: string | null;
   image_path: string | null;
+  dietary_tags: DietaryTag[];
+  allergens: Allergen[];
   is_active: boolean;
   is_available: boolean;
 }
+
+export type DietaryTag =
+  | 'vegetariano'
+  | 'vegano'
+  | 'sin_tacc'
+  | 'sin_lactosa'
+  | 'sin_azucar'
+  | 'picante'
+  | 'keto'
+  | 'sin_cerdo';
+
+export type Allergen =
+  | 'gluten'
+  | 'lacteos'
+  | 'huevo'
+  | 'soja'
+  | 'mani'
+  | 'frutos_secos'
+  | 'pescado'
+  | 'mariscos'
+  | 'mostaza'
+  | 'sesamo'
+  | 'apio'
+  | 'sulfitos';
 
 export type VariantUnit = 'unidad' | 'kg' | 'lt';
 
@@ -61,4 +87,26 @@ export interface PromotionItem {
   variant_id: number;
   quantity: number;
   business_id: number;
+}
+
+export interface OptionGroup {
+  id: number;
+  business_id: number;
+  product_id: number;
+  name: string;
+  min_select: number;
+  max_select: number | null;
+  sort_order: number;
+  is_active: boolean;
+}
+
+export interface Option {
+  id: number;
+  business_id: number;
+  group_id: number;
+  name: string;
+  price_delta: number;
+  is_default: boolean;
+  sort_order: number;
+  is_active: boolean;
 }

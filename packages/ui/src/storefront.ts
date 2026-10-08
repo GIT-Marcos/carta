@@ -64,7 +64,12 @@ function renderDrawer(catalog: Catalog, business: Business): void {
     setItems(
       lines.map((line) =>
         line.kind === 'variant'
-          ? { kind: 'variant' as const, id: line.id, quantity: line.quantity }
+          ? {
+              kind: 'variant' as const,
+              id: line.id,
+              quantity: line.quantity,
+              options: line.options.map((option) => option.id),
+            }
           : { kind: 'promotion' as const, id: line.id, quantity: line.quantity },
       ),
     );
@@ -88,8 +93,8 @@ function renderDrawer(catalog: Catalog, business: Business): void {
 }
 
 function addVariant(catalogProduct: CatalogProduct, imageUrl: RenderOptions['imageUrl']): void {
-  openProductDetail(catalogProduct, { imageUrl }, ({ variantId, quantity }) => {
-    addItem({ kind: 'variant', id: variantId, quantity });
+  openProductDetail(catalogProduct, { imageUrl }, ({ variantId, quantity, optionIds }) => {
+    addItem({ kind: 'variant', id: variantId, quantity, options: optionIds });
     openDrawer();
   });
 }

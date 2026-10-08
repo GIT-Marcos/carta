@@ -48,6 +48,11 @@ export function renderCartDrawer(
 
     const info = h('div', {});
     info.append(h('div', { class: 'cart-item__name' }, line.label));
+    if (line.kind === 'variant' && line.options.length > 0) {
+      info.append(
+        h('div', { class: 'cart-item__options' }, line.options.map((option) => option.name).join(', ')),
+      );
+    }
     info.append(h('div', { class: 'cart-item__price' }, `${formatPrice(line.price)} × ${line.quantity}`));
 
     const minus = h('button', { class: 'stepper__button', type: 'button', 'aria-label': 'Restar' }, '−');

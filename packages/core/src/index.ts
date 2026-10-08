@@ -6,9 +6,15 @@ export type {
   VariantUnit,
   Promotion,
   PromotionItem,
+  OptionGroup,
+  Option,
+  DietaryTag,
+  Allergen,
 } from './types';
 export { formatPrice } from './money';
 export { DAY_LABELS, daysSummary, isAvailableToday } from './days';
+export { DIETARY_TAGS, ALLERGENS, dietaryTagLabel, allergenLabel } from './tags';
+export type { TagOption } from './tags';
 export { buildWhatsAppMessage, whatsappUrl } from './whatsapp';
 export type { WhatsAppLine } from './whatsapp';
 export { storagePublicUrl } from './storage';

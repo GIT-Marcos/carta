@@ -1,4 +1,5 @@
 import '@/components/ImageField';
+import { ALLERGENS, DIETARY_TAGS } from '@pedidos/core';
 import { createCrudSection } from './crud';
 import { supabase } from './supabase';
 import { h, imageField } from './ui';
@@ -8,6 +9,7 @@ import {
   textInput,
   textareaInput,
   checkboxField,
+  checkboxGroup,
   selectField,
   formActions,
   formErrorMessage,
@@ -15,9 +17,11 @@ import {
   readOptionalString,
   readId,
   readBoolean,
+  readValues,
   type SelectOption,
 } from './form';
 import { listCategories } from './categories';
+import { mountProductOptions } from './product-options';
 import type { AppContext, Category, Product } from './types';
 
 const TABLE = 'products';
@@ -26,6 +30,8 @@ interface ProductPayload {
   category_id: number | null;
   name: string;
   description: string | null;
+  dietary_tags: string[];
+  allergens: string[];
   is_active: boolean;
   is_available: boolean;
 }
@@ -33,7 +39,9 @@ interface ProductPayload {
 export async function listProducts(businessId: number): Promise<Product[]> {
   const { data, error } = await supabase
     .from(TABLE)
-    .select('id, business_id, category_id, name, description, image_path, is_active, is_available')
+    .select(
+      'id, business_id, category_id, name, description, image_path, dietary_tags, allergens, is_active, is_available',
+    )
     .eq('business_id', businessId)
     .order('name');
   if (error) throw error;
@@ -47,7 +55,11 @@ function categoryOptions(categories: Category[]): SelectOption[] {
   ];
 }
 
-function buildForm(product: Product | null, categories: Category[]): HTMLFormElement {
+async function buildForm(
+  product: Product | null,
+  categories: Category[],
+  businessId: number,
+): Promise<HTMLFormElement> {
   const form = h('form', { class: 'modal__form' });
   const name = textInput('name', product?.name ?? null);
   name.required = true;
@@ -63,6 +75,8 @@ function buildForm(product: Product | null, categories: Category[]): HTMLFormEle
       ),
     ),
     labeledField('Descripción', textareaInput('description', product?.description ?? null)),
+    labeledBlock('Etiquetas dietarias', checkboxGroup('dietary_tags', DIETARY_TAGS, product?.dietary_tags ?? [])),
+    labeledBlock('Alérgenos', checkboxGroup('allergens', ALLERGENS, product?.allergens ?? [])),
     checkboxField('is_active', 'Activo', product?.is_active ?? true),
     checkboxField('is_available', 'Disponible', product?.is_available ?? true),
   );
@@ -70,6 +84,9 @@ function buildForm(product: Product | null, categories: Category[]): HTMLFormEle
     form.append(
       labeledBlock('Imagen', imageField('product', product.id, product.business_id, product.image_path, product.name)),
     );
+    const optionsRoot = h('div', { class: 'field' });
+    form.append(optionsRoot);
+    await mountProductOptions(optionsRoot, product.id, businessId);
   }
   form.append(formActions());
   return form;
@@ -105,12 +122,14 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
       } catch {
         categories = [];
       }
-      return buildForm(product, categories);
+      return buildForm(product, categories, businessId);
     },
     readPayload: (form) => ({
       category_id: readId(form, 'category_id'),
       name: readString(form, 'name'),
       description: readOptionalString(form, 'description'),
+      dietary_tags: readValues(form, 'dietary_tags'),
+      allergens: readValues(form, 'allergens'),
       is_active: readBoolean(form, 'is_active'),
       is_available: readBoolean(form, 'is_available'),
     }),

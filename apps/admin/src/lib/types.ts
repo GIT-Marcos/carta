@@ -8,6 +8,10 @@ export type {
   VariantUnit,
   Promotion,
   PromotionItem,
+  OptionGroup,
+  Option,
+  DietaryTag,
+  Allergen,
 } from '@pedidos/core';
 
 export interface AppContext {

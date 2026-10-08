@@ -1,4 +1,4 @@
-import { daysSummary, formatPrice, isAvailableToday } from '@pedidos/core';
+import { allergenLabel, daysSummary, dietaryTagLabel, formatPrice, isAvailableToday } from '@pedidos/core';
 import type { Catalog, CatalogProduct, CatalogPromotion } from '@pedidos/core';
 import { h, clear } from './dom';
 
@@ -37,6 +37,17 @@ function productCard(catalogProduct: CatalogProduct, options: RenderOptions): HT
   card.append(h('h3', { class: 'card__name' }, product.name));
   if (product.description) {
     card.append(h('p', { class: 'card__description' }, product.description));
+  }
+
+  if (product.dietary_tags.length > 0 || product.allergens.length > 0) {
+    const tags = h('div', { class: 'tags' });
+    for (const tag of product.dietary_tags) {
+      tags.append(h('span', { class: 'tag' }, dietaryTagLabel(tag)));
+    }
+    for (const allergen of product.allergens) {
+      tags.append(h('span', { class: 'tag tag--allergen' }, allergenLabel(allergen)));
+    }
+    card.append(tags);
   }
 
   const minPrice = Math.min(...variants.map((variant) => Number(variant.price)));

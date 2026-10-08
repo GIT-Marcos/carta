@@ -316,4 +316,64 @@
     font-size: var(--font-size-sm);
     text-align: center;
   }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+
+  .tag {
+    padding: 0 var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    white-space: nowrap;
+  }
+
+  .tag--allergen {
+    border-style: dashed;
+    color: var(--color-text);
+  }
+
+  .option-group {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .option-group__title {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+    font-weight: 600;
+  }
+
+  .option-group__hint {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    font-weight: 400;
+  }
+
+  .option {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    cursor: pointer;
+  }
+
+  .option__input {
+    flex-shrink: 0;
+  }
+
+  .option__name {
+    font-size: var(--font-size-sm);
+  }
+
+  .cart-item__options {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
 }

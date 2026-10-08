@@ -178,20 +178,22 @@ El esquema completo vive en `supabase/migrations/` (fuente de verdad). Este resu
 - **`businesses`** — el tenant. `slug` legible y único (identificador público, §17), `whatsapp`, `instagram` y `logo_path`.
 - **`business_memberships`** — relación usuario-negocio (PK `user_id` + `business_id`). Permite un negocio por usuario y deja abierta la multi-membresía (§7).
 - **`categories`** — categorías opcionales del catálogo.
-- **`products`** — el plato, sin precio propio (§9); `category_id` nullable.
+- **`products`** — el plato, sin precio propio (§9); `category_id` nullable; `dietary_tags`/`allergens` (`text[]` con lista fija, §9).
 - **`variants`** — la unidad vendible con `price`; `unit` restringida a `('unidad', 'kg', 'lt')`.
+- **`option_groups`** — grupos de opciones del plato (`min_select`/`max_select`, §9).
+- **`options`** — opciones de un grupo, con `price_delta` (0/±) e `is_default` (§9).
 - **`promotions`** — precio propio y `days` (`integer[]`, 0=domingo … 6=sábado, `{}` = todos los días; convención de §10).
 - **`promotion_items`** — variantes con `quantity` que componen una promoción.
 
 ## Aislamiento entre tenants (§5)
 
 - Toda entidad del catálogo lleva `business_id`.
-- Se combinan `unique(id, business_id)` + **foreign keys compuestas** (`products→categories`, `variants→products`, `promotion_items→promotions`/`variants`) para que las referencias nunca crucen de negocio.
+- Se combinan `unique(id, business_id)` + **foreign keys compuestas** (`products→categories`, `variants→products`, `option_groups→products`, `options→option_groups`, `promotion_items→promotions`/`variants`) para que las referencias nunca crucen de negocio.
 
 ## Estados y borrado (§11)
 
-- Cada entidad tiene `is_active` e `is_available`, con check `is_active or not is_available` (lo inactivo no puede estar disponible).
-- Borrado físico: `cascade` (variantes al borrar producto, items al borrar promoción, hijos al borrar negocio), `set null` (categoría al borrar) y `restrict` (variante que pertenece a una promoción).
+- Cada entidad tiene `is_active` e `is_available`, con check `is_active or not is_available` (lo inactivo no puede estar disponible). **Excepción:** los grupos de opciones y sus opciones solo tienen `is_active`.
+- Borrado físico: `cascade` (variantes y grupos de opciones al borrar producto, opciones al borrar su grupo, items al borrar promoción, hijos al borrar negocio), `set null` (categoría al borrar) y `restrict` (variante que pertenece a una promoción).
 
 ---
 
@@ -205,6 +207,8 @@ Las entidades principales son:
 - categorías
 - productos
 - variantes
+- grupos de opciones
+- opciones
 - promociones
 - elementos de promociones
 
@@ -231,6 +235,14 @@ Empanada
 ```
 
 El modelo separa el **producto** (el plato, sin precio propio) de la **variante** (la unidad vendible, con precio, tamaño y unidad de medida). Un producto sin variantes no es vendible y no se muestra en la tienda. Las categorías son opcionales: un producto puede no pertenecer a ninguna. Las variantes de comidas y bebidas son **una única entidad**; la distinción entre ambos tipos no es estructural.
+
+## Personalización y etiquetas
+
+Cada producto puede tener **grupos de opciones** (p. ej. "Extras", "Punto de cocción", "Sin ingredientes"). Un grupo define reglas — `min_select` (0 = opcional, ≥1 = obligatorio) y `max_select` (`null` = sin límite) — y contiene **opciones** con `price_delta` (0, positivo o negativo) e `is_default` ("viene con"). Quitar un ingrediente es una opción a precio 0; "elegí una" es `min=max=1`; "elegí hasta N" es `min=0, max=N`.
+
+La **variante** aporta el precio base y las **opciones** lo ajustan: el carrito calcula `variante + Σ price_delta` (§12). La variante = forma vendible (tamaño/porción/peso); la opción = personalización al vender (ADR 0009). Los grupos son **por plato** (no reutilizables) y **no se anidan**; el diseño sigue el patrón de la industria (Toast, Square, Maple) recortado a lo esencial.
+
+Los productos llevan además **etiquetas predefinidas**: `dietary_tags` (vegetariano, vegano, sin TACC, …) y `allergens`. El sitio las muestra como badges (§13). La lista de valores vive en `packages/core/src/tags.ts` y en el `check` de la migración (al cambiarla, se tocan ambos).
 
 ---
 
@@ -278,7 +290,7 @@ inactivo                     —                  ✓
 
 La **visibilidad** está garantizada por RLS: la RLS anon solo expone lo activo (con cadena de visibilidad por categoría, §13). Un producto inactivo, o cuya categoría está inactiva, no se muestra en la tienda.
 
-La **disponibilidad** es por entidad: producto y variante tienen su propio `is_available`. La RLS no filtra por disponibilidad; el cliente la interpreta en la tienda (§13). Que un producto sin ninguna variante activa no se muestre (no es vendible) es una **regla del frontend**, no de la base.
+La **disponibilidad** es por entidad: producto y variante tienen su propio `is_available`. La RLS no filtra por disponibilidad; el cliente la interpreta en la tienda (§13). Que un producto sin ninguna variante activa no se muestre (no es vendible) es una **regla del frontend**, no de la base. Los **grupos de opciones y sus opciones** son la excepción: solo tienen `is_active` (visibilidad) y no participan de la disponibilidad.
 
 ## Borrado
 
@@ -328,7 +340,7 @@ El carrito no es considerado la fuente de verdad del precio; el catálogo de Sup
 
 > **Estado: planeado.** Aún no hay sitios a medida implementados; hoy existen el admin central y `apps/demo-site` (pruebas/demostración). Esta sección describe la arquitectura objetivo.
 
-Cada sitio a medida es un **sitio estático (SSG)**: el build produce el **shell** (estructura HTML/CSS, branding, metadata y SEO base) y el **catálogo** (categorías, productos, variantes y promociones) **no se congela en el build**: se consulta en **runtime desde el navegador** contra Supabase con la key publishable, filtrando por `business_id`. La RLS anon es la frontera de visibilidad: solo el catálogo activo es legible; la disponibilidad (`is_available`) la interpreta el cliente en el sitio. Los cambios del panel se reflejan al instante, sin rebuild.
+Cada sitio a medida es un **sitio estático (SSG)**: el build produce el **shell** (estructura HTML/CSS, branding, metadata y SEO base) y el **catálogo** (categorías, productos, variantes y promociones) **no se congela en el build**: se consulta en **runtime desde el navegador** contra Supabase con la key publishable, filtrando por `business_id`. La RLS anon es la frontera de visibilidad: solo el catálogo activo es legible; la disponibilidad (`is_available`) la interpreta el cliente en el sitio. Los cambios del panel se reflejan al instante, sin rebuild. Los **grupos de opciones** se renderizan en el detalle del plato y sus reglas `min/max` se validan en el cliente antes de agregar al carrito (§9).
 
 ## Fuente de datos del catálogo
 
@@ -619,6 +631,7 @@ Las decisiones de arquitectura se desarrollan en detalle como ADRs (`docs/adr/`)
 27. Los sitios (admin y a medida) son builds estáticos, desplegados por pipeline/script en su dominio; un solo ambiente de producción; hosting en Cloudflare Pages (ADR 0003, §21).
 28. En plan gratuito no hay backups automáticos de Supabase ni PITR; el respaldo (base + Storage) es responsabilidad del operador, con exportación periódica fuera del proveedor (§22).
 29. La plataforma no almacena datos de clientes finales; solo datos del negocio y de sus usuarios administrativos (§23).
+30. La carta soporta **grupos de opciones** por plato (`min_select`/`max_select` + `price_delta`/`is_default`) y **etiquetas** dietarias/alérgenos predefinidas; la variante aporta el precio base y las opciones lo ajustan (ADR 0009, §9).
 
 ---
 
@@ -641,6 +654,7 @@ Actualmente no hay temas por definir (roles: ADR 0002; hosting: ADR 0003; login 
 - Panel admin: CRUD de categorías, productos, variantes y promociones (§15), más datos del negocio (nombre, WhatsApp, Instagram, logo).
 - Subida y optimización de imágenes en el panel (admin) — cableada en la Fase 1 del admin (login + wiring).
 - Cobro del acceso al panel (ADR 0008): `businesses.panel_access_until`/`panel_access_enabled`, gate por RLS en las escrituras, aviso semanal por Maileroo (`cron` + `pg_net`) y corte manual por `ops` (`set-panel-access` / `suspend-panel` / `resume-panel`).
+- Carta personalizable (ADR 0009): grupos de opciones por plato (`min_select`/`max_select`, `price_delta`, `is_default`) y etiquetas dietarias/alérgenos; render y validación min/max en el sitio, edición en el panel (dentro del producto).
 - Sitio público `demo-site` (`@pedidos/demo-site`, negocio ficticio `cliente-demo`): shell SSG, catálogo en vivo, carrito y pedido por WhatsApp (§13; ADR 0006).
 - Operación continua (E6): backups y límites **mensuales** + checklist consolidado en `ops/README.md` §13 (manual, sin scripts).
 

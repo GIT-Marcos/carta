@@ -53,6 +53,23 @@ export function checkboxField(name: string, label: string, checked: boolean): HT
   return wrap;
 }
 
+export function checkboxGroup(
+  name: string,
+  options: { value: string; label: string }[],
+  selected: string[],
+): HTMLElement {
+  const wrap = h('div', { class: 'tag-options' });
+  const selectedSet = new Set(selected);
+  for (const option of options) {
+    const id = nextId(`${name}-${option.value}`);
+    const input = h('input', { type: 'checkbox', name, value: option.value, id });
+    input.checked = selectedSet.has(option.value);
+    const item = h('div', { class: 'checkbox-field' }, input, h('label', { for: id }, option.label));
+    wrap.append(item);
+  }
+  return wrap;
+}
+
 export interface SelectOption {
   value: string;
   label: string;
@@ -134,4 +151,11 @@ export function readId(form: HTMLFormElement, name: string): number | null {
 export function readBoolean(form: HTMLFormElement, name: string): boolean {
   const el = form.elements.namedItem(name);
   return el instanceof HTMLInputElement ? el.checked : false;
+}
+
+export function readValues(form: HTMLFormElement, name: string): string[] {
+  const inputs = form.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`);
+  return Array.from(inputs)
+    .filter((input) => input.checked)
+    .map((input) => input.value);
 }

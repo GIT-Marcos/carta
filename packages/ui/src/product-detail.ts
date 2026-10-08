@@ -1,5 +1,5 @@
-import { formatPrice } from '@pedidos/core';
-import type { CatalogProduct, Variant } from '@pedidos/core';
+import { allergenLabel, dietaryTagLabel, formatPrice } from '@pedidos/core';
+import type { CatalogOptionGroup, CatalogProduct, Variant } from '@pedidos/core';
 import { h } from './dom';
 
 export interface ProductDetailOptions {
@@ -9,10 +9,21 @@ export interface ProductDetailOptions {
 export interface ProductSelection {
   variantId: number;
   quantity: number;
+  optionIds: number[];
 }
 
 function variantLabel(variant: Variant): string {
   return variant.size ? `${variant.name} (${variant.size})` : variant.name;
+}
+
+function groupHint(optionGroup: CatalogOptionGroup): string | null {
+  const { min_select: min, max_select: max } = optionGroup.group;
+  if (min >= 1 && max === 1) return 'Elegí una';
+  if (min >= 1 && max == null) return `Elegí al menos ${min}`;
+  if (min >= 1) return `Elegí entre ${min} y ${max}`;
+  if (max === 1) return 'Opcional';
+  if (max != null) return `Hasta ${max}`;
+  return null;
 }
 
 export function openProductDetail(
@@ -20,9 +31,16 @@ export function openProductDetail(
   options: ProductDetailOptions,
   onAdd: (selection: ProductSelection) => void,
 ): void {
-  const { product, variants } = catalogProduct;
+  const { product, variants, optionGroups } = catalogProduct;
   let selected: Variant | null = variants.find((variant) => variant.is_available) ?? variants[0] ?? null;
   let quantity = 1;
+
+  const selectedOptions = new Set<number>();
+  for (const optionGroup of optionGroups) {
+    for (const option of optionGroup.options) {
+      if (option.is_default) selectedOptions.add(option.id);
+    }
+  }
 
   const dialog = h('dialog', { class: 'modal' });
   dialog.addEventListener('close', () => dialog.remove());
@@ -33,6 +51,17 @@ export function openProductDetail(
     content.append(h('p', { class: 'card__description' }, product.description));
   }
 
+  if (product.dietary_tags.length > 0 || product.allergens.length > 0) {
+    const tags = h('div', { class: 'tags' });
+    for (const tag of product.dietary_tags) {
+      tags.append(h('span', { class: 'tag' }, dietaryTagLabel(tag)));
+    }
+    for (const allergen of product.allergens) {
+      tags.append(h('span', { class: 'tag tag--allergen' }, `Contiene ${allergenLabel(allergen)}`));
+    }
+    content.append(tags);
+  }
+
   const url = options.imageUrl(product.image_path) ?? options.imageUrl(selected?.image_path ?? null);
   if (url) {
     content.append(h('img', { class: 'card__image', src: url, alt: product.name }));
@@ -41,9 +70,22 @@ export function openProductDetail(
   const priceEl = h('span', { class: 'card__price' });
   const quantityEl = h('span', { class: 'card__name' }, '1');
 
-  function refreshPrice(): void {
-    priceEl.textContent = selected ? formatPrice(selected.price) : '';
+  function selectedOptionsPrice(): number {
+    let sum = 0;
+    for (const optionGroup of optionGroups) {
+      for (const option of optionGroup.options) {
+        if (selectedOptions.has(option.id)) sum += Number(option.price_delta);
+      }
+    }
+    return sum;
   }
+
+  function refreshPrice(): void {
+    priceEl.textContent = selected
+      ? formatPrice(Math.max(0, Number(selected.price) + selectedOptionsPrice()))
+      : '';
+  }
+
   function refreshQuantity(): void {
     quantityEl.textContent = String(quantity);
   }
@@ -59,10 +101,61 @@ export function openProductDetail(
         child.classList.toggle('chip--active', child === chip);
       });
       refreshPrice();
+      refreshValidation();
     });
     chips.append(chip);
   }
   if (variants.length > 1) content.append(chips);
+
+  for (const optionGroup of optionGroups) {
+    const single = optionGroup.group.max_select === 1;
+    const groupEl = h('div', { class: 'option-group' });
+    const title = h('div', { class: 'option-group__title' });
+    title.append(h('span', {}, optionGroup.group.name));
+    const hint = groupHint(optionGroup);
+    if (hint) title.append(h('span', { class: 'option-group__hint' }, hint));
+    groupEl.append(title);
+
+    for (const option of optionGroup.options) {
+      const inputId = `opt-${option.id}`;
+      const input = h('input', {
+        type: single ? 'radio' : 'checkbox',
+        name: `group-${optionGroup.group.id}`,
+        id: inputId,
+        class: 'option__input',
+      });
+      input.checked = selectedOptions.has(option.id);
+      input.addEventListener('change', () => {
+        if (single) {
+          for (const other of optionGroup.options) selectedOptions.delete(other.id);
+          if (input.checked) selectedOptions.add(option.id);
+        } else if (input.checked) {
+          const max = optionGroup.group.max_select;
+          if (max != null) {
+            const count = optionGroup.options.filter((entry) => selectedOptions.has(entry.id)).length;
+            if (count >= max) {
+              input.checked = false;
+              return;
+            }
+          }
+          selectedOptions.add(option.id);
+        } else {
+          selectedOptions.delete(option.id);
+        }
+        refreshPrice();
+        refreshValidation();
+      });
+
+      const label = h('label', { class: 'option', for: inputId });
+      label.append(input);
+      const delta = Number(option.price_delta);
+      const deltaText =
+        delta > 0 ? ` +${formatPrice(delta)}` : delta < 0 ? ` −${formatPrice(Math.abs(delta))}` : '';
+      label.append(h('span', { class: 'option__name' }, `${option.name}${deltaText}`));
+      groupEl.append(label);
+    }
+    content.append(groupEl);
+  }
 
   const minus = h('button', { class: 'stepper__button', type: 'button', 'aria-label': 'Restar' }, '−');
   const plus = h('button', { class: 'stepper__button', type: 'button', 'aria-label': 'Sumar' }, '+');
@@ -84,12 +177,26 @@ export function openProductDetail(
   const addButton = h('button', { class: 'btn btn--primary btn--block', type: 'button' }, 'Agregar al carrito');
   const unavailable = !product.is_available || !selected || !selected.is_available;
   if (unavailable) {
-    addButton.disabled = true;
     content.append(h('p', { class: 'card__badge' }, 'No disponible por ahora'));
   }
+
+  function refreshValidation(): void {
+    let groupsOk = true;
+    for (const optionGroup of optionGroups) {
+      const count = optionGroup.options.filter((entry) => selectedOptions.has(entry.id)).length;
+      const { min_select: min, max_select: max } = optionGroup.group;
+      if (count < min || (max != null && count > max)) groupsOk = false;
+    }
+    addButton.disabled = unavailable || !groupsOk;
+  }
+
   addButton.addEventListener('click', () => {
     if (!selected) return;
-    onAdd({ variantId: selected.id, quantity });
+    onAdd({
+      variantId: selected.id,
+      quantity,
+      optionIds: Array.from(selectedOptions).sort((a, b) => a - b),
+    });
     dialog.close();
   });
 
@@ -102,5 +209,6 @@ export function openProductDetail(
 
   refreshPrice();
   refreshQuantity();
+  refreshValidation();
   dialog.showModal();
 }

@@ -5,15 +5,23 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type {
   Business,
   Category,
+  Option,
+  OptionGroup,
   Product,
   Variant,
   Promotion,
   PromotionItem,
 } from './types';
 
+export interface CatalogOptionGroup {
+  group: OptionGroup;
+  options: Option[];
+}
+
 export interface CatalogProduct {
   product: Product;
   variants: Variant[];
+  optionGroups: CatalogOptionGroup[];
 }
 
 export interface CatalogCategory {
@@ -49,7 +57,15 @@ export async function loadCatalog(
   supabase: SupabaseClient,
   businessId: number,
 ): Promise<Catalog> {
-  const [categoriesRes, productsRes, variantsRes, promotionsRes, itemsRes] = await Promise.all([
+  const [
+    categoriesRes,
+    productsRes,
+    variantsRes,
+    promotionsRes,
+    itemsRes,
+    groupsRes,
+    optionsRes,
+  ] = await Promise.all([
     supabase
       .from('categories')
       .select('id, business_id, name, description, priority, is_active, is_available')
@@ -58,7 +74,9 @@ export async function loadCatalog(
       .order('name'),
     supabase
       .from('products')
-      .select('id, business_id, category_id, name, description, image_path, is_active, is_available')
+      .select(
+        'id, business_id, category_id, name, description, image_path, dietary_tags, allergens, is_active, is_available',
+      )
       .eq('business_id', businessId)
       .order('name'),
     supabase
@@ -75,9 +93,19 @@ export async function loadCatalog(
       .from('promotion_items')
       .select('promotion_id, variant_id, quantity, business_id')
       .eq('business_id', businessId),
+    supabase
+      .from('option_groups')
+      .select('id, business_id, product_id, name, min_select, max_select, sort_order, is_active')
+      .eq('business_id', businessId)
+      .order('sort_order'),
+    supabase
+      .from('options')
+      .select('id, business_id, group_id, name, price_delta, is_default, sort_order, is_active')
+      .eq('business_id', businessId)
+      .order('sort_order'),
   ]);
 
-  for (const res of [categoriesRes, productsRes, variantsRes, promotionsRes, itemsRes]) {
+  for (const res of [categoriesRes, productsRes, variantsRes, promotionsRes, itemsRes, groupsRes, optionsRes]) {
     if (res.error) throw res.error;
   }
 
@@ -86,6 +114,24 @@ export async function loadCatalog(
   const variants = (variantsRes.data ?? []) as Variant[];
   const promotions = (promotionsRes.data ?? []) as Promotion[];
   const items = (itemsRes.data ?? []) as PromotionItem[];
+  const groups = (groupsRes.data ?? []) as OptionGroup[];
+  const options = (optionsRes.data ?? []) as Option[];
+
+  const optionsByGroup = new Map<number, Option[]>();
+  for (const option of options) {
+    const list = optionsByGroup.get(option.group_id) ?? [];
+    list.push(option);
+    optionsByGroup.set(option.group_id, list);
+  }
+
+  const groupsByProduct = new Map<number, CatalogOptionGroup[]>();
+  for (const group of groups) {
+    const groupOptions = optionsByGroup.get(group.id) ?? [];
+    if (groupOptions.length === 0) continue;
+    const list = groupsByProduct.get(group.product_id) ?? [];
+    list.push({ group, options: groupOptions });
+    groupsByProduct.set(group.product_id, list);
+  }
 
   const variantsByProduct = new Map<number, Variant[]>();
   for (const variant of variants) {
@@ -99,7 +145,11 @@ export async function loadCatalog(
   for (const product of products) {
     const ownVariants = variantsByProduct.get(product.id) ?? [];
     if (ownVariants.length === 0) continue;
-    const catalogProduct: CatalogProduct = { product, variants: ownVariants };
+    const catalogProduct: CatalogProduct = {
+      product,
+      variants: ownVariants,
+      optionGroups: groupsByProduct.get(product.id) ?? [],
+    };
     if (product.category_id == null) {
       uncategorized.push(catalogProduct);
     } else {
