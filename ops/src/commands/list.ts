@@ -5,10 +5,21 @@ import {
   createDataClient,
   listAllMemberships,
   listBusinesses,
+  type BusinessRow,
 } from '../lib/tenants.js';
 
 export interface ListOptions {
   slug?: string;
+}
+
+function panelLabel(business: BusinessRow): string {
+  if (!business.panel_access_enabled) return 'suspendido';
+  if (!business.panel_access_until) return '-';
+  const [y, m, d] = business.panel_access_until.split('-').map(Number);
+  const until = new Date(y, m - 1, d);
+  const days = Math.ceil((until.getTime() - Date.now()) / 86_400_000);
+  if (days < 0) return `vencido (${business.panel_access_until})`;
+  return `vence en ${days} d (${business.panel_access_until})`;
 }
 
 export async function list(opts: ListOptions): Promise<void> {
@@ -40,8 +51,16 @@ export async function list(opts: ListOptions): Promise<void> {
     const emails = (userIdsByBusiness.get(b.id) ?? [])
       .map((id) => emailByUserId.get(id) ?? id)
       .join(', ');
-    return [String(b.id), b.slug, b.name, b.whatsapp ?? '-', b.instagram ?? '-', emails];
+    return [
+      String(b.id),
+      b.slug,
+      b.name,
+      b.whatsapp ?? '-',
+      b.instagram ?? '-',
+      panelLabel(b),
+      emails,
+    ];
   });
 
-  table(['id', 'slug', 'name', 'whatsapp', 'instagram', 'miembros'], rows);
+  table(['id', 'slug', 'name', 'whatsapp', 'instagram', 'panel', 'miembros'], rows);
 }

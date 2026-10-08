@@ -16,13 +16,13 @@ export async function setupVaultCmd(opts: SetupVaultOptions = {}): Promise<void>
   const storageUrl = `${url}/storage/v1`;
 
   info('Configurando secrets de Vault para el GC de imágenes...');
-  const { error: urlErr } = await admin.rpc('set_storage_secret', {
+  const { error: urlErr } = await admin.rpc('set_app_secret', {
     p_name: 'storage_service_url',
     p_value: storageUrl,
   });
   if (urlErr) throw new Error(`Error creando storage_service_url: ${urlErr.message}`);
 
-  const { error: keyErr } = await admin.rpc('set_storage_secret', {
+  const { error: keyErr } = await admin.rpc('set_app_secret', {
     p_name: 'storage_service_key',
     p_value: secretKey,
   });

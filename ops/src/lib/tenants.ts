@@ -6,6 +6,9 @@ export interface BusinessRow {
   name: string;
   whatsapp: string | null;
   instagram: string | null;
+  panel_access_until: string | null;
+  panel_access_enabled: boolean;
+  panel_reminder_sent_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -123,6 +126,36 @@ export async function updateBusiness(
   if (Object.keys(patch).length === 0) throw new Error('No se indicaron campos para actualizar');
   const { error } = await db.from('businesses').update(patch).eq('id', businessId);
   if (error) throw new Error(`Error actualizando negocio: ${error.message}`);
+}
+
+export async function setPanelAccess(
+  db: SupabaseClient,
+  businessId: number,
+  until: string,
+): Promise<void> {
+  const { error } = await db
+    .from('businesses')
+    .update({
+      panel_access_until: until,
+      panel_reminder_sent_at: null,
+      panel_access_enabled: true,
+    })
+    .eq('id', businessId);
+  if (error) throw new Error(`Error actualizando el acceso al panel: ${error.message}`);
+}
+
+export async function setPanelEnabled(
+  db: SupabaseClient,
+  businessId: number,
+  enabled: boolean,
+): Promise<void> {
+  const { error } = await db
+    .from('businesses')
+    .update({ panel_access_enabled: enabled })
+    .eq('id', businessId);
+  if (error) {
+    throw new Error(`Error ${enabled ? 'habilitando' : 'suspendiendo'} el panel: ${error.message}`);
+  }
 }
 
 export async function listBusinesses(db: SupabaseClient): Promise<BusinessRow[]> {

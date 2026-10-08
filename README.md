@@ -539,6 +539,7 @@ Los sitios a medida viven en `apps/site-<slug>` (creación manual desde `demo-si
 
 - **No existen planes ni tiers de suscripción.**
 - No se prevé implementar planes: su costo de implementación y mantenimiento no se justifica en esta etapa.
+- **El acceso al panel se cobra aparte del sitio** como un servicio recurrente (ADR 0008): el **plazo lo negocia el operador** con el negocio (mínimo 6 meses) y el **medio de pago se acuerda con el cliente**. No hay cobro automático: la fecha de próximo cobro se registra en `businesses.panel_access_until` y el aviso de vencimiento llega al operador; el corte del acceso, si corresponde, es **manual** (`ops`).
 
 ## Dominios
 
@@ -613,7 +614,7 @@ Las decisiones de arquitectura se desarrollan en detalle como ADRs (`docs/adr/`)
 22. El borrado de imágenes es síncrono al reemplazar/eliminar (referencia primero, archivo después) y se complementa con limpieza periódica de huérfanos (§18).
 23. Las variantes heredan la imagen del producto salvo que tengan la suya propia; el negocio tiene logo (§18).
 24. Los estilos usan **CSS nativo con BEM y design tokens**; sin frameworks de estilos (Tailwind, CSS-in-JS) ni preprocesadores (§14).
-25. No existen planes ni tiers de suscripción; los límites de infraestructura son globales (plan gratuito) con política de uso razonable (§20).
+25. No existen planes ni tiers de suscripción; el acceso al panel se cobra aparte como servicio recurrente negociado (ADR 0008) y los límites de infraestructura son globales (plan gratuito) con política de uso razonable (§20).
 26. Los dominios de los sitios los gestiona y costea el operador (§20).
 27. Los sitios (admin y a medida) son builds estáticos, desplegados por pipeline/script en su dominio; un solo ambiente de producción; hosting en Cloudflare Pages (ADR 0003, §21).
 28. En plan gratuito no hay backups automáticos de Supabase ni PITR; el respaldo (base + Storage) es responsabilidad del operador, con exportación periódica fuera del proveedor (§22).
@@ -639,6 +640,7 @@ Actualmente no hay temas por definir (roles: ADR 0002; hosting: ADR 0003; login 
 - Login del admin (email + password, ADR 0004): página `/login`, logout, recuperación de contraseña y guard client-side.
 - Panel admin: CRUD de categorías, productos, variantes y promociones (§15), más datos del negocio (nombre, WhatsApp, Instagram, logo).
 - Subida y optimización de imágenes en el panel (admin) — cableada en la Fase 1 del admin (login + wiring).
+- Cobro del acceso al panel (ADR 0008): `businesses.panel_access_until`/`panel_access_enabled`, gate por RLS en las escrituras, aviso semanal por Maileroo (`cron` + `pg_net`) y corte manual por `ops` (`set-panel-access` / `suspend-panel` / `resume-panel`).
 - Sitio público `demo-site` (`@pedidos/demo-site`, negocio ficticio `cliente-demo`): shell SSG, catálogo en vivo, carrito y pedido por WhatsApp (§13; ADR 0006).
 - Operación continua (E6): backups y límites **mensuales** + checklist consolidado en `ops/README.md` §13 (manual, sin scripts).
 

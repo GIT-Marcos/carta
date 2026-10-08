@@ -5,7 +5,11 @@ import { list } from './commands/list.js';
 import { provision } from './commands/provision.js';
 import { removeMember } from './commands/remove-member.js';
 import { resetPassword } from './commands/reset-password.js';
+import { resumePanel } from './commands/resume-panel.js';
+import { setPanelAccessCmd } from './commands/set-panel-access.js';
+import { setupNotifyCmd } from './commands/setup-notify.js';
 import { setupVaultCmd } from './commands/setup-vault.js';
+import { suspendPanel } from './commands/suspend-panel.js';
 import { updateBusinessCmd } from './commands/update-business.js';
 import { error } from './lib/logger.js';
 
@@ -85,6 +89,35 @@ program
   .option('--url <url>', 'Override de la URL (por defecto: .env)')
   .option('--secret-key <key>', 'Override de la secret key (por defecto: .env; solo uso puntual)')
   .action(wrap(setupVaultCmd));
+
+program
+  .command('set-panel-access')
+  .description('Fija la fecha de próximo cobro del acceso al panel y lo (re)habilita. Resetea el recordatorio.')
+  .requiredOption('--slug <slug>', 'slug del negocio')
+  .option('--until <fecha>', 'fecha de próximo cobro (YYYY-MM-DD)')
+  .option('--months <n>', 'alternativa a --until: meses desde hoy')
+  .option('--force', 'permite plazos menores al mínimo de 6 meses')
+  .action(wrap(setPanelAccessCmd));
+
+program
+  .command('suspend-panel')
+  .description('Suspende el acceso al panel del negocio (manual; el sitio público sigue igual).')
+  .requiredOption('--slug <slug>', 'slug del negocio')
+  .action(wrap(suspendPanel));
+
+program
+  .command('resume-panel')
+  .description('Rehabilita el acceso al panel del negocio.')
+  .requiredOption('--slug <slug>', 'slug del negocio')
+  .action(wrap(resumePanel));
+
+program
+  .command('setup-notify')
+  .description('Configura los secrets de Vault del aviso de cobro (Maileroo).')
+  .requiredOption('--email <email>', 'email del operador que recibe el aviso')
+  .requiredOption('--maileroo-key <key>', 'sending key de Maileroo')
+  .requiredOption('--from <email>', 'remitente sobre el dominio provisto por Maileroo')
+  .action(wrap(setupNotifyCmd));
 
 program.parseAsync().catch((err: unknown) => {
   error(err instanceof Error ? err.message : String(err));

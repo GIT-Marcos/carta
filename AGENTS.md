@@ -102,7 +102,7 @@ npm run ops -- setup-vault   # crea/actualiza secrets de Vault del GC de imágen
 ```
 
 - Requiere `SUPABASE_URL` + `SUPABASE_SECRET_KEY` en el `.env` raíz. La secret key (`sb_secret_...`) **solo** para `ops`; jamás en frontend ni `PUBLIC_*`.
-- `setup-vault`: requiere la migración aplicada (función `set_storage_secret`) y las credenciales en `.env`; idempotente (si la secret key rota, se vuelve a correr y actualiza).
+- `setup-vault`: requiere la migración aplicada (función `set_app_secret`) y las credenciales en `.env`; idempotente (si la secret key rota, se vuelve a correr y actualiza).
 - Necesita la migración de DB aplicada (`supabase db push`) — columnas `whatsapp`/`instagram`, policy `members update own business` y función `delete_business`.
 - **Etapa temprana: existe una única migración (`supabase/migrations/20260925173317_init.sql`). Los cambios de esquema se agregan a ese archivo; NO se crean migraciones nuevas.** El desarrollador es el único que aplica los cambios al remoto. El slug es el identificador público y no se renombra; email de invitación con rate limits en plan gratuito.
 - Procedimientos detallados (backup/restauración, GC, salud): ver `ops/README.md` (runbook).

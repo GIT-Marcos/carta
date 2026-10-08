@@ -32,7 +32,7 @@ async function resolveBusiness(): Promise<Business | null> {
 
   const { data, error: businessError } = await supabase
     .from('businesses')
-    .select('id, name, slug, whatsapp, instagram, logo_path')
+    .select('id, name, slug, whatsapp, instagram, logo_path, panel_access_until, panel_access_enabled')
     .eq('id', businessId)
     .maybeSingle();
   if (businessError) throw businessError;
@@ -42,6 +42,19 @@ async function resolveBusiness(): Promise<Business | null> {
 function renderNoBusiness(root: HTMLElement): void {
   root.replaceChildren(
     h('p', { class: 'empty' }, 'Tu usuario no está asociado a ningún negocio. Contactá al operador.'),
+  );
+}
+
+function renderPanelSuspended(root: HTMLElement, business: Business): void {
+  const detail = business.panel_access_until
+    ? `El plazo venció el ${business.panel_access_until}.`
+    : 'El acceso fue suspendido por el operador.';
+  root.replaceChildren(
+    h(
+      'p',
+      { class: 'empty' },
+      `El acceso al panel está suspendido. ${detail} Contactá al operador para renovarlo.`,
+    ),
   );
 }
 
@@ -86,6 +99,10 @@ export async function bootstrapAdmin(root: HTMLElement): Promise<void> {
     const business = await resolveBusiness();
     if (!business) {
       renderNoBusiness(root);
+      return;
+    }
+    if (!business.panel_access_enabled) {
+      renderPanelSuspended(root, business);
       return;
     }
     renderShell(root, business);
