@@ -39,6 +39,7 @@ supabase db dump --db-url "$SUPABASE_URL" -f "backup-$(date +%Y%m%d).sql"
 - Guardar la copia fuera de Supabase (máquina local, otro bucket, etc.).
 - Los **objetos de Storage no están en el dump de la base**: exportar el bucket aparte si se quiere respaldar imágenes (descarga de `product-images`), o asumir el riesgo de pérdida.
 - La pérdida máxima depende de la frecuencia de exportación.
+- Frecuencia: **mensual** (y antes de cambios de esquema). El respaldo del bucket queda a criterio/riesgo del operador.
 
 ### 2. Restauración (alto nivel)
 
@@ -92,7 +93,7 @@ El job `product-images-gc` corre diario (03:00 UTC) vía `pg_cron` y borra objet
 
 Límites del plan gratuito (globales, compartidos): **500 MB de base** (límite duro: read-only al superarlo), **5 GB de egress/mes**, **1 GB de storage**.
 
-Revisión **semanal manual**:
+Revisión **mensual manual**:
 1. Tamaño de base: `select pg_size_pretty(sum(pg_total_relation_size(c.oid))) from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public';` — umbral read-only: 500 MB.
 2. Egress y storage: Dashboard de Supabase → Usage (no hay API pública de egress en free).
 
@@ -171,6 +172,17 @@ Los sitios a medida se crean **manualmente tomando `apps/demo-site` como referen
 6. Dominio (propio o subdominio de plataforma) y deploy: `npm run deploy -- site-<slug>`.
 
 Los `apps/site-*` se descubren en el deploy por convención (workspace del `package.json`, proyecto `pedidos-<slug>`, dominio de `site.ts`).
+
+### 13. Operación continua (mensual)
+
+Checklist único del operador, una vez por mes (y antes de cambios de esquema). Cada punto abre su sección del runbook:
+
+1. **Backup de la base** (§1): `supabase db dump` con copia fuera del proveedor; Storage fuera del respaldo (riesgo aceptado, README §22).
+2. **Límites de uso razonable** (§8): tamaño de base por query (umbral read-only 500 MB); egress/storage en el dashboard; aplicar la escalera de umbrales (README §20).
+3. **GC de huérfanos** (§6): verificar que el job `product-images-gc` (diario 03:00 UTC) existe y corrió; si rotaron credenciales, `npm run ops -- setup-vault`.
+4. **Inventario**: `npm run ops -- list`.
+5. **Migraciones**: `supabase db push` sin cambios pendientes.
+6. **Seguridad**: revisar advisors de RLS.
 
 ## Notas de seguridad
 

@@ -550,7 +550,7 @@ Los sitios a medida viven en `apps/site-<slug>` (creación manual desde `demo-si
 - Los límites del plan (**500 MB de base**, **5 GB de egress**, **1 GB de storage**) son **globales y compartidos** por todos los negocios.
 - Política de **uso razonable**: la plataforma optimiza el uso (imágenes comprimidas en el cliente, §18) y mantiene los límites globales bajo control; **no se imponen cuotas duras por negocio**.
 - **Escalera de umbrales** (global, % del límite): normal < 60%; observar 60–79%; actuar 80–89% (GC de huérfanos, re-compresión, avisar al tenant más pesado); emergencia ≥ 90% (**avisar y optimizar**, sin pausar altas ni subidas).
-- **Revisión semanal manual** de egress, storage y tamaño de base (el de base es límite duro: read-only al superar 500 MB). Procedimiento: `ops/README.md` (§ "Salud de límites").
+- **Revisión mensual manual** de egress, storage y tamaño de base (el de base es límite duro: read-only al superar 500 MB). Procedimiento: `ops/README.md` (§ "Salud de límites").
 - Si el uso global se acerca a los límites, se ajustan las políticas de optimización y limpieza antes que migrar de plan.
 
 ---
@@ -569,7 +569,7 @@ Los sitios a medida viven en `apps/site-<slug>` (creación manual desde `demo-si
 # 22. Respaldo y recuperación
 
 - La plataforma corre en plan gratuito de Supabase: **no dispone de backups automáticos accesibles** (los backups diarios y el PITR son de planes de pago).
-- El respaldo es **responsabilidad del operador**: exportación periódica de la base (`supabase db dump`) con copia **fuera del proveedor**.
+- El respaldo es **responsabilidad del operador**: exportación **mensual** de la base (`supabase db dump`) con copia **fuera del proveedor**.
 - Los **objetos de Storage no están incluidos en respaldos de base de datos** (la DB solo guarda su metadata); su respaldo, o el riesgo aceptado de pérdida, queda a criterio del operador.
 - **Sin PITR** (coherente con la decisión de no migrar a un plan de pago, §20); la pérdida máxima depende de la frecuencia de exportación.
 - Riesgo aceptado: si no se exporta periódicamente, la base y las imágenes pueden perderse.
@@ -640,10 +640,10 @@ Actualmente no hay temas por definir (roles: ADR 0002; hosting: ADR 0003; login 
 - Panel admin: CRUD de categorías, productos, variantes y promociones (§15), más datos del negocio (nombre, WhatsApp, Instagram, logo).
 - Subida y optimización de imágenes en el panel (admin) — cableada en la Fase 1 del admin (login + wiring).
 - Sitio público `demo-site` (`@pedidos/demo-site`, negocio ficticio `cliente-demo`): shell SSG, catálogo en vivo, carrito y pedido por WhatsApp (§13; ADR 0006).
+- Operación continua (E6): backups y límites **mensuales** + checklist consolidado en `ops/README.md` §13 (manual, sin scripts).
 
 **Pendiente**
 
 - Sitios a medida (`apps/site-<slug>`) y su pipeline de deploy por dominio (§13; ADR 0006): el patrón público ya está implementado y probado en `demo-site`.
 - Suite de tests de RLS (pgTAP) vía **stack local de Supabase (Docker)** — decisión de testing: mínimo (solo RLS por ahora; la lógica del carrito/WhatsApp se testea al implementarse). Los tests ya están en `supabase/tests/database/`; su ejecución queda pendiente hasta ampliar RAM. Procedimiento: `ops/README.md` §11.
-- Revisión semanal de límites de uso razonable (procedimiento en `ops/README.md` §8); sin script automático aún.
 - Revisión manual de accesibilidad (nivel mínimo) en cada feature de sitio y admin (decisión: §14).
