@@ -16,7 +16,9 @@ create table public.businesses (
   constraint businesses_whatsapp_check
       check (whatsapp is null or whatsapp ~ '^\+[1-9][0-9]{6,14}$'),
     constraint businesses_instagram_check
-      check (instagram is null or instagram ~ '^[A-Za-z0-9._]{1,30}$')
+      check (instagram is null or instagram ~ '^[A-Za-z0-9._]{1,30}$'),
+    constraint businesses_slug_check
+      check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(slug) <= 63)
 );
 
 comment on column public.businesses.panel_access_until is
@@ -181,6 +183,45 @@ create table public.options (
   constraint options_price_check check (price_delta >= -9999999.99)
 );
 
+-- ── Helpers internos de autorización (schema NO expuesto al API) ──
+-- Fuente única del predicado de membresía y del gate panel_access_enabled.
+-- SECURITY DEFINER con chequeo explícito de auth.uid() adentro; solo authenticated
+-- puede ejecutarlos y `private` no está en los schemas expuestos de PostgREST.
+create schema if not exists private;
+
+create or replace function private.is_member(p_business_id bigint)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.business_memberships
+    where user_id = (select auth.uid()) and business_id = p_business_id
+  );
+$$;
+
+create or replace function private.can_manage(p_business_id bigint)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select private.is_member(p_business_id)
+     and exists (
+       select 1 from public.businesses b
+       where b.id = p_business_id and b.panel_access_enabled
+     );
+$$;
+
+revoke all on function private.is_member(bigint) from public, anon, authenticated;
+revoke all on function private.can_manage(bigint) from public, anon, authenticated;
+grant usage on schema private to authenticated;
+grant execute on function private.is_member(bigint) to authenticated;
+grant execute on function private.can_manage(bigint) to authenticated;
+
 -- ── RLS: habilitada en TODAS las tablas ────────────────
 alter table public.businesses enable row level security;
 alter table public.business_memberships enable row level security;
@@ -198,7 +239,7 @@ create policy "businesses public read" on public.businesses
 
 create policy "members read own business" on public.businesses
   for select to authenticated
-  using (id in (select business_id from public.business_memberships where user_id = (select auth.uid())));
+  using (private.is_member(id));
 
 create policy "users read own memberships" on public.business_memberships
   for select to authenticated
@@ -208,11 +249,8 @@ create policy "users read own memberships" on public.business_memberships
 -- panel_access_enabled NO está en el grant de columnas: el tenant no puede auto-habilitarse.
 create policy "members update own business" on public.businesses
   for update to authenticated
-  using (
-    id in (select business_id from public.business_memberships where user_id = (select auth.uid()))
-    and panel_access_enabled
-  )
-  with check (id in (select business_id from public.business_memberships where user_id = (select auth.uid())));
+  using (private.can_manage(id))
+  with check (private.is_member(id));
 
 grant update (name, whatsapp, instagram, logo_path) on public.businesses to authenticated;
 
@@ -278,80 +316,49 @@ create policy "catalog public read active" on public.options
 -- Catálogo: gestión completa por miembros del negocio (con panel habilitado)
 create policy "members manage own categories" on public.categories
   for all to authenticated
-  using (
-    business_id in (select business_id from public.business_memberships where user_id = (select auth.uid()))
-    and exists (select 1 from public.businesses b where b.id = categories.business_id and b.panel_access_enabled)
-  )
-  with check (
-    business_id in (select business_id from public.business_memberships where user_id = (select auth.uid()))
-    and exists (select 1 from public.businesses b where b.id = categories.business_id and b.panel_access_enabled)
-  );
+  using (private.can_manage(business_id))
+  with check (private.can_manage(business_id));
 
 create policy "members manage own products" on public.products
   for all to authenticated
-  using (
-    business_id in (select business_id from public.business_memberships where user_id = (select auth.uid()))
-    and exists (select 1 from public.businesses b where b.id = products.business_id and b.panel_access_enabled)
-  )
-  with check (
-    business_id in (select business_id from public.business_memberships where user_id = (select auth.uid()))
-    and exists (select 1 from public.businesses b where b.id = products.business_id and b.panel_access_enabled)
-  );
+  using (private.can_manage(business_id))
+  with check (private.can_manage(business_id));
 
 create policy "members manage own variants" on public.variants
   for all to authenticated
-  using (
-    business_id in (select business_id from public.business_memberships where user_id = (select auth.uid()))
-    and exists (select 1 from public.businesses b where b.id = variants.business_id and b.panel_access_enabled)
-  )
-  with check (
-    business_id in (select business_id from public.business_memberships where user_id = (select auth.uid()))
-    and exists (select 1 from public.businesses b where b.id = variants.business_id and b.panel_access_enabled)
-  );
+  using (private.can_manage(business_id))
+  with check (private.can_manage(business_id));
 
 create policy "members manage own promotions" on public.promotions
   for all to authenticated
-  using (
-    business_id in (select business_id from public.business_memberships where user_id = (select auth.uid()))
-    and exists (select 1 from public.businesses b where b.id = promotions.business_id and b.panel_access_enabled)
-  )
-  with check (
-    business_id in (select business_id from public.business_memberships where user_id = (select auth.uid()))
-    and exists (select 1 from public.businesses b where b.id = promotions.business_id and b.panel_access_enabled)
-  );
+  using (private.can_manage(business_id))
+  with check (private.can_manage(business_id));
 
 create policy "members manage own promotion items" on public.promotion_items
   for all to authenticated
-  using (
-    business_id in (select business_id from public.business_memberships where user_id = (select auth.uid()))
-    and exists (select 1 from public.businesses b where b.id = promotion_items.business_id and b.panel_access_enabled)
-  )
-  with check (
-    business_id in (select business_id from public.business_memberships where user_id = (select auth.uid()))
-    and exists (select 1 from public.businesses b where b.id = promotion_items.business_id and b.panel_access_enabled)
-  );
+  using (private.can_manage(business_id))
+  with check (private.can_manage(business_id));
 
 create policy "members manage own option groups" on public.option_groups
   for all to authenticated
-  using (
-    business_id in (select business_id from public.business_memberships where user_id = (select auth.uid()))
-    and exists (select 1 from public.businesses b where b.id = option_groups.business_id and b.panel_access_enabled)
-  )
-  with check (
-    business_id in (select business_id from public.business_memberships where user_id = (select auth.uid()))
-    and exists (select 1 from public.businesses b where b.id = option_groups.business_id and b.panel_access_enabled)
-  );
+  using (private.can_manage(business_id))
+  with check (private.can_manage(business_id));
 
 create policy "members manage own options" on public.options
   for all to authenticated
-  using (
-    business_id in (select business_id from public.business_memberships where user_id = (select auth.uid()))
-    and exists (select 1 from public.businesses b where b.id = options.business_id and b.panel_access_enabled)
-  )
-  with check (
-    business_id in (select business_id from public.business_memberships where user_id = (select auth.uid()))
-    and exists (select 1 from public.businesses b where b.id = options.business_id and b.panel_access_enabled)
-  );
+  using (private.can_manage(business_id))
+  with check (private.can_manage(business_id));
+
+-- ── Grants: least privilege para anon ──────────────────
+-- anon SOLO lee columnas públicas del negocio (no panel_access_* ni timestamps).
+-- IMPORTANTE: `slug` (y `id`) DEBEN permanecer — el cron externo de keep-alive
+-- hace GET /rest/v1/businesses?select=slug&limit=1. No quitarlos.
+revoke select on public.businesses from anon;
+grant select (id, name, slug, whatsapp, instagram, logo_path)
+  on public.businesses to anon;
+
+-- anon nunca escribe (RLS ya lo bloquea; esto es defensa en profundidad).
+revoke insert, update, delete on all tables in schema public from anon;
 
 -- ── Índices ────────────────────────────────────────────
 create index business_memberships_business_id_idx on public.business_memberships (business_id);
@@ -504,7 +511,7 @@ create policy "product images delete own business"
 -- (nunca en el repositorio): vault.create_secret('<url>/storage/v1', 'storage_service_url')
 -- y vault.create_secret('<service_key>', 'storage_service_key').
 -- Cubre los 3 tipos de referencia: productos, variantes y logos de negocio.
-create or replace function public.delete_orphan_images(p_bucket text, p_min_age interval)
+create or replace function private.delete_orphan_images(p_bucket text, p_min_age interval)
 returns int
 language plpgsql
 set search_path = ''
@@ -557,7 +564,7 @@ begin
 end;
 $$;
 
-revoke all on function public.delete_orphan_images(text, interval) from public, anon, authenticated;
+revoke all on function private.delete_orphan_images(text, interval) from public, anon, authenticated;
 
 create extension if not exists pg_net;
 create extension if not exists supabase_vault with schema vault;
@@ -570,7 +577,7 @@ create extension if not exists supabase_vault with schema vault;
 set role postgres;
 select cron.unschedule(jobid) from cron.job where jobname = 'product-images-gc';
 select cron.schedule('product-images-gc', '0 3 * * *',
-  $$ select public.delete_orphan_images('product-images', interval '2 days') $$);
+  $$ select private.delete_orphan_images('product-images', interval '2 days') $$);
 reset role;
 
 -- RPC genérica para que ops cree/actualice secrets de Vault (setup-vault / setup-notify).
@@ -603,7 +610,7 @@ grant execute on function public.set_app_secret(text, text) to service_role;
 -- El acceso NO se corta solo: lo suspende el operador con ops (suspend-panel).
 -- Secrets en Vault (los setea ops setup-notify): maileroo_api_key,
 -- panel_notify_email y panel_notify_from.
-create or replace function public.notify_panel_due()
+create or replace function private.notify_panel_due()
 returns int
 language plpgsql
 set search_path = ''
@@ -658,12 +665,12 @@ begin
 end;
 $$;
 
-revoke all on function public.notify_panel_due() from public, anon, authenticated;
+revoke all on function private.notify_panel_due() from public, anon, authenticated;
 
 -- Job semanal (lunes 12:00 UTC ≈ 09:00 ARG). Idempotente (unschedule por jobname).
 -- pg_cron ya viene instalado por la plataforma (ver bloque del GC más arriba).
 set role postgres;
 select cron.unschedule(jobid) from cron.job where jobname = 'panel-access-reminder';
 select cron.schedule('panel-access-reminder', '0 12 * * 1',
-  $$ select public.notify_panel_due() $$);
+  $$ select private.notify_panel_due() $$);
 reset role;

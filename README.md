@@ -122,6 +122,12 @@ El frontend no es considerado una frontera de seguridad.
 
 Aunque el cliente pueda enviar identificadores de negocio, producto u otros datos manipulables, PostgreSQL/RLS deberá impedir operaciones no autorizadas.
 
+## Least privilege
+
+- El rol `anon` solo accede a las **columnas públicas** de `businesses` (`id`, `name`, `slug`, `whatsapp`, `instagram`, `logo_path`) y nunca escribe; el resto de la fila (`panel_access_*`, timestamps) queda fuera de su alcance. `slug` se mantiene porque el cron externo de keep-alive lo consulta.
+- La lógica interna de autorización (membresía + gate de `panel_access_enabled`) vive en el schema `private`, **no expuesto** al API; las policies de escritura la invocan mediante `private.can_manage(...)` / `private.is_member(...)`.
+- Las rutinas internas de mantenimiento (`private.delete_orphan_images`, `private.notify_panel_due`) viven en `private` y solo las ejecuta `pg_cron` (owner `postgres`).
+
 ---
 
 # 7. Quiénes usan el sistema

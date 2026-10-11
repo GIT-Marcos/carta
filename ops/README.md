@@ -104,7 +104,7 @@ Revisión **mensual manual**:
 Escalera de acción (global):
 - < 60%: normal.
 - 60–79%: observar tendencia.
-- 80–89%: correr GC de huérfanos (`delete_orphan_images`), re-compresión de imágenes, avisar al tenant más pesado para que limpie.
+- 80–89%: correr GC de huérfanos (`private.delete_orphan_images`), re-compresión de imágenes, avisar al tenant más pesado para que limpie.
 - ≥ 90%: **avisar al tenant más pesado y optimizar** (sin pausar altas ni subidas); si persiste, evaluar migrar de plan como último recurso (§20).
 
 ### 9. Negocio de desarrollo (demo)
