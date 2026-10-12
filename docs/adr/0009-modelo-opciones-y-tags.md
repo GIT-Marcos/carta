@@ -18,7 +18,7 @@ El catálogo se diseñó con forma de e-commerce: `productos → variantes` con 
 - **Se mantiene `producto → variante`**: la variante es la **forma vendible con precio** (tamaño/porción/peso) y la opción es **personalización al vender**. Es el patrón estándar (ítem → variación + modificadores).
 - **Fuera de alcance** (YAGNI hasta que un cliente lo pida): grupos **reutilizables** entre platos, grupos **anidados**, **precios por secuencia/tamaño** (pizzas), sustitución con crédito, por local, y **filtro** por tag en el sitio (solo se muestran los badges).
 - **No se agrega** una variante "única" automática: el negocio carga la variante a mano (coherente con "todo ítem tiene ≥1 variación").
-- El corte/estado se rige por lo ya existente: los grupos/opciones solo tienen `is_active` (no `is_available`) y las escrituras pasan por RLS (membresía + `panel_access_enabled`, ADR 0008).
+- El corte/estado se rige por lo ya existente: los grupos/opciones solo tienen `is_active` (no `is_available`) y las escrituras pasan por RLS (membresía + `panel_access_enabled`, README §6).
 
 ## Consecuencias
 

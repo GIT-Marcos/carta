@@ -7,7 +7,6 @@ import { removeMember } from './commands/remove-member.js';
 import { resetPassword } from './commands/reset-password.js';
 import { resumePanel } from './commands/resume-panel.js';
 import { setPanelAccessCmd } from './commands/set-panel-access.js';
-import { setupNotifyCmd } from './commands/setup-notify.js';
 import { setupVaultCmd } from './commands/setup-vault.js';
 import { suspendPanel } from './commands/suspend-panel.js';
 import { updateBusinessCmd } from './commands/update-business.js';
@@ -75,6 +74,7 @@ program
   .command('list')
   .description('Lista negocios y sus miembros desde la base.')
   .option('--slug <slug>', 'filtrar por negocio')
+  .option('--panel-due', 'muestra solo los negocios con cobro del panel vencido, ordenados por vencimiento')
   .action(wrap(list));
 
 program
@@ -92,7 +92,7 @@ program
 
 program
   .command('set-panel-access')
-  .description('Fija la fecha de próximo cobro del acceso al panel y lo (re)habilita. Resetea el recordatorio.')
+  .description('Fija la fecha de próximo cobro del acceso al panel y lo (re)habilita.')
   .requiredOption('--slug <slug>', 'slug del negocio')
   .option('--until <fecha>', 'fecha de próximo cobro (YYYY-MM-DD)')
   .option('--months <n>', 'alternativa a --until: meses desde hoy')
@@ -110,14 +110,6 @@ program
   .description('Rehabilita el acceso al panel del negocio.')
   .requiredOption('--slug <slug>', 'slug del negocio')
   .action(wrap(resumePanel));
-
-program
-  .command('setup-notify')
-  .description('Configura los secrets de Vault del aviso de cobro (Maileroo).')
-  .requiredOption('--email <email>', 'email del operador que recibe el aviso')
-  .requiredOption('--maileroo-key <key>', 'sending key de Maileroo')
-  .requiredOption('--from <email>', 'remitente sobre el dominio provisto por Maileroo')
-  .action(wrap(setupNotifyCmd));
 
 program.parseAsync().catch((err: unknown) => {
   error(err instanceof Error ? err.message : String(err));

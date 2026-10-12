@@ -24,7 +24,6 @@ Operación del desarrollador sobre el proyecto Supabase remoto (workflow remote-
 | Fijar cobro del panel | `npm run ops -- set-panel-access --slug <slug> --months 6` |
 | Suspender panel | `npm run ops -- suspend-panel --slug <slug>` |
 | Rehabilitar panel | `npm run ops -- resume-panel --slug <slug>` |
-| Secrets del aviso de cobro | `npm run ops -- setup-notify --email <e> --maileroo-key <k> --from <remitente>` |
 | **Baja de negocio** | `npm run ops -- delete-business --slug <slug> --yes` |
 | Deploy de un sitio | `npm run deploy -- <admin\|demo-site>` |
 
@@ -185,25 +184,25 @@ Checklist único del operador, una vez por mes (y antes de cambios de esquema). 
 2. **Límites de uso razonable** (§8): tamaño de base por query (umbral read-only 500 MB); egress/storage en el dashboard; aplicar la escalera de umbrales (README §20).
 3. **GC de huérfanos** (§6): verificar que el job `product-images-gc` (diario 03:00 UTC) existe y corrió; si rotaron credenciales, `npm run ops -- setup-vault`.
 4. **Inventario**: `npm run ops -- list` (incluye estado y vencimiento del panel).
-5. **Cobros del panel** (§14): revisar que el job `panel-access-reminder` (semanal) corre; atender los avisos de vencimiento.
+5. **Cobros del panel** (§14): correr `npm run ops -- list --panel-due` y atender los negocios con cobro vencido.
 6. **Migraciones**: `supabase db push` sin cambios pendientes.
 7. **Seguridad**: revisar advisors de RLS.
 
 ### 14. Cobro y vigencia del acceso al panel
 
-El **sitio** se cobra una sola vez; el **acceso al panel** se cobra aparte, como servicio recurrente negociado con el negocio (mínimo 6 meses; el medio de pago lo acuerda el operador). Ver ADR 0008 y README §20.
+El **sitio** se cobra una sola vez; el **acceso al panel** se cobra aparte, como servicio recurrente negociado con el negocio (mínimo 6 meses; el medio de pago lo acuerda el operador). Ver README §20.
 
-- **Fijar/renovar** el plazo al cobrar (rehabilita el panel y resetea el aviso):
+- **Fijar/renovar** el plazo al cobrar (rehabilita el panel):
   ```bash
   npm run ops -- set-panel-access --slug <slug> --months 6
   # o una fecha exacta:  --until 2027-04-08
   ```
   Plazos menores al mínimo de 6 meses se rechazan salvo `--force`.
-- **Aviso automático**: el job `panel-access-reminder` corre **semanal** (lunes 12:00 UTC ≈ 09:00 ARG) y envía **un email al operador** por cada negocio con `panel_access_until` vencido y aún sin avisar. Exige los secrets en Vault:
+- **Revisar vencimientos** (manual): no hay aviso automático.
   ```bash
-  npm run ops -- setup-notify --email <operador@...> --maileroo-key <sending-key> --from <remitente@dominio-maileroo>
+  npm run ops -- list --panel-due
   ```
-  Avisa **una sola vez por vencimiento**; al fijar una nueva fecha con `set-panel-access` se resetea.
+  Lista los negocios con `panel_access_until` vencido, ordenados por fecha. Enganchado al checklist mensual (§13).
 - **Cortar el acceso** (manual): no se corta solo.
   ```bash
   npm run ops -- suspend-panel --slug <slug>   # bloquea la gestión (RLS); el sitio público sigue igual

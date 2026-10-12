@@ -72,6 +72,6 @@ export async function setPanelAccessCmd(opts: SetPanelAccessOptions): Promise<vo
   if (!business) throw new Error(`No existe el negocio "${opts.slug}"`);
 
   await setPanelAccess(db, business.id, formatDate(until));
-  success(`Acceso al panel de "${opts.slug}" habilitado hasta ${formatDate(until)} (recordatorio reseteado).`);
+  success(`Acceso al panel de "${opts.slug}" habilitado hasta ${formatDate(until)}.`);
   info(`Para cortar el acceso (si corresponde): npm run ops -- suspend-panel --slug ${opts.slug}`);
 }

@@ -8,7 +8,6 @@ export interface BusinessRow {
   instagram: string | null;
   panel_access_until: string | null;
   panel_access_enabled: boolean;
-  panel_reminder_sent_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -137,7 +136,6 @@ export async function setPanelAccess(
     .from('businesses')
     .update({
       panel_access_until: until,
-      panel_reminder_sent_at: null,
       panel_access_enabled: true,
     })
     .eq('id', businessId);

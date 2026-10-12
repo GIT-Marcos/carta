@@ -10,16 +10,30 @@ import {
 
 export interface ListOptions {
   slug?: string;
+  panelDue?: boolean;
+}
+
+function panelUntilDate(business: BusinessRow): Date | null {
+  if (!business.panel_access_until) return null;
+  const [y, m, d] = business.panel_access_until.split('-').map(Number);
+  return new Date(y, m - 1, d);
 }
 
 function panelLabel(business: BusinessRow): string {
   if (!business.panel_access_enabled) return 'suspendido';
-  if (!business.panel_access_until) return '-';
-  const [y, m, d] = business.panel_access_until.split('-').map(Number);
-  const until = new Date(y, m - 1, d);
+  const until = panelUntilDate(business);
+  if (!until) return '-';
   const days = Math.ceil((until.getTime() - Date.now()) / 86_400_000);
   if (days < 0) return `vencido (${business.panel_access_until})`;
   return `vence en ${days} d (${business.panel_access_until})`;
+}
+
+function isPanelDue(business: BusinessRow): boolean {
+  const until = panelUntilDate(business);
+  if (!until) return false;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return until < today;
 }
 
 export async function list(opts: ListOptions): Promise<void> {
@@ -27,12 +41,23 @@ export async function list(opts: ListOptions): Promise<void> {
   const admin = createAdminClient(url, secretKey);
   const db = createDataClient(url, secretKey);
 
-  const businesses = opts.slug
+  let businesses = opts.slug
     ? (await listBusinesses(db)).filter((b) => b.slug === opts.slug)
     : await listBusinesses(db);
 
+  if (opts.panelDue) {
+    businesses = businesses
+      .filter(isPanelDue)
+      .sort((a, b) => (a.panel_access_until ?? '').localeCompare(b.panel_access_until ?? ''));
+  }
+
   if (businesses.length === 0) {
-    info(opts.slug ? `No existe el negocio "${opts.slug}"` : 'No hay negocios registrados');
+    const emptyMessage = opts.panelDue
+      ? 'No hay cobros vencidos'
+      : opts.slug
+        ? `No existe el negocio "${opts.slug}"`
+        : 'No hay negocios registrados';
+    info(emptyMessage);
     return;
   }
 

@@ -12,7 +12,6 @@ create table public.businesses (
   logo_path text,
   panel_access_until date,
   panel_access_enabled boolean not null default true,
-  panel_reminder_sent_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint businesses_whatsapp_check
@@ -27,8 +26,6 @@ comment on column public.businesses.panel_access_until is
   'Fecha de próximo cobro del acceso al panel (null = sin plazo). La negocia el operador con el negocio (mínimo 6 meses); se fija/actualiza con ops set-panel-access.';
 comment on column public.businesses.panel_access_enabled is
   'Habilita la gestión del panel (catálogo/negocio) por RLS. Lo togglea únicamente el operador con ops suspend-panel/resume-panel; nunca el tenant.';
-comment on column public.businesses.panel_reminder_sent_at is
-  'Marca del último aviso de cobro enviado por el cron semanal. Se resetea al fijar una nueva panel_access_until.';
 
 create table public.business_memberships (
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -591,7 +588,7 @@ select cron.schedule('product-images-gc', '0 3 * * *',
   $$ select private.delete_orphan_images('product-images', interval '2 days') $$);
 reset role;
 
--- RPC genérica para que ops cree/actualice secrets de Vault (setup-vault / setup-notify).
+-- RPC genérica para que ops cree/actualice secrets de Vault (setup-vault).
 -- Solo service_role puede ejecutarlo; security definer (owner postgres) accede a vault.
 -- El valor del secreto llega por parámetro RPC desde ops; nunca en la migración.
 create or replace function public.set_app_secret(p_name text, p_value text)
@@ -614,74 +611,3 @@ $$;
 
 revoke all on function public.set_app_secret(text, text) from public, anon, authenticated;
 grant execute on function public.set_app_secret(text, text) to service_role;
-
--- ── Aviso de cobro del acceso al panel ────────────────
--- Cron semanal: busca negocios con panel_access_until vencido y sin aviso enviado,
--- manda un email al operador vía Maileroo (pg_net) y marca panel_reminder_sent_at.
--- El acceso NO se corta solo: lo suspende el operador con ops (suspend-panel).
--- Secrets en Vault (los setea ops setup-notify): maileroo_api_key,
--- panel_notify_email y panel_notify_from.
-create or replace function private.notify_panel_due()
-returns int
-language plpgsql
-set search_path = ''
-security definer
-as $$
-declare
-  v_key   text;
-  v_to    text;
-  v_from  text;
-  v_count int;
-  v_body  text;
-begin
-  select decrypted_secret into v_key  from vault.decrypted_secrets where name = 'maileroo_api_key';
-  select decrypted_secret into v_to   from vault.decrypted_secrets where name = 'panel_notify_email';
-  select decrypted_secret into v_from from vault.decrypted_secrets where name = 'panel_notify_from';
-  if v_key is null or v_to is null or v_from is null then
-    raise exception 'Faltan secretos en vault: maileroo_api_key / panel_notify_email / panel_notify_from';
-  end if;
-
-  select count(*),
-         coalesce(string_agg(slug || ' (vence ' || panel_access_until || ')', E'\n'), '')
-    into v_count, v_body
-  from public.businesses
-  where panel_access_until is not null
-    and panel_access_until <= (now() at time zone 'America/Argentina/Buenos_Aires')::date
-    and panel_reminder_sent_at is null;
-
-  if v_count = 0 then
-    return 0;
-  end if;
-
-  update public.businesses set panel_reminder_sent_at = now()
-  where panel_access_until is not null
-    and panel_access_until <= (now() at time zone 'America/Argentina/Buenos_Aires')::date
-    and panel_reminder_sent_at is null;
-
-  perform net.http_post(
-    url := 'https://smtp.maileroo.com/api/v2/emails',
-    headers := jsonb_build_object(
-      'Content-Type', 'application/json',
-      'X-Api-Key', v_key
-    ),
-    body := jsonb_build_object(
-      'from', jsonb_build_object('address', v_from),
-      'to', jsonb_build_array(jsonb_build_object('address', v_to)),
-      'subject', 'Paneles con cobro vencido (' || v_count || ')',
-      'plain', 'Negocios con fecha de cobro pasada:' || E'\n\n' || v_body
-    )
-  );
-
-  return v_count;
-end;
-$$;
-
-revoke all on function private.notify_panel_due() from public, anon, authenticated;
-
--- Job semanal (lunes 12:00 UTC ≈ 09:00 ARG). Idempotente (unschedule por jobname).
--- pg_cron ya viene instalado por la plataforma (ver bloque del GC más arriba).
-set role postgres;
-select cron.unschedule(jobid) from cron.job where jobname = 'panel-access-reminder';
-select cron.schedule('panel-access-reminder', '0 12 * * 1',
-  $$ select private.notify_panel_due() $$);
-reset role;
