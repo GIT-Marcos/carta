@@ -20,7 +20,7 @@ Operación del desarrollador sobre el proyecto Supabase remoto (workflow remote-
 | Actualizar negocio | `npm run ops -- update-business --slug <slug> [--name <n>] [--whatsapp <w>] [--instagram <i>]` |
 | Listar | `npm run ops -- list [--slug <slug>]` |
 | Reset de password | `npm run ops -- reset-password --email <email>` |
-| Secrets del GC | `npm run ops -- setup-vault` |
+| GC de huérfanos | `npm run ops -- gc-images` (dry-run; `--yes` borra) |
 | Fijar cobro del panel | `npm run ops -- set-panel-access --slug <slug> --months 6` |
 | Suspender panel | `npm run ops -- suspend-panel --slug <slug>` |
 | Rehabilitar panel | `npm run ops -- resume-panel --slug <slug>` |
@@ -48,7 +48,7 @@ supabase db dump --db-url "$SUPABASE_URL" -f "backup-$(date +%Y%m%d).sql"
 
 - Sin PITR: solo se puede volver a un punto de exportación manual.
 - Restaurar el schema+datos desde el dump; **recrear usuarios de Auth por Dashboard** (los dumps de DB no restauran `auth.users` de forma directa en este flujo).
-- Verificar policies de RLS y estado del GC tras restaurar.
+- Verificar policies de RLS tras restaurar.
 
 ### 3. Alta de negocio
 
@@ -79,11 +79,11 @@ npm run ops -- reset-password --email <email>
 
 ### 6. GC de huérfanos (imágenes)
 
-El job `product-images-gc` corre diario (03:00 UTC) vía `pg_cron` y borra objetos de `product-images` sin referencia en la base y con ≥ 48 h de antigüedad.
+`npm run ops -- gc-images` lista las imágenes de `product-images` sin referencia en la base (`products.image_path`, `variants.image_path`, `businesses.logo_path`) y con ≥ 48 h de antigüedad. Es **dry-run por defecto**; con `--yes` las borra.
 
-- **Verificar que corre**: consultar el job y su última ejecución en la base (o logs).
-- **Setup de secrets**: si el GC falla por credenciales, correr `npm run ops -- setup-vault` (requiere la función `set_app_secret` aplicada y credenciales en `.env`). Idempotente.
-- El borrado va por la Storage API (`pg_net`), no por DELETE directo (protect_delete).
+- Enumera el bucket desde la raíz vía Storage API (paginado) y hace el diff contra las rutas referenciadas en la DB; el borrado también va por Storage API (`remove` en lotes).
+- Cubre los 3 tipos de referencia y también archivos fuera de una carpeta de negocio.
+- Sin secretos extra: usa `SUPABASE_URL` + `SUPABASE_SECRET_KEY` del `.env`.
 
 ### 7. Salud
 
@@ -103,7 +103,7 @@ Revisión **mensual manual**:
 Escalera de acción (global):
 - < 60%: normal.
 - 60–79%: observar tendencia.
-- 80–89%: correr GC de huérfanos (`private.delete_orphan_images`), re-compresión de imágenes, avisar al tenant más pesado para que limpie.
+- 80–89%: correr el GC de huérfanos (`npm run ops -- gc-images --yes`), re-compresión de imágenes, avisar al tenant más pesado para que limpie.
 - ≥ 90%: **avisar al tenant más pesado y optimizar** (sin pausar altas ni subidas); si persiste, evaluar migrar de plan como último recurso (§20).
 
 ### 9. Negocio de desarrollo (demo)
@@ -182,7 +182,7 @@ Checklist único del operador, una vez por mes (y antes de cambios de esquema). 
 
 1. **Backup de la base** (§1): `supabase db dump` con copia fuera del proveedor; Storage fuera del respaldo (riesgo aceptado, README §22).
 2. **Límites de uso razonable** (§8): tamaño de base por query (umbral read-only 500 MB); egress/storage en el dashboard; aplicar la escalera de umbrales (README §20).
-3. **GC de huérfanos** (§6): verificar que el job `product-images-gc` (diario 03:00 UTC) existe y corrió; si rotaron credenciales, `npm run ops -- setup-vault`.
+3. **GC de huérfanos** (§6): correr `npm run ops -- gc-images` (dry-run) y, si corresponde, `--yes`.
 4. **Inventario**: `npm run ops -- list` (incluye estado y vencimiento del panel).
 5. **Cobros del panel** (§14): correr `npm run ops -- list --panel-due` y atender los negocios con cobro vencido.
 6. **Migraciones**: `supabase db push` sin cambios pendientes.

@@ -29,7 +29,7 @@ npm run preview -w @pedidos/demo-site
 - No custom backend API — Supabase client used directly from Astro
 - Cart is client-side only (localStorage/sessionStorage), not persisted
 - Orders sent via WhatsApp — no payment gateway, no order storage
-- Images: Supabase Storage (free plan); tenant derived from `{business_id}/` path + RLS on storage.objects; optimized client-side at upload; no on-the-fly transforms; orphan cleanup periodic (README §18)
+- Images: Supabase Storage (free plan); tenant derived from `{business_id}/` path + RLS on storage.objects; optimized client-side at upload; no on-the-fly transforms; orphan cleanup periodic via `ops gc-images` (README §18)
 - Business model: custom sites (a medida) paid as a service; no subscription plans/tiers; infra on Supabase free tier as a global shared limit (README §20)
 - Env/deploy: static SSG builds (admin + sitios a medida), deployed per site (pipeline/script); single prod env; hosting Cloudflare Pages (README §21, ADR 0003)
 - Admin: single central app; tenant isolation via RLS
@@ -98,11 +98,10 @@ npm run ops -- update-business --slug <slug> [--name <n>] [--whatsapp <w>] [--in
 npm run ops -- delete-business --slug <slug> --yes        # irreversible; borra datos + cuentas Auth sin otras membresías
 npm run ops -- list [--slug <slug>]
 npm run ops -- reset-password --email <email>
-npm run ops -- setup-vault   # crea/actualiza secrets de Vault del GC de imágenes (storage_service_url/key)
+npm run ops -- gc-images [--yes]   # dry-run: lista huérfanos del bucket de imágenes (≥ 48 h); --yes borra
 ```
 
 - Requiere `SUPABASE_URL` + `SUPABASE_SECRET_KEY` en el `.env` raíz. La secret key (`sb_secret_...`) **solo** para `ops`; jamás en frontend ni `PUBLIC_*`.
-- `setup-vault`: requiere la migración aplicada (función `set_app_secret`) y las credenciales en `.env`; idempotente (si la secret key rota, se vuelve a correr y actualiza).
 - Necesita la migración de DB aplicada (`supabase db push`) — columnas `whatsapp`/`instagram`, policy `members update own business` y función `delete_business`.
 - **Etapa temprana: existe una única migración (`supabase/migrations/20260925173317_init.sql`). Los cambios de esquema se agregan a ese archivo; NO se crean migraciones nuevas.** El desarrollador es el único que aplica los cambios al remoto. El slug es el identificador público y no se renombra; email de invitación con rate limits en plan gratuito.
 - Procedimientos detallados (backup/restauración, GC, salud): ver `ops/README.md` (runbook).

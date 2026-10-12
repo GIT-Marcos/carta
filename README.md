@@ -126,7 +126,6 @@ Aunque el cliente pueda enviar identificadores de negocio, producto u otros dato
 
 - El rol `anon` solo accede a las **columnas públicas** de `businesses` (`id`, `name`, `slug`, `whatsapp`, `instagram`, `logo_path`) y nunca escribe; el resto de la fila (`panel_access_*`, timestamps) queda fuera de su alcance. `slug` se mantiene porque el cron externo de keep-alive lo consulta.
 - La lógica interna de autorización (membresía + gate de `panel_access_enabled`) vive en el schema `private`, **no expuesto** al API; las policies de escritura la invocan mediante `private.can_manage(...)` / `private.is_member(...)`.
-- Las rutinas internas de mantenimiento (`private.delete_orphan_images`) viven en `private` y solo las ejecuta `pg_cron` (owner `postgres`).
 
 ---
 
@@ -511,7 +510,7 @@ Las imágenes de productos se almacenan en Supabase Storage, en el plan gratuito
 
 - Al reemplazar o eliminar la imagen de un producto, el archivo se borra en el mismo flujo: primero se actualiza/elimina la referencia en la base y luego el archivo. Ante un fallo a mitad de flujo, se prefiere dejar un archivo huérfano antes que un producto con imagen rota.
 - Al eliminar un negocio se elimina también su carpeta de imágenes completa.
-- Las imágenes sin referencia en la base (huérfanas por subidas abandonadas o fallos parciales) se eliminan de forma periódica y automática, una vez superada una antigüedad mínima que evita borrar subidas en curso.
+- Las imágenes sin referencia en la base (huérfanas por subidas abandonadas o fallos parciales) se eliminan de forma periódica con `npm run ops -- gc-images` (revisión mensual, §20), una vez superada una antigüedad mínima (48 h) que evita borrar subidas en curso.
 
 ---
 
@@ -568,7 +567,7 @@ Los sitios a medida viven en `apps/site-<slug>` (creación manual desde `demo-si
 - La plataforma corre sobre **Supabase en plan gratuito**; no se prevé migrar a un plan de pago.
 - Los límites del plan (**500 MB de base**, **5 GB de egress**, **1 GB de storage**) son **globales y compartidos** por todos los negocios.
 - Política de **uso razonable**: la plataforma optimiza el uso (imágenes comprimidas en el cliente, §18) y mantiene los límites globales bajo control; **no se imponen cuotas duras por negocio**.
-- **Escalera de umbrales** (global, % del límite): normal < 60%; observar 60–79%; actuar 80–89% (GC de huérfanos, re-compresión, avisar al tenant más pesado); emergencia ≥ 90% (**avisar y optimizar**, sin pausar altas ni subidas).
+- **Escalera de umbrales** (global, % del límite): normal < 60%; observar 60–79%; actuar 80–89% (GC de huérfanos con `npm run ops -- gc-images --yes`, re-compresión, avisar al tenant más pesado); emergencia ≥ 90% (**avisar y optimizar**, sin pausar altas ni subidas).
 - **Revisión mensual manual** de egress, storage y tamaño de base (el de base es límite duro: read-only al superar 500 MB). Procedimiento: `ops/README.md` (§ "Salud de límites").
 - Si el uso global se acerca a los límites, se ajustan las políticas de optimización y limpieza antes que migrar de plan.
 
@@ -629,7 +628,7 @@ Las decisiones de arquitectura se desarrollan en detalle como ADRs (`docs/adr/`)
 19. No existe borrado lógico (soft-delete): los estados activo/disponible controlan visibilidad y venta, y el borrado físico es irreversible.
 20. Las imágenes se almacenan en Supabase Storage (plan gratuito); la tenencia se deriva de la ruta por `business_id` y la escritura se controla con RLS sobre Storage (§18).
 21. No se usan transformaciones de imagen on-the-fly; la optimización ocurre en el cliente al subir (§18).
-22. El borrado de imágenes es síncrono al reemplazar/eliminar (referencia primero, archivo después) y se complementa con limpieza periódica de huérfanos (§18).
+22. El borrado de imágenes es síncrono al reemplazar/eliminar (referencia primero, archivo después) y se complementa con la limpieza periódica de huérfanos (`ops gc-images`, §18).
 23. Las variantes heredan la imagen del producto salvo que tengan la suya propia; el negocio tiene logo (§18).
 24. Los estilos usan **CSS nativo con BEM y design tokens**; sin frameworks de estilos (Tailwind, CSS-in-JS) ni preprocesadores (§14).
 25. No existen planes ni tiers de suscripción; el acceso al panel se cobra aparte como servicio recurrente negociado y los límites de infraestructura son globales (plan gratuito) con política de uso razonable (§20).
@@ -653,9 +652,9 @@ Actualmente no hay temas por definir (roles: ADR 0002; hosting: ADR 0003; login 
 
 **Hecho**
 
-- Migración inicial: esquema completo + RLS + Storage + GC de huérfanos + `delete_business` (§8, §18).
+- Migración inicial: esquema completo + RLS + Storage + `delete_business` (§8, §18).
 - Bootstrap de desarrollo vía `ops provision` (`cliente-demo` + usuario `demo@pedidos.tests`); el catálogo de prueba se carga desde el panel admin.
-- CLI `ops` para gestión de tenants (provision, miembros, reset de password, setup-vault).
+- CLI `ops` para gestión de tenants (provision, miembros, reset de password, gc-images).
 - Login del admin (email + password, ADR 0004): página `/login`, logout, recuperación de contraseña y guard client-side.
 - Panel admin: CRUD de categorías, productos, variantes y promociones (§15), más datos del negocio (nombre, WhatsApp, Instagram, logo).
 - Subida y optimización de imágenes en el panel (admin) — cableada en la Fase 1 del admin (login + wiring).

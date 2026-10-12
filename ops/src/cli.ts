@@ -1,13 +1,13 @@
 import { Command } from 'commander';
 import { addMember } from './commands/add-member.js';
 import { deleteBusinessCmd } from './commands/delete-business.js';
+import { gcImagesCmd } from './commands/gc-images.js';
 import { list } from './commands/list.js';
 import { provision } from './commands/provision.js';
 import { removeMember } from './commands/remove-member.js';
 import { resetPassword } from './commands/reset-password.js';
 import { resumePanel } from './commands/resume-panel.js';
 import { setPanelAccessCmd } from './commands/set-panel-access.js';
-import { setupVaultCmd } from './commands/setup-vault.js';
 import { suspendPanel } from './commands/suspend-panel.js';
 import { updateBusinessCmd } from './commands/update-business.js';
 import { error } from './lib/logger.js';
@@ -84,11 +84,10 @@ program
   .action(wrap(resetPassword));
 
 program
-  .command('setup-vault')
-  .description('Crea/actualiza los secrets de Vault del GC de imágenes (requiere migración aplicada)')
-  .option('--url <url>', 'Override de la URL (por defecto: .env)')
-  .option('--secret-key <key>', 'Override de la secret key (por defecto: .env; solo uso puntual)')
-  .action(wrap(setupVaultCmd));
+  .command('gc-images')
+  .description('Lista (dry-run) las imágenes huérfanas del bucket (≥ 48 h sin referencia); con --yes las borra.')
+  .option('--yes', 'borra las imágenes huérfanas listadas')
+  .action(wrap(gcImagesCmd));
 
 program
   .command('set-panel-access')
