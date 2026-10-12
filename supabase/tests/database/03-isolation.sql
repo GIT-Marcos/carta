@@ -2,7 +2,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(9);
+select plan(14);
 
 -- ── Setup (como superusuario, sin RLS) ────────────────────────────────
 insert into auth.users (id, instance_id, aud, role, email)
@@ -70,6 +70,36 @@ select is(
    ) select count(*)::int from d),
   0,
   'A no puede borrar categorías de B'
+);
+
+-- ── Privilegios de escritura del miembro (H1/H2) ──────────────────────
+select throws_ok(
+  $$ update public.businesses set panel_access_until = '2099-01-01' where id = 1 $$,
+  '42501',
+  'A no puede autoextenderse el cobro del panel'
+);
+
+select throws_ok(
+  $$ update public.businesses set slug = 'otro-slug' where id = 1 $$,
+  '42501',
+  'A no puede cambiar el slug (identidad pública)'
+);
+
+select lives_ok(
+  $$ update public.businesses set whatsapp = '+5491100000000' where id = 1 $$,
+  'A sí puede actualizar las columnas de identidad pública'
+);
+
+select is(
+  has_table_privilege('anon', 'public.businesses', 'TRUNCATE'),
+  false,
+  'anon no conserva TRUNCATE'
+);
+
+select is(
+  has_table_privilege('authenticated', 'public.businesses', 'TRUNCATE'),
+  false,
+  'authenticated no conserva TRUNCATE'
 );
 
 -- ── Como miembro de B ─────────────────────────────────────────────────

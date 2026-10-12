@@ -1,4 +1,6 @@
 create extension if not exists citext;
+create extension if not exists pg_net;
+create extension if not exists supabase_vault with schema vault;
 
 -- ── Tenant y membresías ────────────────────────────────
 create table public.businesses (
@@ -246,12 +248,19 @@ create policy "users read own memberships" on public.business_memberships
   using (user_id = (select auth.uid()));
 
 -- El acceso a la gestión requiere panel_access_enabled (lo controla el operador vía ops).
--- panel_access_enabled NO está en el grant de columnas: el tenant no puede auto-habilitarse.
+-- El tenant solo puede escribir las columnas de identidad pública (name, whatsapp,
+-- instagram, logo_path): ver el REVOKE + GRANT por columnas más abajo.
 create policy "members update own business" on public.businesses
   for update to authenticated
   using (private.can_manage(id))
   with check (private.is_member(id));
 
+-- Los default privileges de Supabase conceden UPDATE a nivel tabla a `authenticated`.
+-- Los privilegios de Postgres son aditivos: un GRANT por columna no quita el de tabla,
+-- hay que REVOCAR primero para que el grant por columnas sea realmente restrictivo.
+revoke insert, delete, truncate, references, trigger, maintain
+  on public.businesses from authenticated;
+revoke update on public.businesses from authenticated;
 grant update (name, whatsapp, instagram, logo_path) on public.businesses to authenticated;
 
 -- Catálogo: lectura pública SOLO de lo activo (con cadena de visibilidad completa)
@@ -358,7 +367,12 @@ grant select (id, name, slug, whatsapp, instagram, logo_path)
   on public.businesses to anon;
 
 -- anon nunca escribe (RLS ya lo bloquea; esto es defensa en profundidad).
-revoke insert, update, delete on all tables in schema public from anon;
+revoke insert, update, delete, truncate, references, trigger, maintain
+  on all tables in schema public from anon;
+-- authenticated gestiona su catálogo (DML), pero no necesita privilegios adyacentes.
+-- TRUNCATE no está sujeto a RLS: no se conserva.
+revoke truncate, references, trigger, maintain
+  on all tables in schema public from authenticated;
 
 -- ── Índices ────────────────────────────────────────────
 create index business_memberships_business_id_idx on public.business_memberships (business_id);
@@ -565,9 +579,6 @@ end;
 $$;
 
 revoke all on function private.delete_orphan_images(text, interval) from public, anon, authenticated;
-
-create extension if not exists pg_net;
-create extension if not exists supabase_vault with schema vault;
 
 -- Job diario (03:00 UTC), antigüedad mínima 48 h.
 -- pg_cron ya viene instalado por la plataforma (event trigger issue_pg_cron_access
