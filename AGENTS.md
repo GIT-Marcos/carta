@@ -1,146 +1,107 @@
 # AGENTS.md — pedidos (Astro + Supabase)
 
+## Estado del proyecto (leer antes de proponer, planear o escribir código)
+
+- Proyecto en **etapa temprana**, en desarrollo activo. No es producción avanzada.
+- **Un solo desarrollador** (el operador). Sin equipo, sin reviewers humanos, sin CI, sin guardias.
+- Hoy opera **un negocio de prueba** (`cliente-demo`) y `demo-site`. Escala objetivo: **decenas de negocios**, no miles de usuarios ni tráfico masivo.
+- Infraestructura: **Supabase plan gratuito** (límite global compartido) y **Cloudflare Pages** estático. **Un solo ambiente**: se desarrolla contra el remoto; no hay staging.
+- Fuera de alcance por decisión (README §25): planes/tiers, pagos, analytics, error tracking, uptime tools, UI tests/E2E, backups automáticos.
+
+**Regla de envergadura:** no diseñes para problemas que el proyecto no tiene. Alta disponibilidad, colas, cachés, feature flags, microservicios, orquestación, observabilidad empresarial, migraciones por fases, tests E2E… no corresponden salvo pedido explícito del desarrollador. Ante la duda, dimensioná para "1 dev, free tier, decenas de negocios".
+
 ## Quick Start
 
 ```bash
-# Install deps (all workspaces)
-npm install
-
-# Dev servers (pick one; default port 4321)
-npm run dev:admin      # panel admin central
-npm run dev:demo-site  # sitio de pruebas y demostración
-
-# Build for production (admin y demo-site)
-npm run build
-
-# Or build one app
-npm run build:admin    # build:demo-site
-
-# Preview (desde la raíz del repo, ej. demo-site)
-npm run preview -w @pedidos/demo-site
+npm install                          # todos los workspaces
+npm run dev:admin                    # panel central (puerto 4321)
+npm run dev:demo-site                # sitio de prueba
+npm run build                        # build:admin + build:demo-site
+npm run check -w @pedidos/admin      # typecheck de un workspace (idem demo-site, core, ui, ops)
+npm run deploy -- admin              # build + Direct Upload a Cloudflare Pages
+npm run ops -- <cmd>                 # CLI de tenants (procedimientos en ops/README.md)
+npm run test:db                      # pgTAP RLS (requiere stack local Docker; pendiente por RAM)
 ```
 
-## Architecture Overview
-
-**Stack:** Astro 7 + TypeScript + Supabase (PostgreSQL, Auth, RLS, Storage)
-
-**Key constraints:**
-- Multi-tenant: multiple businesses in one PostgreSQL DB, isolated via `business_id` + RLS
-- No custom backend API — Supabase client used directly from Astro
-- Cart is client-side only (localStorage/sessionStorage), not persisted
-- Orders sent via WhatsApp — no payment gateway, no order storage
-- Images: Supabase Storage (free plan); tenant derived from `{business_id}/` path + RLS on storage.objects; optimized client-side at upload; no on-the-fly transforms; orphan cleanup periodic via `ops gc-images` (README §18)
-- Business model: custom sites (a medida) paid as a service; no subscription plans/tiers; infra on Supabase free tier as a global shared limit (README §20)
-- Env/deploy: static SSG builds (admin + sitios a medida), deployed per site (pipeline/script); single prod env; hosting Cloudflare Pages (README §21, ADR 0003)
-- Admin: single central app; tenant isolation via RLS
-- Sitios a medida (planeado): independent site per client, 1 app/dominio por sitio; the build outputs the shell (branding/SEO) and the catalog is fetched live from the browser (see README §13)
-- Monorepo (npm workspaces): `apps/*` + `packages/*` + `ops`; Astro deps live in each app's `package.json`, never at the root
-
-## Project Structure
+## Estructura
 
 ```
-/  (workspace — no es un proyecto Astro)
-├── apps/
-│   ├── admin/         # @pedidos/admin — panel central (package.json, astro.config.mjs, tsconfig, src/)
-│   └── demo-site/     # @pedidos/demo-site — sitio de pruebas y demostración (build propio, dominio propio futuro)
-├── packages/
-│   └── core/          # @pedidos/core — lógica y tipos compartidos
-├── ops/               # @pedidos/ops — CLI del desarrollador para gestión de tenants
-└── supabase/          # migraciones (fuente de verdad del esquema, README §8)
+apps/
+  admin/          @pedidos/admin — panel central (CRUD del catálogo; RLS aísla por negocio)
+  demo-site/      @pedidos/demo-site — sitio público de prueba/demostración
+  site-<slug>/    @pedidos/site-<slug> — sitios de cliente (se crean a mano desde demo-site, ADR 0007)
+packages/
+  core/           @pedidos/core — lógica y tipos compartidos (tipos, precios, tags, carrito)
+  ui/             @pedidos/ui — estilos y bootstrap de storefront (`bootstrapStorefront`)
+ops/              @pedidos/ops — CLI del desarrollador (provision, miembros, panel access, GC)
+scripts/          check-site-slug.mjs (guard de build de sitios) y deploy.mjs
+deploy.config.mjs manifiesto de deploy (targets, wrangler, rama de producción)
+supabase/         migraciones (fuente de verdad del esquema) y tests de RLS
 ```
 
-> `packages/ui` se creará cuando haya ≥2 apps consumidoras (criterio de la checklist).
+## Entorno
 
-## Environment
+- `PUBLIC_SUPABASE_URL` / `PUBLIC_SUPABASE_PUBLISHABLE_KEY` — cliente (jamás `service_role`).
+- `SUPABASE_URL` / `SUPABASE_SECRET_KEY` (`sb_secret_...`) — **solo scripts `ops`**; jamás en frontend ni `PUBLIC_*`.
+- `.env` en la raíz, compartido por las apps vía `vite.envDir: '../../'`.
 
-- `PUBLIC_SUPABASE_URL` — Supabase project URL
-- `PUBLIC_SUPABASE_PUBLISHABLE_KEY` — publishable key (cliente); jamás `service_role`
-- `SUPABASE_URL` — Supabase project URL (solo scripts `ops`; misma URL que `PUBLIC_SUPABASE_URL`, sin el prefijo `PUBLIC_`)
-- `SUPABASE_SECRET_KEY` — secret key (`sb_secret_...`; solo scripts `ops`; jamás `PUBLIC_*` ni en el frontend)
+## Convenciones no obvias
 
-`.env` lives at the repo root and is shared by all apps via `vite.envDir: '../../'` in each `astro.config.mjs`.
+- **Seguridad:** RLS es la frontera; el frontend no es confiable (README §6).
+- **Aislamiento:** todo dato cuelga de `business_id`; las FK compuestas impiden referencias cruzadas (README §8).
+- **Borrado:** físico e irreversible; visibilidad y venta por `is_active`/`is_available`; sin soft-delete (README §11).
+- **Validación:** el frontend es solo UX; la integridad la garantiza la DB (README §16).
+- **Imports:** `@/*` → `src/*` dentro de cada app (para cruzar directorios en `src`); `./` mismo directorio; lo compartido por paquete (`@pedidos/core`, `@pedidos/ui`), nunca alias hacia `packages/*`; `ops/` es Node ESM con relativos `.js`.
+- **Estilos:** CSS nativo, BEM, tokens (`--color-*`, `--space-*`), `@layer base, tokens, components, utilities`; `<style>` scoped en `.astro` (README §14). Sin frameworks de estilos.
+- **React/Svelte/Vue** solo si una UI concreta lo justifica.
+- **Sitios públicos:** el tenant es una constante de build (`businessSlug` en `src/data/site.ts`); el catálogo se lee en runtime desde el navegador con la publishable key y RLS (README §13, ADR 0006). El slug no se renombra.
+- **Migraciones:** existe **una sola** migración (`supabase/migrations/20260925173317_init.sql`); los cambios de esquema se agregan a ese archivo, no se crean migraciones nuevas. Solo el desarrollador aplica (`supabase db push`).
 
-## Important Conventions
+## Proceso de trabajo
 
-- **Security:** RLS is the security boundary. Frontend is NOT trusted.
-- **Data isolation:** Every entity tied to `business_id`. Cross-tenant references prevented by DB constraints.
-- **No soft deletes:** borrado físico, definitivo e irreversible; la visibilidad se controla con `is_active`/`is_available` (README §11).
-- **Validation:** Frontend for UX only; all integrity enforced in DB.
-- **Public IDs:** Businesses use readable `slug` as public identifier (DB/admin); each site is identified by its own domain, not by slug path. Not a security mechanism.
-- **Sitios públicos:** cada sitio carga su tenant como constante de build (`businessSlug` en `src/data/site.ts`) y scopea el catálogo por `business_id` (ADR 0006); se crean manualmente tomando `demo-site` como referencia, con guard de build y la orquestación compartida `bootstrapStorefront` (ADR 0007). Apps/workspaces: `apps/site-<slug>` / `@pedidos/site-<slug>`; identidad en `site.ts` (`businessSlug` + `domain`); deploy por convención.
-- **Imports:** `@/*` → `src/*` en las apps Astro. `./` solo para el mismo directorio; `@/` para cruzar directorios dentro de `src`. Lo compartido entre apps se importa por nombre de paquete (`@pedidos/core`), nunca con alias ni hacia `packages/*`. `ops/` queda fuera (Node ESM, imports relativos `.js`).
+### Antes de planear o escribir código
 
-## Development Notes
+1. **Problematizar primero:** definir el problema y la decisión a tomar (qué conviene, cuándo, por qué), no la solución.
+2. Presentar alternativas con trade-offs y una recomendación, y **esperar la decisión del desarrollador**. No planear ni implementar antes de esa decisión.
+3. **Buscar casos reales** (web, Context7, MCP de Astro/Supabase) al discutir adopción de prácticas, patrones o herramientas, y evaluar explícitamente si aplican a este proyecto y de qué manera. No recomendar de memoria.
+4. Dimensionar según "Estado del proyecto". La mayoría de las tareas no necesita plan.
 
-- Node ≥22.12.0 required
-- `esbuild` allowScripts enabled
-- Monorepo: never install deps at the root (e.g. `npm i astro`) — always `npm i <pkg> -w @pedidos/<app>`
-- **DB workflow remote-only** (máquina 8 GB; el stack local de Supabase exige 7 GB de RAM para Docker): migraciones vía CLI sin `supabase start` (`link` + `db push`) y SQL ad-hoc vía MCP. No hay seed SQL: el negocio/usuario de desarrollo se crea con `npm run ops -- provision` (ver Tenant Management). Excepción: los **tests de RLS** correrán en el **stack local (Docker)** cuando haya RAM (hoy pendientes); el workflow de dev sigue remote-only.
-- **Backups:** en plan gratuito no hay backups automáticos ni PITR; exportar periódicamente con `supabase db dump` (fuera del proveedor). Los objetos de Storage no están en los backups de DB (README §22).
-- **Credenciales dev:** `demo@pedidos.tests` (cliente ficticio persistente) se crea con `npm run ops -- provision --slug cliente-demo --name "Cliente Demo" --email demo@pedidos.tests --password '<dev-password>' --whatsapp +5491122334455 --instagram clientedemo`. El catálogo de prueba se carga desde el panel admin (no hay seed SQL).
-- **Typecheck:** cada workspace tiene script `check` (`astro check` en las apps, `tsc --noEmit` en ops). No hay scripts de test/lint configurados aún.
-- **Testing (decisión):** suite de RLS (pgTAP) en `supabase/tests/database/`, ejecutada con `npm run test:db` contra el **stack local de Supabase (Docker)**; implementada pero pendiente de ejecución hasta ampliar RAM. La lógica del carrito/WhatsApp se testea manualmente. Sin UI tests ni E2E ni CI por ahora.
-- **Accesibilidad (decisión):** nivel mínimo manual (teclado, foco visible, alt, labels, semántica) en sitio y admin; verificación manual del desarrollador (skill `web-design-guidelines` como checklist); sin WCAG AA formal por ahora (README §14).
-- **Medición (decisión):** sin analytics por ahora (se evalúa cuando haya tráfico real); observabilidad = validación de health de sitios y DB vía `ops/README.md` (salud y límites); sin error tracking (Sentry) ni uptime tools por ahora (README §25).
-- React/Svelte/Vue only if a specific UI justifies it
+### Niveles de tarea
+
+- **Chico** (1-2 archivos, sin tocar RLS ni esquema): agente **Build** directo.
+- **Riesgoso** (RLS, esquema, multi-archivo, difícil de revertir): agente **plan** → sesión nueva → **Build** → `@reviewer`.
+- **Decisión de arquitectura:** ADR en `docs/adr/` (plantilla `template.md`).
+
+### Specs
+
+Solo para features riesgosas y antes de implementar, en `docs/specs/`: **1 página** con problema, boundary (qué NO incluye), entidades/archivos que toca y criterios de aceptación verificables. Se **borra al implementar** (el commit conserva el porqué).
+
+### Verificación (obligatoria)
+
+- Terminar una tarea = correr `npm run check -w @pedidos/<workspace>`.
+- Si falla: diagnosticar la causa, **detenerse e informar al desarrollador**. No corregir por cuenta propia (evita loops de escritura y gasto de tokens).
+- No hay CI ni hook pre-commit: esta regla es el gate.
+
+## Desarrollo
+
+- Node ≥ 22.12.0. `esbuild` en allowScripts.
+- Nunca instalar dependencias en la raíz: `npm i <pkg> -w @pedidos/<workspace>`.
+- **DB remote-only:** sin `supabase start` (la máquina no tiene RAM para Docker); migraciones con `supabase link` + `db push` y SQL ad-hoc vía MCP. La suite pgTAP corre en local cuando haya RAM.
+- **Sin seed SQL:** el negocio/usuario de desarrollo se crea con `npm run ops -- provision`; el catálogo se carga desde el panel. Credenciales dev: `demo@pedidos.tests`.
+- **Backups:** no hay automáticos en free; exportar con `supabase db dump` (procedimiento en `ops/README.md`).
+- **Typecheck:** script `check` por workspace (`astro check` en apps; `tsc --noEmit` en core/ui/ops).
+- **Testing:** pgTAP de RLS en `supabase/tests/database/` (pendiente de ejecución); carrito/WhatsApp se prueba manualmente.
+- **Accesibilidad:** mínimo manual (teclado, foco visible, alt, labels, semántica); skill `web-design-guidelines` como checklist.
+- **Medición:** sin analytics; salud vía `ops/README.md` y dashboard de Cloudflare.
 
 ## Tenant Management (ops)
 
-Solo el desarrollador crea/gestiona negocios. CLI en el workspace `ops/` (`@pedidos/ops`), ejecutable desde la raíz:
+CLI en `ops/`, desde la raíz: `provision`, `add-member`, `remove-member`, `update-business`, `delete-business`, `list`, `reset-password`, `gc-images`, `set-panel-access`, `suspend-panel`, `resume-panel`. Requiere `SUPABASE_URL` + `SUPABASE_SECRET_KEY` en el `.env` raíz (secret key **solo** para `ops`). Procedimientos completos: `ops/README.md`.
 
-```bash
-# Alta completa de negocio (idempotente; usa invitación por email salvo --password)
-npm run ops -- provision --slug pizzeria-maria --name "Pizzeria Maria" --email maria@dominio.com --whatsapp +5491122334455 --instagram pizzeriamaria
+## Documentación
 
-npm run ops -- add-member --slug <slug> --email <email> [--password <pass>]
-npm run ops -- remove-member --slug <slug> --email <email>
-npm run ops -- update-business --slug <slug> [--name <n>] [--whatsapp <w>] [--instagram <i>]
-npm run ops -- delete-business --slug <slug> --yes        # irreversible; borra datos + cuentas Auth sin otras membresías
-npm run ops -- list [--slug <slug>]
-npm run ops -- reset-password --email <email>
-npm run ops -- gc-images [--yes]   # dry-run: lista huérfanos del bucket de imágenes (≥ 48 h); --yes borra
-```
-
-- Requiere `SUPABASE_URL` + `SUPABASE_SECRET_KEY` en el `.env` raíz. La secret key (`sb_secret_...`) **solo** para `ops`; jamás en frontend ni `PUBLIC_*`.
-- Necesita la migración de DB aplicada (`supabase db push`) — columnas `whatsapp`/`instagram`, policy `members update own business` y función `delete_business`.
-- **Etapa temprana: existe una única migración (`supabase/migrations/20260925173317_init.sql`). Los cambios de esquema se agregan a ese archivo; NO se crean migraciones nuevas.** El desarrollador es el único que aplica los cambios al remoto. El slug es el identificador público y no se renombra; email de invitación con rate limits en plan gratuito.
-- Procedimientos detallados (backup/restauración, GC, salud): ver `ops/README.md` (runbook).
-
-## Styling Strategy
-
-Convenciones de implementación (decisiones de arquitectura en `README.md` §14).
-
-**CSS nativo** — sin Tailwind, CSS-in-JS ni preprocesadores.
-- **BEM** para nomenclatura de componentes (`.card__title`, `.btn--primary`)
-- **Design tokens** como variables CSS (`--color-primary`, `--space-4`); nunca valores hardcodeados
-- **`@layer`** (`base`, `tokens`, `components`, `utilities`) para cascada predecible
-- **Scoping**: `<style>` en `.astro` (scoped por defecto); `is:global` solo para estilos globales
-
-Estructura por app: `src/styles/{global.css, tokens.css, components/, utilities.css}`
-- `global.css`: reset + orden de `@layer` + imports
-- `tokens.css`: design tokens como variables CSS (`:root`)
-- `components/`: estilos compartidos de la app
-- `utilities.css`: helpers
-
-Estilos compartidos entre ≥2 apps → `packages/ui` (criterio de la checklist de arquitectura).
-
-## MCP Servers (opencode)
-
-Configured in `.opencode/opencode.jsonc`:
-- Context7 (library docs)
-- Astro docs
-- Supabase (requires `MCP_URL_SUPABASE_PEDIDOS` env)
-
-## Documentation
-
-Índice completo: `docs/README.md` (mapa pregunta → documento).
-
-- `README.md` — estado actual y decisiones de arquitectura (≈600 líneas).
-- `docs/adr/` — decisiones de arquitectura en detalle (contexto, consecuencias, alternativas).
-- `ops/README.md` — runbook operativo (backups, ciclo de vida de tenants, GC de imágenes).
-- `docs/specs/` — design docs descartables para features riesgosas (se borran al implementar).
+- `README.md` — estado actual y decisiones de arquitectura.
+- `docs/adr/` — decisiones con contexto, consecuencias y alternativas.
+- `ops/README.md` — runbook operativo (backups, tenants, GC, límites, deploy).
 - `supabase/migrations/` — fuente de verdad del esquema.
-
-## Reference
-
-Full architecture decisions in `README.md` (≈600 lines covering data model, auth, promotions, cart flow, etc.)
+- MCP configurados en `.opencode/opencode.jsonc`: Context7, Astro docs, Supabase, Penpot.
