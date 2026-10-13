@@ -1,18 +1,28 @@
-Decisiones de arquitectura — Plataforma de pedidos y catálogo.
+Decisiones de arquitectura — Plataforma de catálogo para negocios gastronómicos.
 
 # 1. Objetivo del proyecto
 
-Plataforma web para negocios gastronómicos: publicar y administrar un catálogo y facilitar pedidos por WhatsApp. El cliente final consulta el catálogo, arma un carrito y envía el pedido al negocio por WhatsApp. El negocio administra el catálogo desde un panel. Se gestionan sesiones de negocio; no de clientes.
+Plataforma web para negocios gastronómicos: publicar y administrar un catálogo. El cliente consulta qué y a cuánto vende el negocio.
+
+Como agregado secundario las siguientes features:
+- Carrito con CTA para envío por whatsapp.
+- Generación de QR llevando al sitio del catáñogp del negocio desde admin.
+- Descarga de menú completo en formato PDF desde admin.
 
 El sistema **no es un sistema de pedidos ni de pagos**: no almacena pedidos ni interviene en la operación posterior al mensaje.
 
 # 2. Principios
 
-La información persistente vive en PostgreSQL (Supabase) y es la fuente de verdad; el frontend no lo es. El carrito vive en el navegador y no es información persistente.
+- Fuente de verdad: PostgreSQL (Supabase).
+- Cero confianza en el frontend.
+- El carrito vive en el navegador y no es información persistente.
 
 # 3. Stack tecnológico
 
-Astro 7 (SSG) + TypeScript, Node ≥ 22.12.0. Supabase (PostgreSQL, Auth, Storage, RLS). No se implementa una API backend propia. Estilos en §14.
+- Astro 7 (SSG) + TypeScript, Node ≥ 22.12.0.
+- Supabase (PostgreSQL, Auth, Storage, RLS).
+- Se usa la API backend de Supabase (PostgREST).
+- Estilos en §14.
 
 # 4. Arquitectura multi-negocio
 
@@ -40,10 +50,6 @@ Separación: un backend compartido, un panel central y un sitio a medida por cli
 # 8. Modelo de datos (resumido)
 
 El esquema completo vive en `supabase/migrations/` (fuente de verdad); esta sección resume las decisiones de diseño.
-
-- **Entidades**: `businesses` (tenant, `slug` público), `business_memberships`, `categories`, `products` (sin precio), `variants` (precio; `unit` ∈ unidad/kg/lt), `option_groups` (min/max), `options` (`price_delta`, `is_default`), `promotions` (precio propio, `days`), `promotion_items` (variante + cantidad).
-- **Aislamiento (§5)**: `unique(id, business_id)` + **FK compuestas** para que las referencias nunca crucen de negocio.
-- **Estados y borrado (§11)**: `is_active` e `is_available` con check `is_active or not is_available` (excepción: grupos y opciones solo `is_active`). Borrado físico: `cascade` (variantes, opciones, items), `set null` (categoría) y `restrict` (variante en una promoción).
 
 # 9. Catálogo
 
@@ -161,14 +167,6 @@ La plataforma almacena solo datos del negocio (catálogo, membresías, contacto,
 17. **Sin datos de clientes finales**; solo datos del negocio y sus usuarios (§23).
 18. **Grupos de opciones y etiquetas** (ADR 0009): la variante aporta el precio base; las opciones lo ajustan.
 
-# 25. Por definir y estado de implementación
-
-## Por definir
-
-No hay temas abiertos. Decisiones vigentes: roles (ADR 0002), hosting (ADR 0003), login (ADR 0004), testing (mínimo: pgTAP de RLS), accesibilidad (§14), uso razonable (§20), sitios de cliente (ADR 0007), analytics (**fuera de alcance por ahora**), observabilidad (salud vía `ops/README.md`).
-
-## Estado de implementación
-
-**Hecho**: migración inicial completa (esquema + RLS + Storage + `delete_business`); bootstrap dev con `ops provision`; CLI `ops` de tenants; login del admin (ADR 0004); panel admin (CRUD + datos del negocio + imágenes); cobro del panel (`panel_access_*` + gate RLS + corte manual); carta personalizable (ADR 0009); `demo-site` (shell SSG + catálogo en vivo + carrito + WhatsApp); operación continua mensual (`ops/README.md`).
+# 25. Pendiente
 
 **Pendiente**: sitios a medida (`apps/site-<slug>`) y su deploy por dominio (el patrón ya está probado en `demo-site`); ejecución de la suite pgTAP (requiere RAM para Docker); revisión manual de accesibilidad en cada feature.

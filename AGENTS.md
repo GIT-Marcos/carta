@@ -1,14 +1,17 @@
 # AGENTS.md — pedidos (Astro + Supabase)
 
-## Estado del proyecto (leer antes de proponer, planear o escribir código)
+## Estado del proyecto - Siempre leer y tener en cuenta antes de cualquier petición
 
-- Proyecto en **etapa temprana**, en desarrollo activo. No es producción avanzada.
+| Planificación | Desarrollo | Despliegue | Producción |
+|------------------------------------------------------|
+|               |      X     |            |            |
+
 - **Un solo desarrollador** (el operador). Sin equipo, sin reviewers humanos, sin CI, sin guardias.
-- Hoy opera **un negocio de prueba** (`cliente-demo`) y `demo-site`. Escala objetivo: **decenas de negocios**, no miles de usuarios ni tráfico masivo.
+- Hoy opera **un negocio de prueba** (`cliente-demo`) y `demo-site`. Escala objetivo: **4 - 12 negocios**, no miles de usuarios ni tráfico masivo.
 - Infraestructura: **Supabase plan gratuito** (límite global compartido) y **Cloudflare Pages** estático. **Un solo ambiente**: se desarrolla contra el remoto; no hay staging.
 - Fuera de alcance por decisión (README §25): planes/tiers, pagos, analytics, error tracking, uptime tools, UI tests/E2E, backups automáticos.
 
-**Regla de envergadura:** no diseñes para problemas que el proyecto no tiene. Alta disponibilidad, colas, cachés, feature flags, microservicios, orquestación, observabilidad empresarial, migraciones por fases, tests E2E… no corresponden salvo pedido explícito del desarrollador. Ante la duda, dimensioná para "1 dev, free tier, decenas de negocios".
+**Regla de envergadura:** no diseñes para problemas que el proyecto no tiene. Alta disponibilidad, colas, cachés, feature flags, microservicios, orquestación, observabilidad empresarial, migraciones por fases, tests E2E… no corresponden salvo pedido explícito del desarrollador. Ante la duda, dimensioná para el objetico del proyecto.
 
 ## Quick Start
 
@@ -79,7 +82,7 @@ Solo para features riesgosas y antes de implementar, en `docs/specs/`: **1 pági
 ### Verificación (obligatoria)
 
 - Terminar una tarea = correr `npm run check -w @pedidos/<workspace>`.
-- Si falla: diagnosticar la causa, **detenerse e informar al desarrollador**. No corregir por cuenta propia (evita loops de escritura y gasto de tokens).
+- Si falla: diagnosticar la causa, **detenerse -> buscar la causa -> informar al desarrollador**. No corregir por cuenta propia (evita loops de escritura y gasto de tokens).
 - No hay CI ni hook pre-commit: esta regla es el gate.
 
 ## Desarrollo
