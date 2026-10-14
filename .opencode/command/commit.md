@@ -1,5 +1,6 @@
 ---
 description: Crea un commit conventional con vista previa y confirmación
+agent: committer
 ---
 
 # /commit
@@ -9,9 +10,8 @@ Crea un commit conventional de todos los cambios detectados.
 **Uso:**
 
 - `/commit` — ejecuta el flujo completo
-- `/commit --no-verify` — salta los hooks pre-commit
 
-## Flujo
+## Flujo - OBLIGATORIO SEGUIR TODAS LAS ETAPAS
 
 1. Ejecuta `git status` para identificar todos los archivos modificados, nuevos y eliminados. Si el working tree está limpio, informa al usuario y termina. **Restricción**: deben incluirse TODOS los cambios detectados, no seleccionar archivos individualmente ni omitir ninguno.
 
@@ -46,11 +46,4 @@ Crea un commit conventional de todos los cambios detectados.
      - "Editar mensaje" → muestra el mensaje actual y permite al usuario escribir uno nuevo antes de commitear
      - "Cancelar" → no hace nada, termina
 
-7. Si el usuario confirma o edita, ejecuta el commit con la herramienta bash:
-    - Si el argumento `$ARGUMENTS` contiene `--no-verify`, usa: `git add -A && git commit --no-verify -m "<mensaje>"`
-    - Si no: `git add -A && git commit -m "<mensaje>"`
-
----
-## Obligatorio:
-
-TIENES PROHIBIDO MODIFICAR EL CÓDIGO DEL PROYECTO; SOLO TE LIMITAS A LEERLO Y USARLO COMO REFERENCIA EN LA CREACIÓN DE COMMITS.
+7. Si el usuario confirma o edita, ejecuta el commit con la herramienta bash: `git add -A && git commit -m "<mensaje>"`

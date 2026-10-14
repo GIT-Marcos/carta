@@ -1,5 +1,23 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "permission": {
+    "supabase_apply_migration": "deny",
+    "edit": {
+      "*": "allow",
+      ".githooks/*": "ask",
+      "scripts/pre-commit-check.mjs": "ask",
+      ".opencode/opencode.jsonc": "ask"
+    },
+    "bash": {
+      "*": "allow",
+      "git commit*": "deny",
+      "git push*": "deny",
+      "supabase db push*": "deny",
+      "supabase db reset*": "deny",
+      "supabase link*": "deny",
+      "npm run deploy*": "ask"
+    }
+  },
   "mcp": {
     "context7": {
       "type": "remote",

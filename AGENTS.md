@@ -17,6 +17,7 @@
 
 ```bash
 npm install                          # todos los workspaces
+npm run hooks:install                # activa el hook pre-commit (una vez por clon)
 npm run dev:admin                    # panel central (puerto 4321)
 npm run dev:demo-site                # sitio de prueba
 npm run build                        # build:admin + build:demo-site
@@ -37,7 +38,8 @@ packages/
   core/           @pedidos/core — lógica y tipos compartidos (tipos, precios, tags, carrito)
   ui/             @pedidos/ui — estilos y bootstrap de storefront (`bootstrapStorefront`)
 ops/              @pedidos/ops — CLI del desarrollador (provision, miembros, panel access, GC)
-scripts/          check-site-slug.mjs (guard de build de sitios) y deploy.mjs
+scripts/          check-site-slug.mjs (guard de build de sitios), pre-commit-check.mjs (hook) y deploy.mjs
+.githooks/        hook pre-commit (git core.hooksPath; instalar con npm run hooks:install)
 deploy.config.mjs manifiesto de deploy (targets, wrangler, rama de producción)
 supabase/         migraciones (fuente de verdad del esquema) y tests de RLS
 ```
@@ -75,6 +77,10 @@ supabase/         migraciones (fuente de verdad del esquema) y tests de RLS
 - **Riesgoso** (RLS, esquema, multi-archivo, difícil de revertir): agente **plan** → sesión nueva → **Build** → `@reviewer`.
 - **Decisión de arquitectura:** ADR en `docs/adr/` (plantilla `template.md`).
 
+### Commits y publicación
+
+Los commits los crea **solo** el agente `committer` (vía `/commit`); el resto de agentes tiene `git commit`/`git push` denegados por permisos. Push: lo ejecuta el desarrollador. Deploy (`npm run deploy`): el agente puede pedirlo, pero requiere aprobación explícita.
+
 ### Specs
 
 Solo para features riesgosas y antes de implementar, en `docs/specs/`: **1 página** con problema, boundary (qué NO incluye), entidades/archivos que toca y criterios de aceptación verificables. Se **borra al implementar** (el commit conserva el porqué).
@@ -83,7 +89,7 @@ Solo para features riesgosas y antes de implementar, en `docs/specs/`: **1 pági
 
 - Terminar una tarea = correr `npm run check -w @pedidos/<workspace>`.
 - Si falla: diagnosticar la causa, **detenerse -> buscar la causa -> informar al desarrollador**. No corregir por cuenta propia (evita loops de escritura y gasto de tokens).
-- No hay CI ni hook pre-commit: esta regla es el gate.
+- No hay CI; el hook pre-commit local corre el check de los workspaces afectados (instalar una vez: `npm run hooks:install`). La regla sigue siendo el gate para el agente.
 
 ## Desarrollo
 
