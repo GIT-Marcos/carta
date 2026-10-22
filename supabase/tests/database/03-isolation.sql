@@ -23,6 +23,12 @@ insert into public.categories (id, business_id, name, is_active, is_available) o
 values (1, 1, 'Cat A', true, true),
        (2, 2, 'Cat B', true, true);
 
+-- `overriding system value` no adelanta la secuencia identity: realinearla al
+-- max(id) insertado para que los inserts naturales no colisionen con los ids
+-- literales del setup (sin esto la secuencia queda en 1 → duplicate key).
+select setval(pg_get_serial_sequence('public.categories', 'id'),
+              (select max(id) from public.categories));
+
 -- ── Como miembro de A ─────────────────────────────────────────────────
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
@@ -53,21 +59,26 @@ select lives_ok(
 select throws_ok(
   $$ insert into public.categories (business_id, name) values (2, 'Intruso') $$,
   '42501',
+  'new row violates row-level security policy for table "categories"',
   'A no puede insertar en el negocio B'
 );
 
+-- Postgres exige que un WITH con statement modificador de datos esté en el
+-- nivel superior del statement: el CTE va afuera, el test adentro.
+with u as (
+  update public.categories set name = 'Hack' where business_id = 2 returning 1
+)
 select is(
-  (with u as (
-     update public.categories set name = 'Hack' where business_id = 2 returning 1
-   ) select count(*)::int from u),
+  (select count(*)::int from u),
   0,
   'A no puede actualizar categorías de B'
 );
 
+with d as (
+  delete from public.categories where business_id = 2 returning 1
+)
 select is(
-  (with d as (
-     delete from public.categories where business_id = 2 returning 1
-   ) select count(*)::int from d),
+  (select count(*)::int from d),
   0,
   'A no puede borrar categorías de B'
 );
@@ -76,12 +87,14 @@ select is(
 select throws_ok(
   $$ update public.businesses set panel_access_until = '2099-01-01' where id = 1 $$,
   '42501',
+  'permission denied for table businesses',
   'A no puede autoextenderse el cobro del panel'
 );
 
 select throws_ok(
   $$ update public.businesses set slug = 'otro-slug' where id = 1 $$,
   '42501',
+  'permission denied for table businesses',
   'A no puede cambiar el slug (identidad pública)'
 );
 
@@ -114,6 +127,7 @@ select is(
 select throws_ok(
   $$ insert into public.categories (business_id, name) values (1, 'Intruso') $$,
   '42501',
+  'new row violates row-level security policy for table "categories"',
   'B no puede insertar en el negocio A'
 );
 
