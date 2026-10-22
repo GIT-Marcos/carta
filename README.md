@@ -169,4 +169,4 @@ La plataforma almacena solo datos del negocio (catálogo, membresías, contacto,
 
 # 25. Pendiente
 
-**Pendiente**: sitios a medida (`apps/site-<slug>`) y su deploy por dominio (el patrón ya está probado en `demo-site`); ejecución de la suite pgTAP (requiere RAM para Docker); revisión manual de accesibilidad en cada feature.
+**Pendiente**: sitios a medida (`apps/site-<slug>`) y su deploy por dominio (el patrón ya está probado en `demo-site`); ejecución de la suite pgTAP; revisión manual de accesibilidad en cada feature.

@@ -10,8 +10,10 @@ proyecto en estado **cero absoluto**: sin tablas en `public`, sin historial de
 migraciones, sin filas en `auth.users` — a menos que `$ARGUMENTS` contenga
 `--keep-users` (entonces los usuarios se conservan).
 
-Proyecto remoto (workflow remote-only, sin stack local): `yfpwlcagoblbkvhtmmso`.
+Proyecto remoto (workflow remote-only): `yfpwlcagoblbkvhtmmso`.
 Todo se ejecuta por MCP; no uses CLI ni Docker.
+
+> **No confundir:** `supabase db reset` (CLI) opera SOLO contra el stack local — es seguro y rutinario, parte del flujo de tests pgTAP (`ops/README.md §11`). Este comando `/db-reset` destruye la base **REMOTA**; no son intercambiables.
 
 ## REGLAS INVIOLABLES
 

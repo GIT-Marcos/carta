@@ -24,7 +24,7 @@ npm run build                        # build:admin + build:demo-site
 npm run check -w @pedidos/admin      # typecheck de un workspace (idem demo-site, core, ui, ops)
 npm run deploy -- admin              # build + Direct Upload a Cloudflare Pages
 npm run ops -- <cmd>                 # CLI de tenants (procedimientos en ops/README.md)
-npm run test:db                      # pgTAP RLS (requiere stack local Docker; pendiente por RAM)
+npm run test:db                      # pgTAP RLS (requiere stack local Docker)
 ```
 
 ## Estructura
@@ -95,7 +95,7 @@ Solo para features riesgosas y antes de implementar, en `docs/specs/`: **1 pági
 
 - Node ≥ 22.12.0. `esbuild` en allowScripts.
 - Nunca instalar dependencias en la raíz: `npm i <pkg> -w @pedidos/<workspace>`.
-- **DB remote-only:** sin `supabase start` (la máquina no tiene RAM para Docker); migraciones con `supabase link` + `db push` y SQL ad-hoc vía MCP. La suite pgTAP corre en local cuando haya RAM.
+- **DB remote-only:** el desarrollo corre contra el remoto (migraciones con `supabase link` + `db push`, SQL ad-hoc vía MCP). El stack local (`supabase start`) se usa únicamente para tests de RLS y validación de migraciones (§Testing).
 - **Sin seed SQL:** el negocio/usuario de desarrollo se crea con `npm run ops -- provision`; el catálogo se carga desde el panel. Credenciales dev: `demo@pedidos.tests`.
 - **Backups:** no hay automáticos en free; exportar con `supabase db dump` (procedimiento en `ops/README.md`).
 - **Typecheck:** script `check` por workspace (`astro check` en apps; `tsc --noEmit` en core/ui/ops).
