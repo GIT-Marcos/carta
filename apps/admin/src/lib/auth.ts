@@ -1,6 +1,11 @@
 import { supabase } from './supabase';
 import type { User } from '@supabase/supabase-js';
 
+// Política de contraseñas: la fuente de verdad es el dashboard de Supabase
+// (Authentication → Policies, "Minimum password length"). Mantener este valor
+// alineado manualmente; el servidor siempre aplica la validación real.
+export const PASSWORD_MIN_LENGTH = 8;
+
 let guardRegistered = false;
 
 function registerSignOutGuard(): void {

@@ -1,3 +1,8 @@
+# supabase config diff — compara config.toml contra el proyecto remoto.
+# supabase config pull — trae la config del remoto hacia config.toml.
+# supabase config push — empuja lo que config.toml declara hacia el proyecto remoto (incluida la sección [auth]).
+# config.toml declara valores pensados para el stack local que divergen A PROPÓSITO del dashboard real.
+# ---------------------------------------------------------------------------------------------------------------
 # For detailed configuration reference documentation, visit:
 # https://supabase.com/docs/guides/local-development/cli/config
 # A string used to distinguish different Supabase projects on the same host. Defaults to the
@@ -171,7 +176,7 @@ enable_anonymous_sign_ins = false
 # Allow/disallow testing manual linking of accounts
 enable_manual_linking = false
 # Passwords shorter than this value will be rejected as weak. Minimum 6, recommended 8 or more.
-minimum_password_length = 6
+minimum_password_length = 8
 # Passwords that do not meet the following requirements will be rejected as weak. Supported values
 # are: `letters_digits`, `lower_upper_letters_digits`, `lower_upper_letters_digits_symbols`
 password_requirements = ""
