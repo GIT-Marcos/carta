@@ -1,6 +1,5 @@
 import { h, clear } from './ui';
 import {
-  labeledField,
   textInput,
   formErrorMessage,
   showFormError,
@@ -10,6 +9,39 @@ import {
 import { changePassword, authErrorMessage, PASSWORD_MIN_LENGTH } from './auth';
 import type { AppContext } from './types';
 
+interface ToggleableInput {
+  field: HTMLElement;
+  input: HTMLInputElement;
+  toggle: HTMLButtonElement;
+}
+
+function passwordWithToggle(
+  labelText: string,
+  name: string,
+  autocomplete: 'current-password' | 'new-password',
+): ToggleableInput {
+  const input = textInput(name, '', 'password');
+  input.required = true;
+  input.autocomplete = autocomplete;
+
+  const toggle = h(
+    'button',
+    { class: 'btn btn--link', type: 'button', 'aria-pressed': 'false' },
+    'Mostrar',
+  );
+  toggle.addEventListener('click', () => {
+    const visible = input.type === 'password';
+    input.type = visible ? 'text' : 'password';
+    toggle.textContent = visible ? 'Ocultar' : 'Mostrar';
+    toggle.setAttribute('aria-pressed', String(visible));
+  });
+
+  const row = h('div', { class: 'field__row' }, input, toggle);
+  const field = h('div', { class: 'field' });
+  field.append(h('label', { class: 'field__label', for: input.id }, labelText), row);
+  return { field, input, toggle };
+}
+
 export async function mountAccount(root: HTMLElement, _ctx: AppContext): Promise<void> {
   clear(root);
 
@@ -17,26 +49,23 @@ export async function mountAccount(root: HTMLElement, _ctx: AppContext): Promise
   header.append(h('h2', { class: 'section__title' }, 'Cuenta'));
 
   const form = h('form', { class: 'modal__form' });
-  const current = textInput('current', '', 'password');
-  current.required = true;
-  current.autocomplete = 'current-password';
-  const newPassword = textInput('new', '', 'password');
-  newPassword.required = true;
-  newPassword.autocomplete = 'new-password';
-  newPassword.minLength = PASSWORD_MIN_LENGTH;
-  const confirmation = textInput('confirmation', '', 'password');
-  confirmation.required = true;
-  confirmation.autocomplete = 'new-password';
-  confirmation.minLength = PASSWORD_MIN_LENGTH;
+  const current = passwordWithToggle('Contraseña actual', 'current', 'current-password');
+  const newPassword = passwordWithToggle('Nueva contraseña', 'new', 'new-password');
+  newPassword.input.minLength = PASSWORD_MIN_LENGTH;
+  const confirmation = passwordWithToggle('Confirmar contraseña', 'confirmation', 'new-password');
+  confirmation.input.minLength = PASSWORD_MIN_LENGTH;
+  const fields = [current, newPassword, confirmation];
+
   const status = h('p', { class: 'form__status', role: 'status' });
   status.hidden = true;
 
   form.append(
     formErrorMessage(),
-    labeledField('Contraseña actual', current),
-    labeledField('Nueva contraseña', newPassword),
-    labeledField('Confirmar contraseña', confirmation),
+    current.field,
+    newPassword.field,
+    confirmation.field,
     h('button', { class: 'btn btn--primary', type: 'submit' }, 'Cambiar contraseña'),
+    status,
   );
 
   form.addEventListener('submit', async (event) => {
@@ -53,11 +82,14 @@ export async function mountAccount(root: HTMLElement, _ctx: AppContext): Promise
 
     try {
       await changePassword(currentPassword, password);
-      current.value = '';
-      newPassword.value = '';
-      confirmation.value = '';
-      status.textContent = 'Contraseña actualizada. Tus otras sesiones se cerraron.';
+      for (const { input, toggle } of fields) {
+        input.value = '';
+        input.type = 'password';
+        toggle.textContent = 'Mostrar';
+        toggle.setAttribute('aria-pressed', 'false');
+      }
       status.hidden = false;
+      status.textContent = 'Contraseña actualizada. Tus otras sesiones se cerraron.';
     } catch (error) {
       showFormError(form, authErrorMessage(error));
     }
