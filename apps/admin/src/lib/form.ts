@@ -20,8 +20,12 @@ export function labeledBlock(labelText: string, control: HTMLElement): HTMLEleme
   return field;
 }
 
-export function textInput(name: string, value?: string | null): HTMLInputElement {
-  const input = h('input', { class: 'field__input', type: 'text', name, id: nextId(name) });
+export function textInput(
+  name: string,
+  value?: string | null,
+  type: 'text' | 'password' = 'text',
+): HTMLInputElement {
+  const input = h('input', { class: 'field__input', type, name, id: nextId(name) });
   input.value = value ?? '';
   return input;
 }

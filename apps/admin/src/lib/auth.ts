@@ -57,12 +57,27 @@ export async function updatePassword(password: string): Promise<void> {
   if (error) throw error;
 }
 
+// Requiere la contraseña actual: el servidor la valida cuando
+// "Require current password when updating" está activo en el dashboard
+// (los flujos de recuperación quedan exentos a nivel servidor).
+// El nombre snake_case corresponde a supabase-js 2.117.1
+// (UserAttributes.current_password); verificar el tipo si se actualiza el paquete.
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  const { error } = await supabase.auth.updateUser({
+    password: newPassword,
+    current_password: currentPassword,
+  });
+  if (error) throw error;
+}
+
 const KNOWN_AUTH_MESSAGES: Record<string, string> = {
   invalid_credentials: 'Email o contraseña incorrectos.',
   over_email_send_rate_limit: 'Demasiados intentos. Esperá un momento y volvé a intentar.',
   weak_password: 'La contraseña es demasiado débil.',
   same_password: 'La nueva contraseña no puede ser igual a la anterior.',
   email_not_confirmed: 'El email aún no fue confirmado.',
+  current_password_invalid: 'La contraseña actual es incorrecta.',
+  current_password_required: 'Ingresá tu contraseña actual para cambiarla.',
 };
 
 export function authErrorMessage(error: unknown): string {

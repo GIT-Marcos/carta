@@ -5,6 +5,7 @@ import { mountProducts } from './products';
 import { mountVariants } from './variants';
 import { mountPromotions } from './promotions';
 import { mountBusiness } from './business';
+import { mountAccount } from './account';
 import type { AppContext, Business } from './types';
 
 interface Section {
@@ -19,6 +20,7 @@ const sections: Section[] = [
   { id: 'variants', label: 'Variantes', mount: mountVariants },
   { id: 'promotions', label: 'Promociones', mount: mountPromotions },
   { id: 'business', label: 'Negocio', mount: mountBusiness },
+  { id: 'account', label: 'Cuenta', mount: mountAccount },
 ];
 
 async function resolveBusiness(): Promise<Business | null> {
