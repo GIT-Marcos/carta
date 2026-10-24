@@ -14,7 +14,7 @@ export interface Category {
   business_id: number;
   name: string;
   description: string | null;
-  priority: number;
+  sort_order: number;
   is_active: boolean;
   is_available: boolean;
 }
@@ -28,6 +28,7 @@ export interface Product {
   image_path: string | null;
   dietary_tags: DietaryTag[];
   allergens: Allergen[];
+  sort_order: number;
   is_active: boolean;
   is_available: boolean;
 }

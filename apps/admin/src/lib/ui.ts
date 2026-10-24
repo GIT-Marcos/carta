@@ -59,6 +59,44 @@ export function showFormDialog(title: string, form: HTMLFormElement): HTMLDialog
   return dialog;
 }
 
+export function reorderCell(options: {
+  label: string;
+  isFirst: boolean;
+  isLast: boolean;
+  onMove: (delta: -1 | 1) => void;
+}): HTMLElement {
+  const wrap = h('div', { class: 'order-actions' });
+
+  const up = h(
+    'button',
+    {
+      class: 'btn btn--link',
+      type: 'button',
+      'aria-label': `Subir ${options.label}`,
+      title: 'Subir',
+    },
+    '↑',
+  );
+  up.disabled = options.isFirst;
+  up.addEventListener('click', () => options.onMove(-1));
+
+  const down = h(
+    'button',
+    {
+      class: 'btn btn--link',
+      type: 'button',
+      'aria-label': `Bajar ${options.label}`,
+      title: 'Bajar',
+    },
+    '↓',
+  );
+  down.disabled = options.isLast;
+  down.addEventListener('click', () => options.onMove(1));
+
+  wrap.append(up, down);
+  return wrap;
+}
+
 export function imageField(
   entity: 'product' | 'variant' | 'business',
   entityId: number,

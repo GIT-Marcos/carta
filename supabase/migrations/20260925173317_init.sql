@@ -38,11 +38,12 @@ create table public.categories (
   business_id bigint not null references public.businesses(id) on delete cascade,
   name citext not null,
   description text,
-  priority integer not null default 0,
+  sort_order integer not null default 0,
   is_available boolean not null default true,
   is_active boolean not null default true,
   constraint categories_business_name_key unique (business_id, name),
   constraint categories_id_business_key unique (id, business_id),
+  constraint categories_sort_order_check check (sort_order >= 0),
   constraint categories_state_check check (is_active or not is_available)
 );
 
@@ -55,6 +56,7 @@ create table public.products (
   image_path text,
   dietary_tags text[] not null default '{}',
   allergens text[] not null default '{}',
+  sort_order integer not null default 0,
   is_available boolean not null default true,
   is_active boolean not null default true,
   constraint products_business_name_key unique (business_id, name),
@@ -71,6 +73,7 @@ create table public.products (
     check (allergens <@ array[
       'gluten','lacteos','huevo','soja','mani','frutos_secos','pescado','mariscos','mostaza','sesamo','apio','sulfitos'
     ]::text[]),
+  constraint products_sort_order_check check (sort_order >= 0),
   constraint products_state_check check (is_active or not is_available)
 );
 
@@ -78,6 +81,10 @@ comment on column public.products.dietary_tags is
   'Etiquetas dietarias predefinidas (lista fija validada). Fuente en packages/core/src/tags.ts.';
 comment on column public.products.allergens is
   'Alérgenos predefinidos (lista fija validada). Fuente en packages/core/src/tags.ts.';
+comment on column public.categories.sort_order is
+  'Orden de presentación por negocio (ascendente, denso 0..N-1). Lo mantiene el panel vía reorder_category; los ítems nuevos van al final.';
+comment on column public.products.sort_order is
+  'Orden dentro de la categoría (category_id nulo = "Sin categoría"). Ascendente, denso. Lo mantiene el panel vía reorder_product.';
 
 create table public.variants (
   id bigint generated always as identity primary key,
@@ -218,6 +225,53 @@ revoke all on function private.can_manage(bigint) from public, anon, authenticat
 grant usage on schema private to authenticated;
 grant execute on function private.is_member(bigint) to authenticated;
 grant execute on function private.can_manage(bigint) to authenticated;
+
+-- ── Orden del catálogo ─────────────────────────────────
+-- El orden es estado derivado: la DB lo asigna al insertar (al final) y la RPC
+-- al reordenar. Sin unique a propósito: al borrar una categoría sus productos
+-- pasan a category_id null y podrían colisionar en ese scope.
+create or replace function private.set_category_sort_order()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  select coalesce(max(sort_order), -1) + 1
+    into new.sort_order
+    from public.categories
+   where business_id = new.business_id;
+  return new;
+end;
+$$;
+
+create or replace function private.set_product_sort_order()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  select coalesce(max(sort_order), -1) + 1
+    into new.sort_order
+    from public.products
+   where business_id = new.business_id
+     and category_id is not distinct from new.category_id;
+  return new;
+end;
+$$;
+
+create trigger categories_set_sort_order
+  before insert on public.categories
+  for each row execute function private.set_category_sort_order();
+
+create trigger products_set_sort_order
+  before insert on public.products
+  for each row execute function private.set_product_sort_order();
+
+create trigger products_category_move_sort_order
+  before update of category_id on public.products
+  for each row
+  when (new.category_id is distinct from old.category_id)
+  execute function private.set_product_sort_order();
 
 -- ── RLS: habilitada en TODAS las tablas ────────────────
 alter table public.businesses enable row level security;
@@ -371,7 +425,8 @@ revoke truncate, references, trigger, maintain
 
 -- ── Índices ────────────────────────────────────────────
 create index business_memberships_business_id_idx on public.business_memberships (business_id);
-create index categories_business_priority_idx on public.categories (business_id, priority);
+create index categories_business_sort_order_idx on public.categories (business_id, sort_order);
+create index products_business_category_sort_order_idx on public.products (business_id, category_id, sort_order);
 create index products_category_id_idx on public.products (category_id);
 create index variants_product_id_idx on public.variants (product_id);
 create index promotion_items_business_id_idx on public.promotion_items (business_id);
@@ -473,6 +528,147 @@ $$;
 
 revoke all on function public.save_promotion(bigint, bigint, text, text, integer[], numeric, boolean, boolean, jsonb) from public, anon;
 grant execute on function public.save_promotion(bigint, bigint, text, text, integer[], numeric, boolean, boolean, jsonb) to authenticated;
+
+-- ── Orden del catálogo: RPCs ───────────────────────────
+-- Reordenan/densifican el scope completo (0..N-1) en una transacción. El cliente
+-- manda solo el ítem y su índice destino; nunca manda el array completo.
+-- reindex_products densifica por el orden actual (p_by_name false) o reordena
+-- alfabéticamente (true; se usa tras borrar una categoría).
+create or replace function public.reorder_category(
+  p_category_id bigint,
+  p_new_index integer
+)
+returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_business_id bigint;
+  v_ids bigint[];
+  v_len integer;
+  v_index integer;
+begin
+  select business_id into v_business_id
+    from public.categories
+   where id = p_category_id;
+  if v_business_id is null then
+    raise exception 'Categoría inexistente o sin permiso';
+  end if;
+
+  perform 1 from public.categories where business_id = v_business_id for update;
+  select array_agg(id order by sort_order, name) into v_ids
+    from public.categories
+   where business_id = v_business_id;
+
+  v_ids := array_remove(v_ids, p_category_id);
+  v_len := coalesce(array_length(v_ids, 1), 0);
+  v_index := greatest(0, least(p_new_index, v_len));
+  v_ids := v_ids[1:v_index] || p_category_id || v_ids[(v_index + 1):v_len];
+
+  update public.categories c
+     set sort_order = ordered.ord - 1
+    from unnest(v_ids) with ordinality as ordered(id, ord)
+   where c.id = ordered.id;
+end;
+$$;
+
+create or replace function public.reorder_product(
+  p_product_id bigint,
+  p_new_index integer
+)
+returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_business_id bigint;
+  v_category_id bigint;
+  v_ids bigint[];
+  v_len integer;
+  v_index integer;
+begin
+  select business_id, category_id
+    into v_business_id, v_category_id
+    from public.products
+   where id = p_product_id;
+  if v_business_id is null then
+    raise exception 'Producto inexistente o sin permiso';
+  end if;
+
+  perform 1 from public.products
+   where business_id = v_business_id
+     and category_id is not distinct from v_category_id
+   for update;
+  select array_agg(id order by sort_order, name) into v_ids
+    from public.products
+   where business_id = v_business_id
+     and category_id is not distinct from v_category_id;
+
+  v_ids := array_remove(v_ids, p_product_id);
+  v_len := coalesce(array_length(v_ids, 1), 0);
+  v_index := greatest(0, least(p_new_index, v_len));
+  v_ids := v_ids[1:v_index] || p_product_id || v_ids[(v_index + 1):v_len];
+
+  update public.products p
+     set sort_order = ordered.ord - 1
+    from unnest(v_ids) with ordinality as ordered(id, ord)
+   where p.id = ordered.id;
+end;
+$$;
+
+create or replace function public.reindex_products(
+  p_business_id bigint,
+  p_category_id bigint,
+  p_by_name boolean default false
+)
+returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if p_by_name then
+    with locked as (
+      select id, name
+        from public.products
+       where business_id = p_business_id
+         and category_id is not distinct from p_category_id
+       for update
+    ), ordered as (
+      select id, row_number() over (order by name) - 1 as new_sort_order
+        from locked
+    )
+    update public.products p
+       set sort_order = ordered.new_sort_order
+      from ordered
+     where p.id = ordered.id;
+  else
+    with locked as (
+      select id, sort_order, name
+        from public.products
+       where business_id = p_business_id
+         and category_id is not distinct from p_category_id
+       for update
+    ), ordered as (
+      select id, row_number() over (order by sort_order, name) - 1 as new_sort_order
+        from locked
+    )
+    update public.products p
+       set sort_order = ordered.new_sort_order
+      from ordered
+     where p.id = ordered.id;
+  end if;
+end;
+$$;
+
+revoke all on function public.reorder_category(bigint, integer) from public, anon;
+revoke all on function public.reorder_product(bigint, integer) from public, anon;
+revoke all on function public.reindex_products(bigint, bigint, boolean) from public, anon;
+grant execute on function public.reorder_category(bigint, integer) to authenticated;
+grant execute on function public.reorder_product(bigint, integer) to authenticated;
+grant execute on function public.reindex_products(bigint, bigint, boolean) to authenticated;
 
 -- ── Imágenes (Storage) ─────────────────────────────
 -- Bucket público. Límites del bucket = frontera real

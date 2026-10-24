@@ -1,8 +1,9 @@
 import '@/components/ImageField';
 import { ALLERGENS, DIETARY_TAGS } from '@pedidos/core';
 import { createCrudSection } from './crud';
+import { formatError } from './errors';
 import { supabase } from './supabase';
-import { h, imageField } from './ui';
+import { h, imageField, reorderCell } from './ui';
 import {
   labeledField,
   labeledBlock,
@@ -40,9 +41,10 @@ export async function listProducts(businessId: number): Promise<Product[]> {
   const { data, error } = await supabase
     .from(TABLE)
     .select(
-      'id, business_id, category_id, name, description, image_path, dietary_tags, allergens, is_active, is_available',
+      'id, business_id, category_id, name, description, image_path, dietary_tags, allergens, sort_order, is_active, is_available',
     )
     .eq('business_id', businessId)
+    .order('sort_order')
     .order('name');
   if (error) throw error;
   return (data ?? []) as Product[];
@@ -95,6 +97,28 @@ async function buildForm(
 export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise<void> {
   const businessId = ctx.business.id;
   const categoryName = new Map<number, string>();
+  let reordering = false;
+
+  async function moveProduct(
+    product: Product,
+    newIndex: number,
+    reload: () => Promise<void>,
+  ): Promise<void> {
+    if (reordering) return;
+    reordering = true;
+    try {
+      const { error } = await supabase.rpc('reorder_product', {
+        p_product_id: product.id,
+        p_new_index: newIndex,
+      });
+      if (error) throw error;
+    } catch (error) {
+      window.alert(formatError(error));
+    } finally {
+      reordering = false;
+      await reload();
+    }
+  }
 
   await createCrudSection<Product, ProductPayload>({
     title: 'Productos',
@@ -102,19 +126,48 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
     editLabel: 'Editar producto',
     emptyLabel: 'No hay productos todavía.',
     table: TABLE,
-    columns: ['Nombre', 'Categoría', 'Activo', 'Disponible', 'Acciones'],
+    columns: ['Nombre', 'Categoría', 'Orden', 'Activo', 'Disponible', 'Acciones'],
     list: async (id) => {
       const [products, categories] = await Promise.all([listProducts(id), listCategories(id)]);
       categoryName.clear();
-      for (const category of categories) categoryName.set(category.id, category.name);
-      return products;
+      const categoryRank = new Map<number, number>();
+      categories.forEach((category, index) => {
+        categoryName.set(category.id, category.name);
+        categoryRank.set(category.id, index);
+      });
+      const rankOf = (categoryId: number | null): number =>
+        categoryId == null ? categories.length : (categoryRank.get(categoryId) ?? categories.length);
+      return products.sort((a, b) => {
+        const byCategory = rankOf(a.category_id) - rankOf(b.category_id);
+        if (byCategory !== 0) return byCategory;
+        if (a.sort_order !== b.sort_order) return a.sort_order - b.sort_order;
+        return a.name.localeCompare(b.name, 'es');
+      });
     },
-    cells: (product) => [
-      h('td', {}, product.name),
-      h('td', {}, product.category_id != null ? (categoryName.get(product.category_id) ?? '—') : '—'),
-      h('td', {}, product.is_active ? 'Sí' : 'No'),
-      h('td', {}, product.is_available ? 'Sí' : 'No'),
-    ],
+    cells: (product, { rows, reload }) => {
+      const scope = rows.filter((row) => row.category_id === product.category_id);
+      const index = scope.findIndex((row) => row.id === product.id);
+      return [
+        h('td', {}, product.name),
+        h(
+          'td',
+          {},
+          product.category_id != null ? (categoryName.get(product.category_id) ?? '—') : '—',
+        ),
+        h(
+          'td',
+          {},
+          reorderCell({
+            label: product.name,
+            isFirst: index <= 0,
+            isLast: index === scope.length - 1,
+            onMove: (delta) => void moveProduct(product, index + delta, reload),
+          }),
+        ),
+        h('td', {}, product.is_active ? 'Sí' : 'No'),
+        h('td', {}, product.is_available ? 'Sí' : 'No'),
+      ];
+    },
     buildForm: async (product) => {
       let categories: Category[] = [];
       try {
@@ -133,6 +186,13 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
       is_active: readBoolean(form, 'is_active'),
       is_available: readBoolean(form, 'is_available'),
     }),
+    afterDelete: async (product, deletedBusinessId) => {
+      const { error } = await supabase.rpc('reindex_products', {
+        p_business_id: deletedBusinessId,
+        p_category_id: product.category_id,
+      });
+      if (error) throw error;
+    },
     deleteMessage: (product) =>
       `¿Borrar el producto "${product.name}"? Se borrarán sus variantes.`,
   })(root, ctx);

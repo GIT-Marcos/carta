@@ -68,16 +68,17 @@ export async function loadCatalog(
   ] = await Promise.all([
     supabase
       .from('categories')
-      .select('id, business_id, name, description, priority, is_active, is_available')
+      .select('id, business_id, name, description, sort_order, is_active, is_available')
       .eq('business_id', businessId)
-      .order('priority')
+      .order('sort_order')
       .order('name'),
     supabase
       .from('products')
       .select(
-        'id, business_id, category_id, name, description, image_path, dietary_tags, allergens, is_active, is_available',
+        'id, business_id, category_id, name, description, image_path, dietary_tags, allergens, sort_order, is_active, is_available',
       )
       .eq('business_id', businessId)
+      .order('sort_order')
       .order('name'),
     supabase
       .from('variants')

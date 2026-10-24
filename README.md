@@ -57,6 +57,7 @@ El modelo separa el **producto** (el plato, sin precio) de la **variante** (unid
 
 - **Grupos de opciones** por plato: `min_select` (0 opcional, ≥1 obligatorio) y `max_select` (`null` sin límite); opciones con `price_delta` (0/±) e `is_default`. No se reutilizan ni se anidan. El carrito calcula `variante + Σ price_delta` (§12). Decisión: ADR 0009.
 - **Etiquetas** predefinidas `dietary_tags` y `allergens` (badges en el sitio, §13). La lista vive en `packages/core/src/tags.ts` y en el check de la migración.
+- **Orden**: `categories.sort_order` por negocio y `products.sort_order` por categoría (`category_id` nulo = "Sin categoría"). Ascendente, sin unique; lo mantiene el panel con flechas vía RPC (`reorder_category`, `reorder_product`) y los ítems nuevos van al final. Orden denso (0..N-1): el hueco queda hasta el próximo movimiento. Al borrar una categoría, su catálogo pasa a "Sin categoría" ordenado alfabéticamente como bloque final (descarta el orden manual de ese scope).
 
 # 10. Promociones
 

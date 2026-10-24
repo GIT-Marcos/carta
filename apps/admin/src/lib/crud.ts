@@ -25,7 +25,10 @@ export interface CrudConfig<TEntity extends CrudEntity, TPayload> {
   table: string;
   columns: string[];
   list(businessId: number): Promise<TEntity[]>;
-  cells(entity: TEntity): HTMLElement[];
+  cells(
+    entity: TEntity,
+    helpers: { rows: TEntity[]; reload: () => Promise<void> },
+  ): HTMLElement[];
   buildForm(
     entity: TEntity | null,
     businessId: number,
@@ -33,6 +36,7 @@ export interface CrudConfig<TEntity extends CrudEntity, TPayload> {
   readPayload(form: HTMLFormElement): TPayload;
   deleteMessage(entity: TEntity): string;
   save?(args: CrudSaveArgs<TEntity, TPayload>): Promise<void>;
+  afterDelete?(entity: TEntity, businessId: number): Promise<void>;
 }
 
 export function createCrudSection<TEntity extends CrudEntity, TPayload>(
@@ -90,7 +94,10 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
           ? h('p', { class: 'empty' }, config.emptyLabel)
           : createTable(
               config.columns,
-              rows.map((row) => [...config.cells(row), h('td', {}, rowActions(row))]),
+              rows.map((row) => [
+                ...config.cells(row, { rows, reload }),
+                h('td', {}, rowActions(row)),
+              ]),
             );
 
       root.append(renderHeader(), errorBox, body);
@@ -154,6 +161,17 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
         if (error) throw error;
       } catch (error) {
         window.alert(formatError(error));
+        await reload();
+        return;
+      }
+      if (config.afterDelete) {
+        try {
+          await config.afterDelete(entity, businessId);
+        } catch (error) {
+          window.alert(
+            `El borrado se completó, pero falló el reordenamiento: ${formatError(error)}`,
+          );
+        }
       }
       await reload();
     }
