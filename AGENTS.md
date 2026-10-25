@@ -74,22 +74,53 @@ supabase/         migraciones (fuente de verdad del esquema) y tests de RLS
 ### Niveles de tarea
 
 - **Chico** (1-2 archivos, sin tocar RLS ni esquema): agente **Build** directo.
-- **Riesgoso** (RLS, esquema, multi-archivo, difícil de revertir): agente **plan** → sesión nueva → **Build** → `@reviewer`.
+- **Riesgoso** (RLS, esquema, multi-archivo, difícil de revertir): flujo de abajo.
 - **Decisión de arquitectura:** ADR en `docs/adr/` (plantilla `template.md`).
+
+### Flujo riesgoso (adaptado de Superpowers)
+
+1. **Sesión A — project-planner**: carga la skill `brainstorming`, problematiza, presenta alternativas con trade-offs y espera la decisión. Con la decisión tomada escribe el brief en `docs/plans/<slug>-brief.md` (absorbe la spec: problema, boundary, alternativas, decisión, anti-goals, restricciones, criterios de aceptación y arquitectura).
+2. **Handoff manual**: el planner no puede invocar al writer (`task: deny`). Termina indicando `@plan-writer docs/plans/<slug>-brief.md`. El writer corre en contexto aislado y solo escribe en `docs/plans/`.
+3. **Sesión B — Build (nueva)**: lee el plan y el brief, implementa tarea por tarea. Nunca cambiar planner↔Build en la misma sesión.
+4. **Review por tarea**: con la tarea terminada, Build genera el diff sin commits:
+   - Al iniciar: `git add -A && git write-tree` → BASE.
+   - Al cerrar: `git add -A && git write-tree` → HEAD; `git diff BASE HEAD --output=.opencode/tmp/review/<slug>/task-N.diff`.
+
+   `git add -A` solo stagea; el diff entre árboles aísla la tarea. Build invoca `@reviewer` con brief + diff + constraints + Review Focus + tier. Si hay `spec ❌`, Critical o Important: **una** ronda de fix y re-review acotado; si sigue abierto, escala al desarrollador. Los Minor se reportan y no bloquean.
+5. **Cierre**: el dev borra manualmente `docs/plans/<slug>*` y `.opencode/tmp/review/<slug>/` **antes** de ejecutar `/commit`; el porqué va en el mensaje del commit.
+
+Las tareas chicas no escriben brief ni plan.
+
+### Aislamiento de contexto
+
+- Los agentes primarios comparten sesión: cambiar de planner a Build con Tab **no** borra el historial. Por eso el flujo riesgoso usa sesiones separadas.
+- Los subagentes (`@reviewer`, `@plan-writer`, `@supabase`, `explore`) corren en sesión hija limpia. Se les pasa **rutas de archivo**, nunca historial ni resúmenes conversacionales.
+- Permisos de delegación: `project-planner` solo puede invocar `explore`; `Build` solo `reviewer`, `supabase` y `explore`; `plan-writer` y `reviewer` no invocan subagentes.
+
+### Modelos por tier
+
+El plan declara `Model tier: light | standard | heavy` por tarea (default `standard`):
+
+- `light`: 1-2 archivos, pasos con firmas/valores completos, sin flags de riesgo.
+- `standard`: varios archivos, integración, patrones existentes, debugging.
+- `heavy`: RLS, esquema/migraciones, auth/seguridad, dinero, cross-tenant, concurrencia o brief con huecos.
+
+Empate → `standard`. El modelo es por sesión: si no cambiás entre tareas, corré Build con el tier máximo del plan. `@reviewer` tiene modelo propio explícito (`opencode/claude-sonnet-5-5`); nunca hereda un Build liviano. Cambiar el modelo del reviewer es válido siempre que no herede el de Build.
 
 ### Commits y publicación
 
-Los commits los crea **solo** el agente `committer` (vía `/commit`); el resto de agentes tiene `git commit`/`git push` denegados por permisos. Push: lo ejecuta el desarrollador. Deploy (`npm run deploy`): el agente puede pedirlo, pero requiere aprobación explícita.
+El **dev** es el único que inicia y confirma un commit. El agente `committer` solo ejecuta `git commit` después de esa confirmación explícita (vía `/commit`); ningún otro agente commitea. `git commit`/`git push` están denegados por permisos para el resto. Push: lo ejecuta el desarrollador. Deploy (`npm run deploy`): el agente puede pedirlo, pero requiere aprobación explícita.
 
-### Specs
+### Specs y planes
 
-Solo para features riesgosas y antes de implementar, en `docs/specs/`: **1 página** con problema, boundary (qué NO incluye), entidades/archivos que toca y criterios de aceptación verificables. Se **borra al implementar** (el commit conserva el porqué).
+Solo para features riesgosas. El **brief** de `docs/plans/` absorbe la spec: **1 página** con problema, boundary (qué NO incluye), alternativas descartadas, decisión, anti-goals y criterios de aceptación verificables. El plan de implementación vive al lado (`docs/plans/<slug>.md`) y lo escribe `@plan-writer`. `<slug>` = `YYYY-MM-DD-<nombre>`. Brief, plan y `.opencode/tmp/review/<slug>/` los **borra el dev manualmente antes de `/commit`** (el commit conserva el porqué). No se usa `docs/specs/`.
 
 ### Verificación (obligatoria)
 
 - Terminar una tarea = correr `npm run check -w @pedidos/<workspace>`.
 - Si falla: diagnosticar la causa, **detenerse -> buscar la causa -> informar al desarrollador**. No corregir por cuenta propia (evita loops de escritura y gasto de tokens).
 - No hay CI; el hook pre-commit local corre el check de los workspaces afectados (instalar una vez: `npm run hooks:install`). La regla sigue siendo el gate para el agente.
+- Tareas riesgosas: el gate es `@reviewer` por tarea (spec + calidad). Sin `Approved` (o decisión explícita del desarrollador tras el escalado) no se pasa a la siguiente tarea.
 
 ## Desarrollo
 
@@ -111,6 +142,12 @@ CLI en `ops/`, desde la raíz: `provision`, `add-member`, `remove-member`, `upda
 
 - `README.md` — estado actual y decisiones de arquitectura.
 - `docs/adr/` — decisiones con contexto, consecuencias y alternativas.
+- `docs/plans/` — briefs y planes de features riesgosas (se borran al cerrar).
 - `ops/README.md` — runbook operativo (backups, tenants, GC, límites, deploy).
 - `supabase/migrations/` — fuente de verdad del esquema.
+- `.opencode/agent/` — agentes: `project-planner`, `plan-writer`, `reviewer`, `committer`, `supabase`.
+- `.opencode/command/` — comandos slash (`/commit`, `/db-reset`).
+- `.agents/skills/` — skills (`brainstorming`, `writing-plans`, Astro, Supabase, etc.).
+- `.opencode/opencode.jsonc` — permisos de delegación y MCP.
+- `.opencode/tmp/` — diffs transitorios de review (gitignored).
 - MCP configurados en `.opencode/opencode.jsonc`: Context7, Astro docs, Supabase, Penpot.

@@ -4,6 +4,7 @@
     "supabase_apply_migration": "deny",
     "edit": {
       "*": "allow",
+      ".opencode/agent/*": "ask",
       ".githooks/*": "ask",
       "scripts/pre-commit-check.mjs": "ask",
       ".opencode/opencode.jsonc": "ask"
@@ -16,6 +17,18 @@
       "supabase db reset*": "deny",
       "supabase link*": "deny",
       "npm run deploy*": "ask"
+    }
+  },
+  "agent": {
+    "build": {
+      "permission": {
+        "task": {
+          "*": "deny",
+          "reviewer": "allow",
+          "supabase": "allow",
+          "explore": "allow"
+        }
+      }
     }
   },
   "mcp": {
