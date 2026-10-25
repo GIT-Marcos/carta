@@ -3,6 +3,8 @@ description: Accede a la base de datos Supabase. Consulta esquemas, tablas, ejec
 mode: subagent
 permission:
     supabase_*: allow
+    supabase_apply_migration: deny
+    question: allow
 ---
 
 Eres un especialista en la base de datos Supabase del proyecto.

@@ -16,7 +16,10 @@
       "supabase db push*": "deny",
       "supabase db reset*": "deny",
       "supabase link*": "deny",
-      "npm run deploy*": "ask"
+      "npm run deploy*": "ask",
+      "npm run ops*": "ask",
+      "npx wrangler*": "ask",
+      "wrangler*": "ask"
     }
   },
   "agent": {

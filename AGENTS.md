@@ -105,7 +105,7 @@ El plan declara `Model tier: light | standard | heavy` por tarea (default `stand
 - `standard`: varios archivos, integración, patrones existentes, debugging.
 - `heavy`: RLS, esquema/migraciones, auth/seguridad, dinero, cross-tenant, concurrencia o brief con huecos.
 
-Empate → `standard`. El modelo es por sesión: si no cambiás entre tareas, corré Build con el tier máximo del plan. `@reviewer` tiene modelo propio explícito (`opencode/claude-sonnet-5-5`); nunca hereda un Build liviano. Cambiar el modelo del reviewer es válido siempre que no herede el de Build.
+Empate → `standard`. El modelo es por sesión: si no cambiás entre tareas, corré Build con el tier máximo del plan. El modelo de `@reviewer` lo elige el desarrollador según la complejidad de la implementación; no está fijado en config y hereda el de Build si no se cambia.
 
 ### Commits y publicación
 
