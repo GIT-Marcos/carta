@@ -13,27 +13,32 @@ export interface ListOptions {
   panelDue?: boolean;
 }
 
-function panelUntilDate(business: BusinessRow): Date | null {
-  if (!business.panel_access_until) return null;
-  const [y, m, d] = business.panel_access_until.split('-').map(Number);
-  return new Date(y, m - 1, d);
+function localTodayISO(): string {
+  const today = new Date();
+  const y = today.getFullYear();
+  const m = String(today.getMonth() + 1).padStart(2, '0');
+  const d = String(today.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function calendarDaysBetween(fromISO: string, toISO: string): number {
+  const [fy, fm, fd] = fromISO.split('-').map(Number);
+  const [ty, tm, td] = toISO.split('-').map(Number);
+  return Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(fy, fm - 1, fd)) / 86_400_000);
 }
 
 function panelLabel(business: BusinessRow): string {
+  const until = business.panel_access_until;
+  if (!until) return business.panel_access_enabled ? '-' : 'suspendido';
+  const today = localTodayISO();
+  if (until === today) return `vence hoy (${until})`;
+  if (until < today) return `vencido (${until})`;
   if (!business.panel_access_enabled) return 'suspendido';
-  const until = panelUntilDate(business);
-  if (!until) return '-';
-  const days = Math.ceil((until.getTime() - Date.now()) / 86_400_000);
-  if (days < 0) return `vencido (${business.panel_access_until})`;
-  return `vence en ${days} d (${business.panel_access_until})`;
+  return `vence en ${calendarDaysBetween(today, until)} d (${until})`;
 }
 
 function isPanelDue(business: BusinessRow): boolean {
-  const until = panelUntilDate(business);
-  if (!until) return false;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return until < today;
+  return business.panel_access_until !== null && business.panel_access_until <= localTodayISO();
 }
 
 export async function list(opts: ListOptions): Promise<void> {
@@ -53,7 +58,7 @@ export async function list(opts: ListOptions): Promise<void> {
 
   if (businesses.length === 0) {
     const emptyMessage = opts.panelDue
-      ? 'No hay cobros vencidos'
+      ? 'No hay cobros vencidos ni que vencen hoy'
       : opts.slug
         ? `No existe el negocio "${opts.slug}"`
         : 'No hay negocios registrados';

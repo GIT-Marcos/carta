@@ -75,7 +75,7 @@ program
   .command('list')
   .description('Lista negocios y sus miembros desde la base.')
   .option('--slug <slug>', 'filtrar por negocio')
-  .option('--panel-due', 'muestra solo los negocios con cobro del panel vencido, ordenados por vencimiento')
+  .option('--panel-due', 'muestra solo los negocios con cobro del panel vencido o que vence hoy, ordenados por vencimiento')
   .action(wrap(list));
 
 program

@@ -226,7 +226,7 @@ El sitio se cobra una vez; el acceso al panel, aparte, como servicio recurrente 
 # Fijar/renovar (rehabilita el panel); --until <fecha> para fecha exacta
 npm run ops -- set-panel-access --slug <slug> --months 6
 
-# Vencimientos (manual, sin aviso automático)
+# Vencimientos (detección manual, sin corte automático)
 npm run ops -- list --panel-due
 
 # Corte / reanudación (manual; el sitio público no se afecta)
@@ -234,7 +234,7 @@ npm run ops -- suspend-panel --slug <slug>
 npm run ops -- resume-panel  --slug <slug>
 ```
 
-Plazos menores al mínimo se rechazan salvo `--force`. La suspensión la hace cumplir RLS sobre las escrituras; el panel queda en modo consulta.
+`--panel-due` incluye el negocio desde el día de `panel_access_until` (lo muestra como `vence hoy` ese día y como `vencido` después); la fecha no corta el acceso por sí sola. Plazos menores al mínimo se rechazan salvo `--force`. La suspensión la hace cumplir RLS (`private.can_manage`): se bloquean la lectura/escritura autenticada del catálogo y la escritura de imágenes; el panel no se monta y muestra un aviso con WhatsApp y email de soporte; el sitio público no se afecta.
 
 ## Notas de seguridad
 

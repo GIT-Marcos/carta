@@ -6,6 +6,7 @@ import { mountVariants } from './variants';
 import { mountPromotions } from './promotions';
 import { mountBusiness } from './business';
 import { mountAccount } from './account';
+import { supportEmailHref, supportWhatsAppHref } from '@/data/support';
 import type { AppContext, Business } from './types';
 
 interface Section {
@@ -47,17 +48,57 @@ function renderNoBusiness(root: HTMLElement): void {
   );
 }
 
+function localTodayISO(): string {
+  const today = new Date();
+  const y = today.getFullYear();
+  const m = String(today.getMonth() + 1).padStart(2, '0');
+  const d = String(today.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function formatDateAr(iso: string): string {
+  const [year, month, day] = iso.split('-');
+  return `${day.padStart(2, '0')}/${month.padStart(2, '0')}/${year}`;
+}
+
+function suspensionMessage(business: Business): string {
+  const until = business.panel_access_until;
+  return until && until <= localTodayISO()
+    ? `El acceso al panel ha sido suspendido. El plazo venció el ${formatDateAr(until)}.`
+    : 'El acceso al panel ha sido suspendido.';
+}
+
 function renderPanelSuspended(root: HTMLElement, business: Business): void {
-  const detail = business.panel_access_until
-    ? `El plazo venció el ${business.panel_access_until}.`
-    : 'El acceso fue suspendido por el operador.';
-  root.replaceChildren(
-    h(
-      'p',
-      { class: 'empty' },
-      `El acceso al panel está suspendido. ${detail} Contactá al operador para renovarlo.`,
-    ),
-  );
+  const nodes: Node[] = [h('p', { class: 'empty' }, suspensionMessage(business))];
+
+  const whatsappHref = supportWhatsAppHref();
+  const emailHref = supportEmailHref();
+  if (whatsappHref || emailHref) {
+    const links: (Node | string)[] = [];
+    if (whatsappHref) {
+      links.push(
+        h(
+          'a',
+          {
+            class: 'btn btn--link',
+            href: whatsappHref,
+            target: '_blank',
+            rel: 'noopener noreferrer',
+          },
+          'WhatsApp',
+        ),
+      );
+    }
+    if (whatsappHref && emailHref) links.push(' o ');
+    if (emailHref) {
+      links.push(h('a', { class: 'btn btn--link', href: emailHref }, 'email'));
+    }
+    nodes.push(
+      h('p', { class: 'empty' }, 'Para renovar el acceso, contacte al soporte por ', ...links, '.'),
+    );
+  }
+
+  root.replaceChildren(...nodes);
 }
 
 function renderShell(root: HTMLElement, business: Business): void {

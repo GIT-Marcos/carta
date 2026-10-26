@@ -131,7 +131,7 @@ Supabase Storage (plan gratuito), bucket único, tenencia derivada de la ruta (`
 # 20. Modelo de negocio
 
 - **Producto**: sitios a medida (diseño y desarrollo como servicio). El operador gestiona los negocios; no hay autoservicio.
-- **Suscripción**: no existen planes ni tiers. El acceso al panel se cobra aparte como servicio recurrente (plazo negociado, mínimo 6 meses; medio de pago acordado). Sin cobro automático: `businesses.panel_access_until` + revisión manual (`ops`); el corte es manual.
+- **Suscripción**: no existen planes ni tiers. El acceso al panel se cobra aparte como servicio recurrente (plazo negociado, mínimo 6 meses; medio de pago acordado). Sin cobro automático: `businesses.panel_access_until` es un recordatorio; `ops list --panel-due` incluye el negocio desde el día de vencimiento y el corte lo ejecuta el operador con `ops suspend-panel`. Al suspender, el panel no se monta y muestra un aviso con WhatsApp y email de soporte; el sitio público no se afecta.
 - **Dominios**: gestionados y costeados por el operador.
 - **Infraestructura**: Supabase free tier sin migrar a pago; límites **globales** (500 MB DB, 5 GB egress, 1 GB storage) con política de uso razonable y escalera de umbrales (<60 % normal; 60–79 observar; 80–89 actuar; ≥90 avisar y optimizar). Revisión mensual manual (`ops/README.md`).
 
