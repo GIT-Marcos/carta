@@ -6,12 +6,14 @@ Operación del desarrollador sobre el proyecto Supabase remoto (workflow remote-
 
 - `.env` raíz con `SUPABASE_URL` y `SUPABASE_SECRET_KEY` (solo scripts `ops`; jamás `PUBLIC_*` ni en frontend).
 - Node.js ≥ 22.12.0 y CLI `supabase` (para `db dump` y `db push`).
+- Docker Desktop corriendo (requerido por `supabase db dump`) y proyecto linkeado (`supabase link --project-ref <ref>`) con el CLI logueado (`supabase login`).
 - Migraciones aplicadas (`supabase db push`), sin pendientes.
 
 ## Comandos rápidos
 
 | Operación | Comando |
 |---|---|
+| Backup de datos | `npm run ops -- backup --out <dir>` |
 | Alta de negocio | `npm run ops -- provision --slug <slug> --name "<n>" --email <e> --whatsapp <w> --instagram <i>` |
 | Agregar miembro | `npm run ops -- add-member --slug <slug> --email <email> [--password <pass>]` |
 | Quitar miembro | `npm run ops -- remove-member --slug <slug> --email <email>` |
@@ -30,20 +32,69 @@ Todos los comandos se ejecutan desde la raíz del repo.
 
 ### 1. Backup de la base
 
-Sin backups automáticos ni PITR en free (README §22). Exportar **mensualmente** (y antes de cambios de esquema), fuera del proveedor:
+Sin backups automáticos ni PITR en free (README §22). El respaldo es **manual**: correr **mensualmente** y antes de cambios de esquema o de `delete-business`, con una copia fuera del proveedor (RPO 30 días).
 
 ```bash
-supabase db dump --db-url "$SUPABASE_URL" -f "backup-$(date +%Y%m%d).sql"
+npm run ops -- backup --out "<carpeta-fuera-del-repo>"
 ```
 
-- Storage no está incluido en el dump: exportar el bucket aparte si se quiere respaldar imágenes, o asumir el riesgo.
-- La pérdida máxima depende de la frecuencia de exportación.
+- `--out` es obligatorio. Si la ruta es relativa se resuelve contra el directorio desde donde se invocó npm (`INIT_CWD`), no contra `ops/`; se recomienda una ruta **absoluta y fuera del repo**. Si la carpeta queda dentro del repo, el comando emite una advertencia (no falla).
+- Genera `<dir>/backup-YYYY-MM-DD_HH-mm-ss/` (UTC). Si la carpeta ya existe, falla y nunca sobrescribe. Cualquier falla aborta con exit ≠ 0 y sin carpeta final (escritura atómica: carpeta temporal que se renombra al terminar).
 
-### 2. Restauración (alto nivel)
+**Artefactos y alcance:**
 
-- Solo se puede volver a un punto de exportación manual.
-- Restaurar schema+datos desde el dump; **recrear usuarios de Auth por Dashboard** (el dump no restaura `auth.users` en este flujo).
-- Verificar policies de RLS tras restaurar.
+- `data.sql`: dump data-only de `public` (`businesses`, `business_memberships`, `categories`, `products`, `variants`, `promotions`, `promotion_items`, `option_groups`, `options`). Sin schema, sin `auth`, sin `storage`.
+- `users.json`: todos los usuarios Auth con `id`, `email`, `created_at` y `last_sign_in_at`, y todas las membresías con `user_id`, `email`, `business_id` y `business_slug`. Sin passwords ni metadata.
+- `manifest.json`: `created_at`, `project_ref`, `supabase_cli_version`, bytes/SHA-256 de `data.sql` y `users.json`, y `row_counts` de las 9 tablas.
+
+**Frecuencia y retención:** mensual y antes de cambios de esquema o `delete-business`; RPO 30 días. Sin borrado automático: conservar como mínimo la última copia mensual; las anteriores quedan a criterio del operador.
+
+**Verificación:** exit 0; existen los tres archivos; `manifest.json` parsea (`ConvertFrom-Json` en PowerShell); los conteos coinciden con lo esperado; si hay datos, `data.sql` contiene `INSERT INTO` o `COPY` de `"public"` (con o sin comillas).
+
+**Limitaciones:** no incluye imágenes/Storage, schema/RLS/funciones, passwords ni metadata; las rutas de las imágenes pueden quedar colgadas. Los conteos son informativos si hubo escrituras durante el dump: correr en una ventana tranquila.
+
+**Seguridad:** `data.sql` y `users.json` contienen PII; no commitear, restringir su acceso y guardarlos fuera del repo.
+
+### 2. Restauración
+
+Solo se puede volver a un backup manual. Para el remoto se necesita `psql` (o ejecutar `data.sql` desde un contenedor/entorno con PostgreSQL). Para probarlo localmente: levantar el stack (§11), aplicar la migración con `supabase db reset` y cargar el archivo con `docker exec` si no hay `psql`.
+
+1. **Aplicar el esquema** con las migraciones antes de cargar datos: `supabase link --project-ref <nuevo-ref>` y `supabase db push`.
+2. **Preparar la base:** el data-only inserta IDs explícitos y no borra datos. Restaurar solo sobre un proyecto nuevo con las 9 tablas vacías; si ya hay filas, hay conflictos de PK/unique y `--single-transaction` revierte todo. Para reemplazar datos existentes, respaldar y vaciar las 9 tablas antes de cargar (el dump incluye los `setval` de secuencias):
+
+   ```sql
+   truncate table public.businesses, public.business_memberships, public.categories, public.products, public.variants, public.promotions, public.promotion_items, public.option_groups, public.options restart identity cascade;
+   ```
+3. **Recrear/remappear usuarios** desde `users.json`:
+   - **Opción A (recomendada):** crear las cuentas con el **mismo UUID** vía Admin API (`admin.auth.admin.createUser({ id, email })`; el Dashboard y `ops add-member` no permiten fijar el UUID). Así `business_memberships.user_id` sigue válido sin remapeo.
+   - **Opción B:** crear cuentas nuevas y, **después de cargar `data.sql`**, remapear por email. Los usuarios con `email: null` (phone-only) no se pueden remapear por email: solo se recuperan in-place o recreándolos con el mismo UUID y el teléfono original (`createUser({ id, phone, phone_confirm: true })`); sin el teléfono, la cuenta se pierde y la membresía queda huérfana.
+   - Las passwords no están incluidas: reinvitar o resetear. `users.json` es un mapeo auxiliar, no un backup de Auth. En una restauración in-place (mismo proyecto), `auth.users` sobrevive, pero las tablas de `public` deben estar vacías.
+4. **Cargar los datos** con la connection string del **session pooler** por defecto (Dashboard → Settings → Database). La conexión directa solo sirve si la red soporta IPv6 o hay IPv4 add-on (en free la directa es IPv6-only salvo ese add-on). El usuario del session pooler es `postgres.<ref>`, no `postgres`; reemplazá `[YOUR-PASSWORD]` por la password de la base (no por `SUPABASE_SECRET_KEY`) y no la pegues en reportes:
+
+   ```powershell
+   psql "<SESSION_POOLER_URL>" --single-transaction -v ON_ERROR_STOP=1 -c "set session_replication_role = replica;" -f "<backup-dir>\data.sql"
+   ```
+
+   `session_replication_role = replica` evita que los triggers de FK bloqueen la carga (necesario porque `business_memberships.user_id` referencia `auth.users` y los usuarios se recrean aparte). `--single-transaction` revierte todo el restore si una sentencia falla, sin datos parciales.
+5. **Remapear membresías (solo opción B):** con el mapping viejo→nuevo por email, ejecutar por cada usuario remapeado:
+
+   ```sql
+   update public.business_memberships set user_id = '<uuid-nuevo>' where user_id = '<uuid-viejo>';
+   ```
+6. **Verificar membresías huérfanas:** la consulta debe devolver 0 filas.
+
+   ```sql
+   select m.user_id, m.business_id from public.business_memberships m left join auth.users u on u.id = m.user_id where u.id is null;
+   ```
+7. **Verificar conteos y RLS:** comparar las 9 tablas contra `manifest.json` y confirmar que tengan RLS y las policies de la migración. `npm run test:db` asume base limpia e IDs fijos: correrlo sobre un `supabase db reset` limpio, no sobre una base restaurada con datos.
+
+   ```sql
+   select relname from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relrowsecurity order by relname;
+   select policyname, cmd, roles from pg_policies where schemaname = 'public' order by tablename, policyname;
+   ```
+8. **Nuevo proyecto:** actualizar `.env` con `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `PUBLIC_SUPABASE_URL` y `PUBLIC_SUPABASE_PUBLISHABLE_KEY` del proyecto restaurado; verificar con `npm run ops -- list` que apunte al ref nuevo y volver a buildear/redeployar los sitios y el panel (§10, README §21).
+
+Las imágenes/Storage no se restauran: las rutas pueden quedar colgadas. Tampoco se recuperan passwords ni metadata de Auth.
 
 ### 3. Alta de negocio
 
@@ -159,7 +210,7 @@ Los `apps/site-*` se descubren por convención (workspace, proyecto `pedidos-<sl
 
 Checklist del operador, una vez por mes (y antes de cambios de esquema):
 
-1. **Backup** (§1): dump con copia fuera del proveedor (Storage fuera del respaldo; riesgo aceptado).
+1. **Backup** (§1): `npm run ops -- backup --out <dir>`; verificar `manifest.json`. Storage queda fuera (riesgo aceptado).
 2. **Límites** (§8): tamaño de base + egress/storage en el dashboard; aplicar la escalera (README §20).
 3. **GC de huérfanos** (§6): `npm run ops -- gc-images` y, si corresponde, `--yes`.
 4. **Inventario**: `npm run ops -- list`.
@@ -188,4 +239,5 @@ Plazos menores al mínimo se rechazan salvo `--force`. La suspensión la hace cu
 ## Notas de seguridad
 
 - `SUPABASE_SECRET_KEY` (rol `service_role`): solo `ops` y este runbook; jamás en frontend, `PUBLIC_*` ni el repo.
+- `data.sql` y `users.json` contienen PII; no commitearlos, restringir su acceso y almacenarlos fuera del repo.
 - Nunca editar migraciones ya aplicadas; los cambios de esquema van por `supabase db push` (README §8).

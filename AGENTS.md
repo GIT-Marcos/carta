@@ -128,7 +128,7 @@ Solo para features riesgosas. El **brief** de `docs/plans/` absorbe la spec: **1
 - Nunca instalar dependencias en la raíz: `npm i <pkg> -w @pedidos/<workspace>`.
 - **DB remote-only:** el desarrollo corre contra el remoto (migraciones con `supabase link` + `db push`, SQL ad-hoc vía MCP). El stack local (`supabase start`) se usa únicamente para tests de RLS y validación de migraciones (§Testing).
 - **Sin seed SQL:** el negocio/usuario de desarrollo se crea con `npm run ops -- provision`; el catálogo se carga desde el panel. Credenciales dev: `demo@pedidos.tests`.
-- **Backups:** no hay automáticos en free; exportar con `supabase db dump` (procedimiento en `ops/README.md`).
+- **Backups:** no hay automáticos en free; `npm run ops -- backup --out <dir>` (data-only + users.json + manifest; ver `ops/README.md §1`).
 - **Typecheck:** script `check` por workspace (`astro check` en apps; `tsc --noEmit` en core/ui/ops).
 - **Testing:** pgTAP de RLS en `supabase/tests/database/` (pendiente de ejecución); carrito/WhatsApp se prueba manualmente.
 - **Accesibilidad:** mínimo manual (teclado, foco visible, alt, labels, semántica); skill `web-design-guidelines` como checklist.
@@ -136,7 +136,7 @@ Solo para features riesgosas. El **brief** de `docs/plans/` absorbe la spec: **1
 
 ## Tenant Management (ops)
 
-CLI en `ops/`, desde la raíz: `provision`, `add-member`, `remove-member`, `update-business`, `delete-business`, `list`, `reset-password`, `gc-images`, `set-panel-access`, `suspend-panel`, `resume-panel`. Requiere `SUPABASE_URL` + `SUPABASE_SECRET_KEY` en el `.env` raíz (secret key **solo** para `ops`). Procedimientos completos: `ops/README.md`.
+CLI en `ops/`, desde la raíz: `provision`, `add-member`, `remove-member`, `update-business`, `delete-business`, `list`, `reset-password`, `gc-images`, `backup`, `set-panel-access`, `suspend-panel`, `resume-panel`. Requiere `SUPABASE_URL` + `SUPABASE_SECRET_KEY` en el `.env` raíz (secret key **solo** para `ops`). Procedimientos completos: `ops/README.md`.
 
 ## Documentación
 

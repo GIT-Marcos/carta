@@ -25,3 +25,8 @@ pnpm-debug.log*
 
 # opencode transient artifacts (reviews, task diffs)
 /.opencode/tmp/
+
+# backups (PII; los crea `npm run ops -- backup` si --out cae dentro del repo)
+backups/
+backup-*/
+.backup-tmp-*/

@@ -141,7 +141,7 @@ Builds estáticos (SSG) portables; deploy local del operador (`npm run deploy --
 
 # 22. Respaldo y recuperación
 
-Free tier: sin backups automáticos ni PITR. Respaldo a cargo del operador: exportación **mensual** (`supabase db dump`) con copia fuera del proveedor. Storage no está incluido en el dump (riesgo aceptado). Pérdida máxima = desde la última exportación.
+Free tier: sin backups automáticos ni PITR. Respaldo manual **mensual** con `npm run ops -- backup --out <dir>` (data-only de `public` + `users.json` + `manifest.json`); no incluye imágenes/Storage, schema ni passwords/metadata de Auth. Copia fuera del repo/proveedor; RPO 30 días. Restore en `ops/README.md §2`.
 
 # 23. Privacidad de datos
 

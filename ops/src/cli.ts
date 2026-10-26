@@ -1,5 +1,6 @@
 import { Command } from 'commander';
 import { addMember } from './commands/add-member.js';
+import { backupCmd } from './commands/backup.js';
 import { deleteBusinessCmd } from './commands/delete-business.js';
 import { gcImagesCmd } from './commands/gc-images.js';
 import { list } from './commands/list.js';
@@ -109,6 +110,12 @@ program
   .description('Rehabilita el acceso al panel del negocio.')
   .requiredOption('--slug <slug>', 'slug del negocio')
   .action(wrap(resumePanel));
+
+program
+  .command('backup')
+  .description('Respalda los datos de public y los usuarios/membresías de Auth en una carpeta (data-only + users.json + manifest.json).')
+  .requiredOption('--out <dir>', 'carpeta destino (recomendado: absoluta y fuera del repo)')
+  .action(wrap(backupCmd));
 
 program.parseAsync().catch((err: unknown) => {
   error(err instanceof Error ? err.message : String(err));
