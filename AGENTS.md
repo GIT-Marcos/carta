@@ -56,7 +56,7 @@ supabase/         migraciones (fuente de verdad del esquema) y tests de RLS
 - **Aislamiento:** todo dato cuelga de `business_id`; las FK compuestas impiden referencias cruzadas (README §8).
 - **Borrado:** físico e irreversible; visibilidad y venta por `is_active`/`is_available`; sin soft-delete (README §11).
 - **Validación:** el frontend es solo UX; la integridad la garantiza la DB (README §16).
-- **Imports:** `@/*` → `src/*` dentro de cada app (para cruzar directorios en `src`); `./` mismo directorio; lo compartido por paquete (`@pedidos/core`, `@pedidos/ui`), nunca alias hacia `packages/*`; `ops/` es Node ESM con relativos `.js`.
+- **Imports:** `@/*` → `src/*` dentro de cada app (para cruzar directorios en `src`); `./` mismo directorio; lo compartido por paquete (`@pedidos/core`, `@pedidos/ui`), nunca alias hacia `packages/*`; `ops/` es Node ESM con relativos `.js`. La dirección es solo apps→packages (`packages/*` nunca importa de `apps/*` ni de `ops/*`); se verifica en `check` con `rootDir` en `packages/*/tsconfig.json`.
 - **Estilos:** CSS nativo, BEM, tokens (`--color-*`, `--space-*`), `@layer base, tokens, components, utilities`; `<style>` scoped en `.astro` (README §14). Sin frameworks de estilos.
 - **React/Svelte/Vue** solo si una UI concreta lo justifica.
 - **Sitios públicos:** el tenant es una constante de build (`businessSlug` en `src/data/site.ts`); el catálogo se lee en runtime desde el navegador con la publishable key y RLS (README §13, ADR 0006). El slug no se renombra.
