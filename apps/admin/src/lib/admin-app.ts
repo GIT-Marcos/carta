@@ -4,6 +4,7 @@ import { mountCategories } from './categories';
 import { mountProducts } from './products';
 import { mountPromotions } from './promotions';
 import { mountBusiness } from './business';
+import { mountQr } from './qr-view';
 import { mountAccount } from './account';
 import { supportEmailHref, supportWhatsAppHref } from '@/data/support';
 import type { AppContext, Business } from './types';
@@ -19,6 +20,7 @@ const sections: Section[] = [
   { id: 'products', label: 'Productos', mount: mountProducts },
   { id: 'promotions', label: 'Promociones', mount: mountPromotions },
   { id: 'business', label: 'Negocio', mount: mountBusiness },
+  { id: 'qr', label: 'QR del catálogo', mount: mountQr },
   { id: 'account', label: 'Cuenta', mount: mountAccount },
 ];
 
@@ -33,7 +35,7 @@ async function resolveBusiness(): Promise<Business | null> {
 
   const { data, error: businessError } = await supabase
     .from('businesses')
-    .select('id, name, slug, whatsapp, instagram, logo_path, panel_access_until, panel_access_enabled')
+    .select('id, name, slug, whatsapp, instagram, logo_path, site_url, panel_access_until, panel_access_enabled')
     .eq('id', businessId)
     .maybeSingle();
   if (businessError) throw businessError;

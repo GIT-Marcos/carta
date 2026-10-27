@@ -21,6 +21,7 @@ export interface BusinessUpdate {
   name?: string;
   whatsapp?: string | null;
   instagram?: string | null;
+  site_url?: string | null;
 }
 
 export function createDataClient(url: string, secretKey: string): SupabaseClient {
@@ -122,6 +123,7 @@ export async function updateBusiness(
   if (update.name !== undefined) patch.name = update.name;
   if (update.whatsapp !== undefined) patch.whatsapp = update.whatsapp;
   if (update.instagram !== undefined) patch.instagram = update.instagram;
+  if (update.site_url !== undefined) patch.site_url = update.site_url;
   if (Object.keys(patch).length === 0) throw new Error('No se indicaron campos para actualizar');
   const { error } = await db.from('businesses').update(patch).eq('id', businessId);
   if (error) throw new Error(`Error actualizando negocio: ${error.message}`);

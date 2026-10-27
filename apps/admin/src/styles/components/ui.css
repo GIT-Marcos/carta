@@ -443,6 +443,46 @@
     gap: var(--space-3);
   }
 
+  .qr {
+    display: grid;
+    gap: var(--space-4);
+    justify-items: start;
+  }
+
+  .qr__name {
+    margin: 0;
+  }
+
+  .qr__picture {
+    inline-size: min(100%, 17rem);
+    padding: var(--space-2);
+    background: var(--color-surface);
+  }
+
+  .qr__picture svg {
+    display: block;
+    inline-size: 100%;
+    height: auto;
+  }
+
+  .qr__url {
+    margin: 0;
+    color: var(--color-text-muted);
+    word-break: break-all;
+  }
+
+  .qr__actions {
+    display: flex;
+    gap: var(--space-3);
+  }
+
+  .qr__cmd {
+    display: block;
+    margin-block-start: var(--space-2);
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: var(--font-size-sm);
+  }
+
   @media (max-width: 48rem) {
     .app-shell {
       flex-direction: column;

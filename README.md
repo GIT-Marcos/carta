@@ -6,7 +6,7 @@ Plataforma web para negocios gastronómicos: publicar y administrar un catálogo
 
 Como agregado secundario las siguientes features:
 - Carrito con CTA para envío por whatsapp.
-- Generación de QR llevando al sitio del catáñogp del negocio desde admin.
+- QR del catálogo del negocio desde admin: página "QR del catálogo" con QR y descargas SVG/PNG a partir de `businesses.site_url` (§17).
 - Descarga de menú completo en formato PDF desde admin.
 
 El sistema **no es un sistema de pedidos ni de pagos**: no almacena pedidos ni interviene en la operación posterior al mensaje.
@@ -99,7 +99,7 @@ Frontend para UX; DB para integridad y seguridad. **Ninguna validación es exclu
 
 # 17. Identificadores públicos
 
-Cada negocio vive en un sitio propio con su dominio (`pizzeriamaria.com`); además conserva un `slug` legible en la DB (admin, APIs). No es un mecanismo de seguridad. Los sitios viven en `apps/site-<slug>`, creados manualmente desde `demo-site` (ADR 0007).
+Cada negocio vive en un sitio propio con su dominio (`pizzeriamaria.com`); además conserva un `slug` legible en la DB (admin, APIs). No es un mecanismo de seguridad. Los sitios viven en `apps/site-<slug>`, creados manualmente desde `demo-site` (ADR 0007). La URL pública del sitio se persiste en `businesses.site_url` (columna nullable con check `https://`); la fija únicamente el operador con `ops update-business --site-url` y alimenta el QR del catálogo del panel; no es dato de deploy ni de los sitios.
 
 # 18. Imágenes
 

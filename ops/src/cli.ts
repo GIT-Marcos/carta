@@ -57,11 +57,12 @@ program
 
 program
   .command('update-business')
-  .description('Actualiza datos del negocio (name, whatsapp, instagram). Nunca toca el slug.')
+  .description('Actualiza datos del negocio (name, whatsapp, instagram, site-url). Nunca toca el slug.')
   .requiredOption('--slug <slug>', 'slug del negocio')
   .option('--name <name>', 'nuevo nombre')
   .option('--whatsapp <whatsapp>', 'WhatsApp en formato internacional')
   .option('--instagram <instagram>', 'handle de Instagram sin @')
+  .option('--site-url <url>', 'URL pública del sitio del negocio (https://dominio)')
   .action(wrap(updateBusinessCmd));
 
 program

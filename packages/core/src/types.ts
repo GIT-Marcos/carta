@@ -5,6 +5,7 @@ export interface Business {
   whatsapp: string | null;
   instagram: string | null;
   logo_path: string | null;
+  site_url?: string | null;
   panel_access_until: string | null;
   panel_access_enabled: boolean;
 }

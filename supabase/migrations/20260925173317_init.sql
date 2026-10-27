@@ -8,6 +8,7 @@ create table public.businesses (
   whatsapp text,
   instagram text,
   logo_path text,
+  site_url text,
   panel_access_until date,
   panel_access_enabled boolean not null default true,
   created_at timestamptz not null default now(),
@@ -16,6 +17,8 @@ create table public.businesses (
       check (whatsapp is null or whatsapp ~ '^\+[1-9][0-9]{6,14}$'),
     constraint businesses_instagram_check
       check (instagram is null or instagram ~ '^[A-Za-z0-9._]{1,30}$'),
+    constraint businesses_site_url_check
+      check (site_url is null or site_url ~ '^https://[^[:space:]]+$'),
     constraint businesses_slug_check
       check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(slug) <= 63)
 );
@@ -24,6 +27,8 @@ comment on column public.businesses.panel_access_until is
   'Fecha de próximo cobro del acceso al panel (null = sin plazo). La negocia el operador con el negocio (mínimo 6 meses); se fija/actualiza con ops set-panel-access.';
 comment on column public.businesses.panel_access_enabled is
   'Habilita la gestión del panel (catálogo/negocio) por RLS. Lo togglea únicamente el operador con ops suspend-panel/resume-panel; nunca el tenant.';
+comment on column public.businesses.site_url is
+  'URL pública del sitio del negocio (solo https). La fija únicamente el operador con ops update-business --site-url; alimenta el QR del catálogo del panel. null = QR sin habilitar.';
 
 create table public.business_memberships (
   user_id uuid not null references auth.users(id) on delete cascade,

@@ -17,7 +17,7 @@ Operación del desarrollador sobre el proyecto Supabase remoto (workflow remote-
 | Alta de negocio | `npm run ops -- provision --slug <slug> --name "<n>" --email <e> --whatsapp <w> --instagram <i>` |
 | Agregar miembro | `npm run ops -- add-member --slug <slug> --email <email> [--password <pass>]` |
 | Quitar miembro | `npm run ops -- remove-member --slug <slug> --email <email>` |
-| Actualizar negocio | `npm run ops -- update-business --slug <slug> [--name <n>] [--whatsapp <w>] [--instagram <i>]` |
+| Actualizar negocio | `npm run ops -- update-business --slug <slug> [--name <n>] [--whatsapp <w>] [--instagram <i>] [--site-url <url>]` |
 | Listar | `npm run ops -- list [--slug <slug>] [--panel-due]` |
 | Reset de password | `npm run ops -- reset-password --email <email>` |
 | GC de huérfanos | `npm run ops -- gc-images` (dry-run; `--yes` borra) |
@@ -104,6 +104,8 @@ npm run ops -- provision --slug pizzeria-maria --name "Pizzeria Maria" --email m
 
 - Idempotente; usa **invitación por email** salvo `--password`.
 - El slug es el identificador público y **no se renombra**; las invitaciones tienen rate limits en free.
+- Después del provision, fijar la URL del sitio que alimenta el QR del panel (README §17):
+  `npm run ops -- update-business --slug pizzeria-maria --site-url https://pizzeriamaria.com`
 
 ### 4. Baja de negocio
 
