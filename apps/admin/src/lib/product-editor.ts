@@ -1,0 +1,419 @@
+import '@/components/ImageField';
+import { ALLERGENS, DIETARY_TAGS } from '@pedidos/core';
+import { formatCatalogError } from './catalog-errors';
+import { listCategories } from './categories';
+import { formatError } from './errors';
+import {
+  checkboxField,
+  checkboxGroup,
+  clearFormError,
+  formActions,
+  formErrorMessage,
+  labeledBlock,
+  labeledField,
+  readBoolean,
+  readId,
+  readOptionalString,
+  readString,
+  readValues,
+  selectField,
+  showFormError,
+  textareaInput,
+  textInput,
+} from './form';
+import { mountProductOptions } from './product-options';
+import { mountProductPresentations } from './product-presentations';
+import { getProductStatus, hasActivePresentation } from './product-status';
+import { supabase } from './supabase';
+import { h, clear, imageField } from './ui';
+import { listVariants } from './variants';
+import type { AppContext, Category, Product, Variant } from './types';
+
+const PRODUCT_SELECT =
+  'id, business_id, category_id, name, description, image_path, dietary_tags, allergens, sort_order, is_active, is_available';
+
+export async function mountProductEditor(
+  root: HTMLElement,
+  ctx: AppContext,
+  product: Product | null,
+  onBack: () => void,
+): Promise<void> {
+  const businessId = ctx.business.id;
+  let current = product;
+  let categories: Category[] = [];
+  let productVariants: Variant[] = [];
+  let notice: string | null = null;
+  let actionError: string | null = null;
+
+  let titleEl: HTMLElement | null = null;
+  let statusBadgeEl: HTMLElement | null = null;
+  let statusReasonsEl: HTMLElement | null = null;
+  let noticeEl: HTMLElement | null = null;
+  let actionErrorEl: HTMLElement | null = null;
+  let publishButton: HTMLButtonElement | null = null;
+  let availabilityInput: HTMLInputElement | null = null;
+  let availabilityHintEl: HTMLElement | null = null;
+
+  function setNotice(message: string | null): void {
+    notice = message;
+    if (!noticeEl) return;
+    noticeEl.textContent = message ?? '';
+    noticeEl.hidden = message == null;
+  }
+
+  function setActionError(message: string | null): void {
+    actionError = message;
+    if (!actionErrorEl) return;
+    actionErrorEl.textContent = message ?? '';
+    actionErrorEl.hidden = message == null;
+  }
+
+  function paintStatus(): void {
+    if (!current || !statusBadgeEl || !statusReasonsEl) return;
+    const category = categories.find((entry) => entry.id === current?.category_id) ?? null;
+    const status = getProductStatus(current, productVariants, category);
+    statusBadgeEl.className = `state-badge state-badge--${status.kind}`;
+    statusBadgeEl.textContent = status.label;
+    statusReasonsEl.textContent = status.reasons.join(' · ');
+    statusReasonsEl.hidden = status.reasons.length === 0;
+  }
+
+  function updateAvailability(): void {
+    if (!current || !availabilityInput || !availabilityHintEl) return;
+    availabilityInput.checked = current.is_available;
+    availabilityInput.disabled = !current.is_active;
+    if (!current.is_active) {
+      availabilityHintEl.textContent = 'Publicá el producto para poder marcarlo disponible.';
+    } else if (current.is_available) {
+      availabilityHintEl.textContent =
+        'Desmarcá para marcar el producto como no disponible; seguirá visible en el sitio.';
+    } else {
+      availabilityHintEl.textContent =
+        'Marcá para volver a venderlo; el producto sigue visible con el aviso.';
+    }
+  }
+
+  function applyProductRow(row: Product): void {
+    current = row;
+    if (titleEl) titleEl.textContent = row.name;
+    if (publishButton) publishButton.textContent = row.is_active ? 'Despublicar' : 'Publicar';
+    paintStatus();
+    updateAvailability();
+  }
+
+  function renderFatal(message: string): void {
+    clear(root);
+    const view = h('div', { class: 'product-view', tabindex: '-1' });
+    const back = h(
+      'button',
+      { class: 'btn btn--link', type: 'button', 'aria-label': 'Volver a productos' },
+      '← Volver',
+    );
+    back.addEventListener('click', () => onBack());
+    view.append(back, h('p', { class: 'form__error', role: 'alert' }, message));
+    root.append(view);
+    view.focus();
+  }
+
+  async function togglePublication(): Promise<void> {
+    if (!current) return;
+    setActionError(null);
+
+    if (current.is_active) {
+      const confirmed = window.confirm(
+        `¿Despublicar "${current.name}"? Dejará de verse en el sitio. Las presentaciones, opciones e imagen se conservan.`,
+      );
+      if (!confirmed) return;
+      try {
+        const { data, error } = await supabase
+          .from('products')
+          .update({ is_active: false, is_available: false })
+          .eq('id', current.id)
+          .eq('business_id', businessId)
+          .select(PRODUCT_SELECT)
+          .single();
+        if (error) throw error;
+        applyProductRow(data as Product);
+        setNotice('Producto despublicado.');
+        setActionError(null);
+      } catch (error) {
+        setActionError(formatCatalogError(error, 'product-save'));
+      }
+      return;
+    }
+
+    if (!(await loadProductVariants())) return;
+
+    if (!hasActivePresentation(productVariants)) {
+      setActionError('Agregá al menos una presentación activa antes de publicar.');
+      return;
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from('products')
+        .update({ is_active: true, is_available: true })
+        .eq('id', current.id)
+        .eq('business_id', businessId)
+        .select(PRODUCT_SELECT)
+        .single();
+      if (error) throw error;
+      applyProductRow(data as Product);
+      setNotice('Producto publicado y disponible. Si el estado no es Publicado, revisá los motivos.');
+      setActionError(null);
+    } catch (error) {
+      setActionError(formatCatalogError(error, 'product-save'));
+    }
+  }
+
+  async function loadProductVariants(): Promise<boolean> {
+    if (!current) return false;
+    try {
+      const variants = await listVariants(businessId);
+      productVariants = variants.filter((variant) => variant.product_id === current?.id);
+      paintStatus();
+      return true;
+    } catch (error) {
+      setActionError(formatError(error));
+      return false;
+    }
+  }
+
+  async function refreshStatus(): Promise<void> {
+    if (!current) return;
+    if (await loadProductVariants()) setActionError(null);
+  }
+
+  async function render(): Promise<void> {
+    clear(root);
+
+    try {
+      categories = await listCategories(businessId);
+    } catch {
+      renderFatal('No se pudieron cargar las categorías.');
+      return;
+    }
+
+    if (current) {
+      try {
+        const variants = await listVariants(businessId);
+        productVariants = variants.filter((variant) => variant.product_id === current?.id);
+      } catch (error) {
+        renderFatal(formatError(error));
+        return;
+      }
+    } else {
+      productVariants = [];
+    }
+
+    const view = h('div', { class: 'product-view', tabindex: '-1' });
+    titleEl = h('h2', { class: 'section__title' });
+    statusBadgeEl = h('span', { class: 'state-badge' });
+    statusReasonsEl = h('div', { class: 'form__status' });
+    noticeEl = h('p', { class: 'form__status', role: 'status' });
+    actionErrorEl = h('p', { class: 'form__error', role: 'alert' });
+
+    const back = h(
+      'button',
+      { class: 'btn btn--link', type: 'button', 'aria-label': 'Volver a productos' },
+      '← Volver',
+    );
+    back.addEventListener('click', () => onBack());
+
+    const actions = h('div', { class: 'product-view__actions' });
+    publishButton = null;
+    if (current) {
+      publishButton = h('button', { class: 'btn btn--primary', type: 'button' });
+      publishButton.addEventListener('click', () => void togglePublication());
+      actions.append(publishButton);
+    }
+
+    const statusWrap = h('div', {}, statusBadgeEl, statusReasonsEl);
+    const header = h(
+      'div',
+      { class: 'product-view__header' },
+      back,
+      h('div', {}, titleEl, statusWrap),
+      actions,
+    );
+    view.append(header, noticeEl, actionErrorEl);
+
+    if (current) {
+      titleEl.textContent = current.name;
+      publishButton!.textContent = current.is_active ? 'Despublicar' : 'Publicar';
+      paintStatus();
+    } else {
+      titleEl.textContent = 'Nuevo producto';
+      statusBadgeEl.className = 'state-badge state-badge--draft';
+      statusBadgeEl.textContent = 'Borrador';
+      statusReasonsEl.textContent = 'Sin guardar';
+    }
+
+    noticeEl.hidden = notice == null;
+    noticeEl.textContent = notice ?? '';
+    actionErrorEl.hidden = actionError == null;
+    actionErrorEl.textContent = actionError ?? '';
+
+    const general = h('section', { class: 'product-view__section card' });
+    general.append(h('h3', {}, 'General'));
+
+    const form = h('form', {});
+    const name = textInput('name', current?.name ?? null);
+    name.required = true;
+    const categoryOptions = [
+      { value: '', label: 'Sin categoría' },
+      ...categories.map((category) => ({ value: String(category.id), label: category.name })),
+    ];
+    const availabilityField = checkboxField(
+      'is_available',
+      'Disponible',
+      current?.is_available ?? false,
+    );
+    availabilityInput = availabilityField.querySelector('input');
+    availabilityHintEl = h('p', { class: 'form__status' });
+
+    form.append(
+      formErrorMessage(),
+      labeledField('Nombre', name),
+      labeledField(
+        'Categoría',
+        selectField(
+          'category_id',
+          categoryOptions,
+          current?.category_id != null ? String(current.category_id) : '',
+        ),
+      ),
+      labeledField('Descripción', textareaInput('description', current?.description ?? null)),
+      labeledBlock('Etiquetas dietarias', checkboxGroup('dietary_tags', DIETARY_TAGS, current?.dietary_tags ?? [])),
+      labeledBlock('Alérgenos', checkboxGroup('allergens', ALLERGENS, current?.allergens ?? [])),
+      availabilityField,
+      availabilityHintEl,
+      formActions(current ? 'Guardar cambios' : 'Crear producto'),
+    );
+
+    if (current) {
+      updateAvailability();
+    } else {
+      if (availabilityInput) availabilityInput.disabled = true;
+      availabilityHintEl.textContent = 'Se habilita al publicar.';
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      clearFormError(form);
+
+      const nameValue = readString(form, 'name');
+      if (!nameValue) {
+        showFormError(form, 'El nombre es obligatorio.');
+        return;
+      }
+
+      const base = {
+        name: nameValue,
+        category_id: readId(form, 'category_id'),
+        description: readOptionalString(form, 'description'),
+        dietary_tags: readValues(form, 'dietary_tags'),
+        allergens: readValues(form, 'allergens'),
+      };
+
+      try {
+        if (current) {
+          const { data, error } = await supabase
+            .from('products')
+            .update({
+              ...base,
+              is_available: current.is_active ? readBoolean(form, 'is_available') : false,
+            })
+            .eq('id', current.id)
+            .eq('business_id', businessId)
+            .select(PRODUCT_SELECT)
+            .single();
+          if (error) throw error;
+          applyProductRow(data as Product);
+          setNotice('Cambios guardados.');
+          setActionError(null);
+        } else {
+          const { data, error } = await supabase
+            .from('products')
+            .insert({
+              business_id: businessId,
+              ...base,
+              is_active: false,
+              is_available: false,
+            })
+            .select(PRODUCT_SELECT)
+            .single();
+          if (error) throw error;
+          current = data as Product;
+          setNotice('Producto creado como borrador.');
+          setActionError(null);
+          await render();
+        }
+      } catch (error) {
+        showFormError(form, formatCatalogError(error, 'product-save'));
+      }
+    });
+
+    form.querySelector('[data-cancel]')?.addEventListener('click', () => {
+      if (!current) {
+        onBack();
+        return;
+      }
+      void render();
+    });
+
+    general.append(form);
+    view.append(general);
+
+    if (current) {
+      const presentationsSection = h('section', { class: 'product-view__section' });
+      const presentationsRoot = h('div', {});
+      presentationsSection.append(presentationsRoot);
+      view.append(presentationsSection);
+      await mountProductPresentations(presentationsRoot, {
+        product: current,
+        businessId,
+        onChanged: () => refreshStatus(),
+      });
+    } else {
+      const presentationsSection = h('section', { class: 'product-view__section' });
+      presentationsSection.append(
+        h('h3', {}, 'Presentaciones'),
+        h('p', { class: 'empty' }, 'Guardá el producto para agregar presentaciones.'),
+      );
+      view.append(presentationsSection);
+    }
+
+    if (current) {
+      const optionsSection = h('section', { class: 'product-view__section' });
+      const optionsRoot = h('div', {});
+      optionsSection.append(optionsRoot);
+      view.append(optionsSection);
+      await mountProductOptions(optionsRoot, current.id, businessId);
+    } else {
+      const optionsSection = h('section', { class: 'product-view__section' });
+      optionsSection.append(
+        h('h3', {}, 'Opciones'),
+        h('p', { class: 'empty' }, 'Guardá el producto para gestionar las opciones.'),
+      );
+      view.append(optionsSection);
+    }
+
+    const imageSection = h('section', { class: 'product-view__section' });
+    imageSection.append(h('h3', {}, 'Imagen'));
+    if (current) {
+      imageSection.append(
+        h('p', { class: 'form__status' }, 'Se usa en todas las presentaciones. Se guarda al instante.'),
+        imageField('product', current.id, current.business_id, current.image_path, current.name),
+      );
+    } else {
+      imageSection.append(h('p', { class: 'empty' }, 'Guardá el producto para subir una imagen.'));
+    }
+    view.append(imageSection);
+
+    root.append(view);
+    view.focus();
+  }
+
+  await render();
+}

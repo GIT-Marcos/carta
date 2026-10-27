@@ -92,11 +92,11 @@ export function selectField(
   return select;
 }
 
-export function formActions(): HTMLElement {
+export function formActions(submitLabel = 'Guardar', cancelLabel = 'Cancelar'): HTMLElement {
   const wrap = h('div', { class: 'button-group' });
   wrap.append(
-    h('button', { class: 'btn btn--primary', type: 'submit' }, 'Guardar'),
-    h('button', { class: 'btn btn--ghost', type: 'button', 'data-cancel': '' }, 'Cancelar'),
+    h('button', { class: 'btn btn--primary', type: 'submit' }, submitLabel),
+    h('button', { class: 'btn btn--ghost', type: 'button', 'data-cancel': '' }, cancelLabel),
   );
   return wrap;
 }

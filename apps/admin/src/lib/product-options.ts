@@ -34,8 +34,17 @@ function ruleLabel(group: OptionGroup): string {
   return 'Opcional · sin límite';
 }
 
-function linkButton(label: string, onClick: () => void, extra = ''): HTMLButtonElement {
-  const button = h('button', { class: `btn btn--link ${extra}`, type: 'button' }, label);
+function linkButton(
+  label: string,
+  onClick: () => void,
+  extra = '',
+  ariaLabel?: string,
+): HTMLButtonElement {
+  const button = h(
+    'button',
+    { class: `btn btn--link ${extra}`, type: 'button', 'aria-label': ariaLabel },
+    label,
+  );
   button.addEventListener('click', onClick);
   return button;
 }
@@ -117,9 +126,19 @@ export async function mountProductOptions(
 
     const actions = h('div', { class: 'table__actions' });
     actions.append(
-      linkButton('Agregar opción', () => void openOptionForm(group, null)),
-      linkButton('Editar grupo', () => void openGroupForm(group)),
-      linkButton('Borrar grupo', () => void removeGroup(group), 'btn--danger'),
+      linkButton(
+        'Agregar opción',
+        () => void openOptionForm(group, null),
+        '',
+        `Agregar opción al grupo ${group.name}`,
+      ),
+      linkButton('Editar grupo', () => void openGroupForm(group), '', `Editar grupo ${group.name}`),
+      linkButton(
+        'Borrar grupo',
+        () => void removeGroup(group),
+        'btn--danger',
+        `Borrar grupo ${group.name}`,
+      ),
     );
     head.append(actions);
     card.append(head);
@@ -132,8 +151,18 @@ export async function mountProductOptions(
         const actionsCell = h('td', {});
         const optionActions = h('div', { class: 'table__actions' });
         optionActions.append(
-          linkButton('Editar', () => void openOptionForm(group, option)),
-          linkButton('Borrar', () => void removeOption(option), 'btn--danger'),
+          linkButton(
+            'Editar',
+            () => void openOptionForm(group, option),
+            '',
+            `Editar opción ${option.name}`,
+          ),
+          linkButton(
+            'Borrar',
+            () => void removeOption(option),
+            'btn--danger',
+            `Borrar opción ${option.name}`,
+          ),
         );
         actionsCell.append(optionActions);
         return [
@@ -143,7 +172,18 @@ export async function mountProductOptions(
           actionsCell,
         ];
       });
-      card.append(createTable(['Nombre', 'Precio', 'Por defecto', 'Acciones'], rows));
+      card.append(
+        h(
+          'div',
+          {
+            class: 'table-wrap',
+            role: 'region',
+            'aria-label': `Opciones de ${group.name}`,
+            tabindex: '0',
+          },
+          createTable(['Nombre', 'Precio', 'Por defecto', 'Acciones'], rows),
+        ),
+      );
     }
 
     return card;

@@ -2,7 +2,6 @@ import { supabase } from './supabase';
 import { h } from './ui';
 import { mountCategories } from './categories';
 import { mountProducts } from './products';
-import { mountVariants } from './variants';
 import { mountPromotions } from './promotions';
 import { mountBusiness } from './business';
 import { mountAccount } from './account';
@@ -18,7 +17,6 @@ interface Section {
 const sections: Section[] = [
   { id: 'categories', label: 'Categorías', mount: mountCategories },
   { id: 'products', label: 'Productos', mount: mountProducts },
-  { id: 'variants', label: 'Variantes', mount: mountVariants },
   { id: 'promotions', label: 'Promociones', mount: mountPromotions },
   { id: 'business', label: 'Negocio', mount: mountBusiness },
   { id: 'account', label: 'Cuenta', mount: mountAccount },

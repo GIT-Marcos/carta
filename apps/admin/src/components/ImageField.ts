@@ -72,6 +72,7 @@ export class ImageField extends HTMLElement {
     fileInput.type = 'file';
     fileInput.accept = 'image/jpeg,image/png,image/webp';
     fileInput.className = 'editor__file';
+    fileInput.setAttribute('aria-label', this.name ? `Imagen de ${this.name}` : 'Imagen');
     fileInput.addEventListener('change', () => {
       const file = fileInput.files?.[0];
       if (file) void this.upload(file);
@@ -99,13 +100,16 @@ export class ImageField extends HTMLElement {
 
     this.statusEl = document.createElement('p');
     this.statusEl.className = 'editor__status';
+    this.statusEl.setAttribute('role', 'status');
     editor.append(this.statusEl);
 
     this.append(editor);
   }
 
-  private setStatus(message: string): void {
-    if (this.statusEl) this.statusEl.textContent = message;
+  private setStatus(message: string, isError = false): void {
+    if (!this.statusEl) return;
+    this.statusEl.setAttribute('role', isError ? 'alert' : 'status');
+    this.statusEl.textContent = message;
   }
 
   private async updateDatabase(path: string | null) {
@@ -147,7 +151,7 @@ export class ImageField extends HTMLElement {
         this.setStatus('Imagen subida.');
       }
     } catch (err) {
-      this.setStatus(err instanceof ImageError ? err.message : 'Error inesperado.');
+      this.setStatus(err instanceof ImageError ? err.message : 'Error inesperado.', true);
     }
   }
 
@@ -158,7 +162,7 @@ export class ImageField extends HTMLElement {
 
     const { error } = await this.updateDatabase(null);
     if (error) {
-      this.setStatus(`No se pudo quitar la imagen: ${error.message}`);
+      this.setStatus(`No se pudo quitar la imagen: ${error.message}`, true);
       return;
     }
 

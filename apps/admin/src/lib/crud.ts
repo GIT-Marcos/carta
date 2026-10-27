@@ -92,12 +92,21 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
       const body =
         rows.length === 0
           ? h('p', { class: 'empty' }, config.emptyLabel)
-          : createTable(
-              config.columns,
-              rows.map((row) => [
-                ...config.cells(row, { rows, reload }),
-                h('td', {}, rowActions(row)),
-              ]),
+          : h(
+              'div',
+              {
+                class: 'table-wrap',
+                role: 'region',
+                'aria-label': config.title,
+                tabindex: '0',
+              },
+              createTable(
+                config.columns,
+                rows.map((row) => [
+                  ...config.cells(row, { rows, reload }),
+                  h('td', {}, rowActions(row)),
+                ]),
+              ),
             );
 
       root.append(renderHeader(), errorBox, body);

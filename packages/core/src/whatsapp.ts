@@ -9,7 +9,7 @@ export function buildWhatsAppMessage(businessName: string, lines: WhatsAppLine[]
   const header = `Hola ${businessName} 👋`;
   const body = lines
     .map((line) => {
-      const unit = line.unit ? ` (${line.unit})` : '';
+      const unit = line.unit && line.unit !== 'unidad' ? ` (${line.unit})` : '';
       let text = `${line.quantity} × ${line.label}${unit}`;
       if (line.options && line.options.length > 0) {
         text += '\n' + line.options.map((option) => `   • ${option}`).join('\n');

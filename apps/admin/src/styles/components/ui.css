@@ -322,4 +322,171 @@
     align-items: center;
     gap: var(--space-2);
   }
+
+  .state-badge {
+    display: inline-block;
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    font-size: var(--font-size-sm);
+    line-height: 1.2;
+  }
+
+  .state-badge--published {
+    background: var(--color-primary);
+    color: var(--color-primary-text);
+  }
+
+  .state-badge--draft {
+    background: var(--color-bg);
+    border-color: var(--color-border);
+    color: var(--color-text-muted);
+  }
+
+  .state-badge--unavailable {
+    background: var(--color-danger);
+    color: var(--color-danger-text);
+  }
+
+  .product-view {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .product-view__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  .product-view__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .product-view__section {
+    min-width: 0;
+    margin-top: var(--space-4);
+  }
+
+  .editor {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .editor__preview {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+
+  .editor__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .editor__file {
+    max-width: 100%;
+  }
+
+  .editor__status {
+    margin: 0;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+  }
+
+  .preset-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+  }
+
+  .preset-chip {
+    padding: var(--space-1) var(--space-3);
+    font-size: var(--font-size-sm);
+  }
+
+  .presentation-add {
+    display: grid;
+    grid-template-columns: minmax(10rem, 2fr) minmax(7rem, 1fr) auto auto;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+  }
+
+  .presentation-add .checkbox-field,
+  .presentation-edit .checkbox-field {
+    margin-bottom: 0;
+  }
+
+  .presentation-row {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .presentation-edit {
+    display: grid;
+    grid-template-columns: minmax(10rem, 2fr) minmax(7rem, 1fr) auto auto;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  @media (max-width: 48rem) {
+    .app-shell {
+      flex-direction: column;
+    }
+
+    .app-shell__sidebar {
+      flex: none;
+      border-right: 0;
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .nav {
+      display: flex;
+      flex-wrap: wrap;
+    }
+
+    .header {
+      flex-wrap: wrap;
+    }
+
+    .section {
+      padding: var(--space-4);
+    }
+
+    .section__header {
+      flex-wrap: wrap;
+    }
+
+    .product-view__header {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .product-view__actions {
+      width: 100%;
+    }
+
+    .presentation-add,
+    .presentation-edit {
+      grid-template-columns: 1fr;
+    }
+
+    .table-wrap .table {
+      min-width: 36rem;
+    }
+  }
 }

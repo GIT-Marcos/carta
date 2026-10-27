@@ -1,41 +1,24 @@
-import '@/components/ImageField';
-import { ALLERGENS, DIETARY_TAGS } from '@pedidos/core';
-import { createCrudSection } from './crud';
+import { formatCatalogError } from './catalog-errors';
+import { listCategories } from './categories';
+import { duplicateProduct } from './duplicate-product';
 import { formatError } from './errors';
-import { supabase } from './supabase';
-import { h, imageField, reorderCell } from './ui';
 import {
-  labeledField,
-  labeledBlock,
-  textInput,
-  textareaInput,
-  checkboxField,
-  checkboxGroup,
-  selectField,
+  clearFormError,
   formActions,
   formErrorMessage,
+  labeledField,
   readString,
-  readOptionalString,
-  readId,
-  readBoolean,
-  readValues,
-  type SelectOption,
+  showFormError,
+  textInput,
 } from './form';
-import { listCategories } from './categories';
-import { mountProductOptions } from './product-options';
-import type { AppContext, Category, Product } from './types';
+import { mountProductEditor } from './product-editor';
+import { getProductStatus } from './product-status';
+import { supabase } from './supabase';
+import { h, clear, confirmDelete, createTable, reorderCell, showFormDialog } from './ui';
+import { listVariants } from './variants';
+import type { AppContext, Category, Product, Variant } from './types';
 
 const TABLE = 'products';
-
-interface ProductPayload {
-  category_id: number | null;
-  name: string;
-  description: string | null;
-  dietary_tags: string[];
-  allergens: string[];
-  is_active: boolean;
-  is_available: boolean;
-}
 
 export async function listProducts(businessId: number): Promise<Product[]> {
   const { data, error } = await supabase
@@ -50,54 +33,11 @@ export async function listProducts(businessId: number): Promise<Product[]> {
   return (data ?? []) as Product[];
 }
 
-function categoryOptions(categories: Category[]): SelectOption[] {
-  return [
-    { value: '', label: 'Sin categoría' },
-    ...categories.map((category) => ({ value: String(category.id), label: category.name })),
-  ];
-}
-
-async function buildForm(
-  product: Product | null,
-  categories: Category[],
-  businessId: number,
-): Promise<HTMLFormElement> {
-  const form = h('form', { class: 'modal__form' });
-  const name = textInput('name', product?.name ?? null);
-  name.required = true;
-  form.append(
-    formErrorMessage(),
-    labeledField('Nombre', name),
-    labeledField(
-      'Categoría',
-      selectField(
-        'category_id',
-        categoryOptions(categories),
-        product?.category_id != null ? String(product.category_id) : '',
-      ),
-    ),
-    labeledField('Descripción', textareaInput('description', product?.description ?? null)),
-    labeledBlock('Etiquetas dietarias', checkboxGroup('dietary_tags', DIETARY_TAGS, product?.dietary_tags ?? [])),
-    labeledBlock('Alérgenos', checkboxGroup('allergens', ALLERGENS, product?.allergens ?? [])),
-    checkboxField('is_active', 'Activo', product?.is_active ?? true),
-    checkboxField('is_available', 'Disponible', product?.is_available ?? true),
-  );
-  if (product) {
-    form.append(
-      labeledBlock('Imagen', imageField('product', product.id, product.business_id, product.image_path, product.name)),
-    );
-    const optionsRoot = h('div', { class: 'field' });
-    form.append(optionsRoot);
-    await mountProductOptions(optionsRoot, product.id, businessId);
-  }
-  form.append(formActions());
-  return form;
-}
-
 export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise<void> {
   const businessId = ctx.business.id;
-  const categoryName = new Map<number, string>();
   let reordering = false;
+  let focusTitle = false;
+  let listErrorBox: HTMLParagraphElement | null = null;
 
   async function moveProduct(
     product: Product,
@@ -120,39 +60,214 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
     }
   }
 
-  await createCrudSection<Product, ProductPayload>({
-    title: 'Productos',
-    addLabel: 'Nuevo producto',
-    editLabel: 'Editar producto',
-    emptyLabel: 'No hay productos todavía.',
-    table: TABLE,
-    columns: ['Nombre', 'Categoría', 'Orden', 'Activo', 'Disponible', 'Acciones'],
-    list: async (id) => {
-      const [products, categories] = await Promise.all([listProducts(id), listCategories(id)]);
-      categoryName.clear();
-      const categoryRank = new Map<number, number>();
-      categories.forEach((category, index) => {
-        categoryName.set(category.id, category.name);
-        categoryRank.set(category.id, index);
+  async function removeProduct(product: Product): Promise<void> {
+    if (
+      !confirmDelete(
+        `¿Borrar el producto "${product.name}"? Se borrarán sus presentaciones y no se puede deshacer.`,
+      )
+    ) {
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from(TABLE)
+        .delete()
+        .eq('id', product.id)
+        .eq('business_id', businessId);
+      if (error) throw error;
+    } catch (error) {
+      if (listErrorBox) {
+        listErrorBox.textContent = formatCatalogError(error, 'product-delete');
+        listErrorBox.hidden = false;
+      }
+      return;
+    }
+
+    try {
+      const { error } = await supabase.rpc('reindex_products', {
+        p_business_id: businessId,
+        p_category_id: product.category_id,
       });
-      const rankOf = (categoryId: number | null): number =>
-        categoryId == null ? categories.length : (categoryRank.get(categoryId) ?? categories.length);
-      return products.sort((a, b) => {
-        const byCategory = rankOf(a.category_id) - rankOf(b.category_id);
-        if (byCategory !== 0) return byCategory;
-        if (a.sort_order !== b.sort_order) return a.sort_order - b.sort_order;
-        return a.name.localeCompare(b.name, 'es');
-      });
-    },
-    cells: (product, { rows, reload }) => {
-      const scope = rows.filter((row) => row.category_id === product.category_id);
+      if (error) throw error;
+    } catch (error) {
+      window.alert(`El producto se borró, pero falló el reordenamiento: ${formatError(error)}`);
+    }
+
+    await renderList();
+  }
+
+  function openEditor(product: Product | null): void {
+    void mountProductEditor(root, ctx, product, onBack);
+  }
+
+  function openDuplicateDialog(source: Product): void {
+    const form = h('form', { class: 'modal__form' });
+    form.append(
+      formErrorMessage(),
+      labeledField('Nombre del nuevo producto', textInput('name', `${source.name} (copia)`)),
+      formActions('Duplicar'),
+    );
+    const dialog = showFormDialog('Duplicar producto', form);
+    form.querySelector('[data-cancel]')?.addEventListener('click', () => dialog.close());
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      clearFormError(form);
+
+      const name = readString(form, 'name');
+      if (!name) {
+        showFormError(form, 'El nombre es obligatorio.');
+        return;
+      }
+
+      const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+      if (submit) submit.disabled = true;
+
+      try {
+        const result = await duplicateProduct(source, name, businessId);
+        dialog.close();
+        const total = result.copiedPresentations + result.failedPresentations;
+        if (result.failedPresentations > 0) {
+          window.alert(
+            `Se creó el borrador "${result.product.name}" con ${result.copiedPresentations} de ${total} presentaciones. Revisá las que faltan.`,
+          );
+        } else {
+          window.alert(`Producto duplicado como borrador: "${result.product.name}".`);
+        }
+        await renderList();
+      } catch (error) {
+        if (submit) submit.disabled = false;
+        showFormError(form, formatCatalogError(error, 'product-save'));
+      }
+    });
+  }
+
+  const onBack = (): void => {
+    focusTitle = true;
+    void renderList();
+  };
+
+  async function renderList(): Promise<void> {
+    clear(root);
+
+    const title = h('h2', { class: 'section__title', tabindex: '-1' }, 'Productos');
+    const addButton = h('button', { class: 'btn btn--primary', type: 'button' }, 'Nuevo producto');
+    addButton.addEventListener('click', () => openEditor(null));
+    const header = h('div', { class: 'section__header' }, title, addButton);
+
+    const errorBox = h('p', { class: 'form__error', role: 'alert' });
+    errorBox.hidden = true;
+    listErrorBox = errorBox;
+
+    let products: Product[];
+    let categories: Category[];
+    let variants: Variant[];
+    try {
+      [products, categories, variants] = await Promise.all([
+        listProducts(businessId),
+        listCategories(businessId),
+        listVariants(businessId),
+      ]);
+    } catch (error) {
+      errorBox.textContent = formatError(error);
+      errorBox.hidden = false;
+      root.append(header, errorBox);
+      return;
+    }
+
+    root.append(header, errorBox);
+
+    if (focusTitle) {
+      title.focus();
+      focusTitle = false;
+    }
+
+    const variantsByProduct = new Map<number, Variant[]>();
+    for (const variant of variants) {
+      const list = variantsByProduct.get(variant.product_id) ?? [];
+      list.push(variant);
+      variantsByProduct.set(variant.product_id, list);
+    }
+
+    const categoryById = new Map<number, Category>();
+    const categoryRank = new Map<number, number>();
+    categories.forEach((category, index) => {
+      categoryById.set(category.id, category);
+      categoryRank.set(category.id, index);
+    });
+
+    const rankOf = (categoryId: number | null): number =>
+      categoryId == null ? categories.length : (categoryRank.get(categoryId) ?? categories.length);
+
+    const sorted = [...products].sort((a, b) => {
+      const byCategory = rankOf(a.category_id) - rankOf(b.category_id);
+      if (byCategory !== 0) return byCategory;
+      if (a.sort_order !== b.sort_order) return a.sort_order - b.sort_order;
+      return a.name.localeCompare(b.name, 'es');
+    });
+
+    if (sorted.length === 0) {
+      root.append(h('p', { class: 'empty' }, 'No hay productos todavía.'));
+      return;
+    }
+
+    const rows = sorted.map((product) => {
+      const status = getProductStatus(
+        product,
+        variantsByProduct.get(product.id) ?? [],
+        categoryById.get(product.category_id ?? -1) ?? null,
+      );
+
+      const statusCell = h(
+        'td',
+        {},
+        h('span', { class: `state-badge state-badge--${status.kind}` }, status.label),
+      );
+      if (status.reasons.length > 0) {
+        statusCell.append(h('div', { class: 'form__status' }, status.reasons.join(' · ')));
+      }
+
+      const scope = sorted.filter((row) => row.category_id === product.category_id);
       const index = scope.findIndex((row) => row.id === product.id);
+
+      const actionsCell = h('td', {});
+      const actions = h('div', { class: 'table__actions' });
+      const open = h(
+        'button',
+        { class: 'btn btn--link', type: 'button', 'aria-label': `Abrir producto ${product.name}` },
+        'Abrir',
+      );
+      open.addEventListener('click', () => openEditor(product));
+      const duplicate = h(
+        'button',
+        {
+          class: 'btn btn--link',
+          type: 'button',
+          'aria-label': `Duplicar producto ${product.name}`,
+        },
+        'Duplicar',
+      );
+      duplicate.addEventListener('click', () => openDuplicateDialog(product));
+      const remove = h(
+        'button',
+        {
+          class: 'btn btn--link btn--danger',
+          type: 'button',
+          'aria-label': `Borrar producto ${product.name}`,
+        },
+        'Borrar',
+      );
+      remove.addEventListener('click', () => void removeProduct(product));
+      actions.append(open, duplicate, remove);
+      actionsCell.append(actions);
+
       return [
         h('td', {}, product.name),
         h(
           'td',
           {},
-          product.category_id != null ? (categoryName.get(product.category_id) ?? '—') : '—',
+          product.category_id != null ? (categoryById.get(product.category_id)?.name ?? '—') : '—',
         ),
         h(
           'td',
@@ -161,39 +276,27 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
             label: product.name,
             isFirst: index <= 0,
             isLast: index === scope.length - 1,
-            onMove: (delta) => void moveProduct(product, index + delta, reload),
+            onMove: (delta) => void moveProduct(product, index + delta, renderList),
           }),
         ),
-        h('td', {}, product.is_active ? 'Sí' : 'No'),
-        h('td', {}, product.is_available ? 'Sí' : 'No'),
+        statusCell,
+        actionsCell,
       ];
-    },
-    buildForm: async (product) => {
-      let categories: Category[] = [];
-      try {
-        categories = await listCategories(businessId);
-      } catch {
-        categories = [];
-      }
-      return buildForm(product, categories, businessId);
-    },
-    readPayload: (form) => ({
-      category_id: readId(form, 'category_id'),
-      name: readString(form, 'name'),
-      description: readOptionalString(form, 'description'),
-      dietary_tags: readValues(form, 'dietary_tags'),
-      allergens: readValues(form, 'allergens'),
-      is_active: readBoolean(form, 'is_active'),
-      is_available: readBoolean(form, 'is_available'),
-    }),
-    afterDelete: async (product, deletedBusinessId) => {
-      const { error } = await supabase.rpc('reindex_products', {
-        p_business_id: deletedBusinessId,
-        p_category_id: product.category_id,
-      });
-      if (error) throw error;
-    },
-    deleteMessage: (product) =>
-      `¿Borrar el producto "${product.name}"? Se borrarán sus variantes.`,
-  })(root, ctx);
+    });
+
+    root.append(
+      h(
+        'div',
+        {
+          class: 'table-wrap',
+          role: 'region',
+          'aria-label': 'Productos',
+          tabindex: '0',
+        },
+        createTable(['Nombre', 'Categoría', 'Orden', 'Estado', 'Acciones'], rows),
+      ),
+    );
+  }
+
+  await renderList();
 }
