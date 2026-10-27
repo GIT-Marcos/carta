@@ -17,7 +17,7 @@ export interface DeleteBusinessOptions {
 }
 
 async function deleteBusinessImages(admin: SupabaseClient, businessId: number): Promise<void> {
-  const subfolders = ['products', 'variants', 'logos'];
+  const subfolders = ['products', 'logos'];
   let totalRemoved = 0;
   for (const sub of subfolders) {
     const folder = `${businessId}/${sub}`;

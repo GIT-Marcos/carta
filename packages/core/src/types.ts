@@ -63,7 +63,6 @@ export interface Variant {
   business_id: number;
   product_id: number;
   name: string;
-  image_path: string | null;
   price: number;
   is_active: boolean;
   is_available: boolean;

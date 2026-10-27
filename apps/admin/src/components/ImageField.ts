@@ -10,13 +10,11 @@ import {
 
 const TABLE_BY_ENTITY: Record<ImageEntity, string> = {
   product: 'products',
-  variant: 'variants',
   business: 'businesses',
 };
 
 const COLUMN_BY_ENTITY: Record<ImageEntity, string> = {
   product: 'image_path',
-  variant: 'image_path',
   business: 'logo_path',
 };
 

@@ -1,3 +1,5 @@
+import type { ImageEntity } from './images';
+
 export type Attrs = Record<string, string | number | boolean | null | undefined>;
 
 export function h<K extends keyof HTMLElementTagNameMap>(
@@ -98,7 +100,7 @@ export function reorderCell(options: {
 }
 
 export function imageField(
-  entity: 'product' | 'variant' | 'business',
+  entity: ImageEntity,
   entityId: number,
   businessId: number,
   imagePath: string | null,

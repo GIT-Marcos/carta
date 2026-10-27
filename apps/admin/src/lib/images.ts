@@ -89,12 +89,11 @@ export async function optimizeImage(file: File): Promise<Blob> {
   }
 }
 
-export type ImageEntity = 'product' | 'variant' | 'business';
-export type ImageFolder = 'products' | 'variants' | 'logos';
+export type ImageEntity = 'product' | 'business';
+export type ImageFolder = 'products' | 'logos';
 
 const FOLDER_BY_ENTITY: Record<ImageEntity, ImageFolder> = {
   product: 'products',
-  variant: 'variants',
   business: 'logos',
 };
 

@@ -82,7 +82,7 @@ export async function loadCatalog(
       .order('name'),
     supabase
       .from('variants')
-      .select('id, business_id, product_id, name, image_path, price, is_active, is_available')
+      .select('id, business_id, product_id, name, price, is_active, is_available')
       .eq('business_id', businessId)
       .order('id'),
     supabase

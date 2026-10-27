@@ -126,7 +126,7 @@ npm run ops -- reset-password --email <email>
 
 ### 6. GC de huérfanos (imágenes)
 
-`npm run ops -- gc-images` lista las imágenes de `product-images` sin referencia en la base (`products.image_path`, `variants.image_path`, `businesses.logo_path`), con ≥ 48 h de antigüedad. Dry-run por defecto; `--yes` las borra.
+`npm run ops -- gc-images` lista las imágenes de `product-images` sin referencia en la base (`products.image_path`, `businesses.logo_path`), con ≥ 48 h de antigüedad. Dry-run por defecto; `--yes` las borra.
 
 - Enumera el bucket y lo compara contra las rutas referenciadas; el borrado va por Storage API (lotes). Cubre también archivos fuera de carpetas de negocio.
 - Usa `SUPABASE_URL` + `SUPABASE_SECRET_KEY`; no requiere secretos extra.

@@ -96,7 +96,6 @@ create table public.variants (
   business_id bigint not null references public.businesses(id) on delete cascade,
   product_id bigint not null,
   name citext not null,
-  image_path text,
   price numeric(10,2) not null,
   is_available boolean not null default true,
   is_active boolean not null default true,

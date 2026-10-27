@@ -61,19 +61,16 @@ export async function listAllFiles(admin: SupabaseClient): Promise<StorageFile[]
 }
 
 export async function listReferencedPaths(db: SupabaseClient): Promise<Set<string>> {
-  const [products, variants, businesses] = await Promise.all([
+  const [products, businesses] = await Promise.all([
     db.from('products').select('image_path').not('image_path', 'is', null),
-    db.from('variants').select('image_path').not('image_path', 'is', null),
     db.from('businesses').select('logo_path').not('logo_path', 'is', null),
   ]);
 
   if (products.error) throw new Error(`Error consultando products.image_path: ${products.error.message}`);
-  if (variants.error) throw new Error(`Error consultando variants.image_path: ${variants.error.message}`);
   if (businesses.error) throw new Error(`Error consultando businesses.logo_path: ${businesses.error.message}`);
 
   const paths = new Set<string>();
   for (const row of products.data ?? []) if (row.image_path) paths.add(row.image_path);
-  for (const row of variants.data ?? []) if (row.image_path) paths.add(row.image_path);
   for (const row of businesses.data ?? []) if (row.logo_path) paths.add(row.logo_path);
   return paths;
 }

@@ -103,7 +103,7 @@ Cada negocio vive en un sitio propio con su dominio (`pizzeriamaria.com`); adem�
 
 # 18. Imágenes
 
-Supabase Storage (plan gratuito), bucket único, tenencia derivada de la ruta (`{business_id}/products|variants|logos/`); la DB guarda la **ruta relativa**. Un producto tiene una imagen; la variante hereda la del producto salvo override.
+Supabase Storage (plan gratuito), bucket único, tenencia derivada de la ruta (`{business_id}/products|logos/`); la DB guarda la **ruta relativa**. Un producto tiene una imagen; las presentaciones no tienen imagen propia.
 
 - **Seguridad**: lectura pública (el catálogo es público, §13); escritura restringida a miembros del negocio por RLS sobre Storage.
 - **Optimización**: sin transformaciones on-the-fly (requieren plan pago); redimensionado y compresión **en el cliente al subir**. JPEG, PNG, WebP.

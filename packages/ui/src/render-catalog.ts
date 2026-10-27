@@ -12,10 +12,7 @@ function productImage(
   catalogProduct: CatalogProduct,
   imageUrl: RenderOptions['imageUrl'],
 ): string | null {
-  return (
-    imageUrl(catalogProduct.product.image_path) ??
-    imageUrl(catalogProduct.variants[0]?.image_path ?? null)
-  );
+  return imageUrl(catalogProduct.product.image_path);
 }
 
 function productCard(catalogProduct: CatalogProduct, options: RenderOptions): HTMLElement {

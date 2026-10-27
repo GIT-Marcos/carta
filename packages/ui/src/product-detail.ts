@@ -58,7 +58,7 @@ export function openProductDetail(
     content.append(tags);
   }
 
-  const url = options.imageUrl(product.image_path) ?? options.imageUrl(selected?.image_path ?? null);
+  const url = options.imageUrl(product.image_path);
   if (url) {
     content.append(h('img', { class: 'card__image', src: url, alt: product.name }));
   }
