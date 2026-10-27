@@ -91,9 +91,7 @@ create table public.variants (
   business_id bigint not null references public.businesses(id) on delete cascade,
   product_id bigint not null,
   name citext not null,
-  size text,
   image_path text,
-  unit text not null,
   price numeric(10,2) not null,
   is_available boolean not null default true,
   is_active boolean not null default true,
@@ -103,7 +101,6 @@ create table public.variants (
     foreign key (product_id, business_id)
     references public.products (id, business_id)
     on delete cascade,
-  constraint variants_unit_check check (unit in ('unidad', 'kg', 'lt')),
   constraint variants_price_check check (price >= 0),
   constraint variants_state_check check (is_active or not is_available)
 );

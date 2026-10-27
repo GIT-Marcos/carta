@@ -53,7 +53,7 @@ El esquema completo vive en `supabase/migrations/` (fuente de verdad); esta secc
 
 # 9. Catálogo
 
-El modelo separa el **producto** (el plato, sin precio) de la **variante** (unidad vendible, con precio, tamaño y unidad). Un producto sin variantes no es vendible y no se muestra. Categorías opcionales. Comidas y bebidas son la misma entidad.
+El modelo separa el **producto** (el plato, sin precio) de la **variante** (presentación vendible, con precio). Un producto sin variantes no es vendible y no se muestra. Categorías opcionales. Comidas y bebidas son la misma entidad.
 
 - **Grupos de opciones** por plato: `min_select` (0 opcional, ≥1 obligatorio) y `max_select` (`null` sin límite); opciones con `price_delta` (0/±) e `is_default`. No se reutilizan ni se anidan. El carrito calcula `variante + Σ price_delta` (§12). Decisión: ADR 0009.
 - **Etiquetas** predefinidas `dietary_tags` y `allergens` (badges en el sitio, §13). La lista vive en `packages/core/src/tags.ts` y en el check de la migración.
@@ -91,7 +91,7 @@ CSS nativo (sin frameworks, CSS-in-JS ni preprocesadores), BEM (`.card__title`, 
 
 # 15. Panel administrativo
 
-CRUD orientado al negocio: productos, categorías, variantes y promociones (listar, crear, editar, borrar, activar/desactivar, disponibilidad, precios, unidades, días).
+CRUD orientado al negocio: productos, categorías, variantes y promociones (listar, crear, editar, borrar, activar/desactivar, disponibilidad, precios, días).
 
 # 16. Validaciones
 

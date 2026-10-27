@@ -260,8 +260,6 @@ export async function mountProductPresentations(
         business_id: businessId,
         product_id: product.id,
         name,
-        unit: 'unidad',
-        size: null,
         price,
         is_active: true,
         is_available: newAvailable?.checked ?? true,

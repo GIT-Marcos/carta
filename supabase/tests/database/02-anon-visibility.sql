@@ -19,10 +19,10 @@ values (1, 1, 1, 'P1 activo / cat activa', true, true),
        (3, 1, null, 'P3 sin categoria', true, true),
        (4, 1, 1, 'P4 inactivo', false, false);
 
-insert into public.variants (id, business_id, product_id, name, unit, price, is_active, is_available) overriding system value
-values (1, 1, 1, 'V1', 'unidad', 100, true, true),
-       (2, 1, 2, 'V2', 'unidad', 100, true, true),
-       (3, 1, 4, 'V3', 'unidad', 100, true, true);
+insert into public.variants (id, business_id, product_id, name, price, is_active, is_available) overriding system value
+values (1, 1, 1, 'V1', 100, true, true),
+       (2, 1, 2, 'V2', 100, true, true),
+       (3, 1, 4, 'V3', 100, true, true);
 
 insert into public.promotions (id, business_id, name, days, price, is_active, is_available) overriding system value
 values (1, 1, 'Promo activa', '{}', 250, true, true),

@@ -2,7 +2,7 @@
 // Precio, label y estado se resuelven del catálogo vigente vía resolveCart;
 // nunca se persisten precios (spec docs/specs/carrito-whatsapp.md).
 import type { Catalog, CatalogProduct } from './catalog';
-import type { Option, Promotion, Variant, VariantUnit } from './types';
+import type { Option, Promotion, Variant } from './types';
 import { isAvailableToday } from './days';
 import type { WhatsAppLine } from './whatsapp';
 
@@ -32,7 +32,6 @@ export interface ResolvedVariantLine {
   id: number;
   quantity: number;
   label: string;
-  unit: VariantUnit;
   price: number;
   options: ResolvedOption[];
 }
@@ -151,7 +150,6 @@ export function whatsappLinesOf(lines: ResolvedLine[]): WhatsAppLine[] {
       ? {
           quantity: line.quantity,
           label: line.label,
-          unit: line.unit,
           options: line.options.length > 0 ? line.options.map((option) => option.name) : undefined,
         }
       : { quantity: line.quantity, label: line.label },
@@ -159,8 +157,7 @@ export function whatsappLinesOf(lines: ResolvedLine[]): WhatsAppLine[] {
 }
 
 function variantLabel(productName: string, variant: Variant): string {
-  const sizePart = variant.size ? ` (${variant.size})` : '';
-  return `${productName} ${variant.name}${sizePart}`;
+  return `${productName} ${variant.name}`;
 }
 
 export function resolveCart(catalog: Catalog, list: CartItem[]): ResolvedCart {
@@ -220,7 +217,6 @@ export function resolveCart(catalog: Catalog, list: CartItem[]): ResolvedCart {
         id: item.id,
         quantity: item.quantity,
         label: variantLabel(catalogProduct.product.name, variant),
-        unit: variant.unit,
         price,
         options: resolvedOptions,
       });

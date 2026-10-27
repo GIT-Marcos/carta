@@ -57,16 +57,12 @@ export type Allergen =
   | 'apio'
   | 'sulfitos';
 
-export type VariantUnit = 'unidad' | 'kg' | 'lt';
-
 export interface Variant {
   id: number;
   business_id: number;
   product_id: number;
   name: string;
-  size: string | null;
   image_path: string | null;
-  unit: VariantUnit;
   price: number;
   is_active: boolean;
   is_available: boolean;

@@ -45,8 +45,6 @@ export async function duplicateProduct(
         business_id: businessId,
         product_id: product.id,
         name: variant.name,
-        size: variant.size,
-        unit: variant.unit,
         price: variant.price,
         is_active: variant.is_active,
         is_available: variant.is_available,

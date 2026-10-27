@@ -5,7 +5,6 @@ export type {
   Category,
   Product,
   Variant,
-  VariantUnit,
   Promotion,
   PromotionItem,
   OptionGroup,

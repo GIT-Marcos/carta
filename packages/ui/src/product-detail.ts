@@ -12,10 +12,6 @@ export interface ProductSelection {
   optionIds: number[];
 }
 
-function variantLabel(variant: Variant): string {
-  return variant.size ? `${variant.name} (${variant.size})` : variant.name;
-}
-
 function groupHint(optionGroup: CatalogOptionGroup): string | null {
   const { min_select: min, max_select: max } = optionGroup.group;
   if (min >= 1 && max === 1) return 'Elegí una';
@@ -92,7 +88,7 @@ export function openProductDetail(
 
   const chips = h('div', { class: 'chips' });
   for (const variant of variants) {
-    const chip = h('button', { class: 'chip', type: 'button' }, variantLabel(variant));
+    const chip = h('button', { class: 'chip', type: 'button' }, variant.name);
     if (variant === selected) chip.classList.add('chip--active');
     if (!variant.is_available) chip.disabled = true;
     chip.addEventListener('click', () => {

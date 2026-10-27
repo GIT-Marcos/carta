@@ -18,13 +18,6 @@ function productImage(
   );
 }
 
-function variantLabel(catalogProductVariant: CatalogProduct['variants'][number]): string {
-  const { name, size, unit } = catalogProductVariant;
-  const sizePart = size ? ` (${size})` : '';
-  const unitPart = unit && unit !== 'unidad' ? ` · ${unit}` : '';
-  return `${name}${sizePart}${unitPart}`;
-}
-
 function productCard(catalogProduct: CatalogProduct, options: RenderOptions): HTMLElement {
   const { product, variants } = catalogProduct;
   const card = h('button', { class: 'card', type: 'button' });
@@ -56,7 +49,7 @@ function productCard(catalogProduct: CatalogProduct, options: RenderOptions): HT
   const list = h('ul', { class: 'variants' });
   for (const variant of variants) {
     const item = h('li', { class: 'variants__item' });
-    item.append(h('span', { class: 'variants__label' }, variantLabel(variant)));
+    item.append(h('span', { class: 'variants__label' }, variant.name));
     item.append(h('span', { class: 'card__price' }, formatPrice(variant.price)));
     list.append(item);
   }

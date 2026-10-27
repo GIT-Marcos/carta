@@ -133,10 +133,6 @@
     font-size: var(--font-size-sm);
   }
 
-  .variants__size {
-    color: var(--color-text-muted);
-  }
-
   .btn {
     display: inline-flex;
     align-items: center;
