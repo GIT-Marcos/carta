@@ -8,11 +8,22 @@ import {
   formErrorMessage,
   labeledField,
   readString,
+  selectField,
   showFormError,
   textInput,
 } from './form';
+import {
+  createEmptyFilters,
+  filterProducts,
+  hasActiveFilters,
+  type CategoryFilter,
+  type FilterableProduct,
+  type ProductFilters,
+  type StatusFilter,
+} from './product-filters';
 import { mountProductEditor } from './product-editor';
 import { getProductStatus } from './product-status';
+import type { ProductStatus } from './product-status';
 import { supabase } from './supabase';
 import { h, clear, confirmDelete, createTable, reorderCell, showFormDialog } from './ui';
 import { listVariants } from './variants';
@@ -33,11 +44,40 @@ export async function listProducts(businessId: number): Promise<Product[]> {
   return (data ?? []) as Product[];
 }
 
+interface ProductRow extends FilterableProduct {
+  product: Product;
+  status: ProductStatus;
+  index: number;
+  scopeLength: number;
+}
+
+function readCategoryFilter(value: string): CategoryFilter {
+  if (value === 'all' || value === 'none') return value;
+  const id = Number(value);
+  return Number.isNaN(id) ? 'all' : id;
+}
+
+function readStatusFilter(value: string): StatusFilter {
+  return value === 'published' || value === 'draft' || value === 'unavailable' ? value : 'all';
+}
+
 export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise<void> {
   const businessId = ctx.business.id;
   let reordering = false;
   let focusTitle = false;
   let listErrorBox: HTMLParagraphElement | null = null;
+  let filters: ProductFilters = createEmptyFilters();
+  let rows: ProductRow[] = [];
+  let tableWrap: HTMLDivElement | null = null;
+  let categories: Category[] = [];
+  let searchInput: HTMLInputElement | null = null;
+  let categorySelect: HTMLSelectElement | null = null;
+  let statusSelect: HTMLSelectElement | null = null;
+  let clearButton: HTMLButtonElement | null = null;
+  let countEl: HTMLParagraphElement | null = null;
+  let reorderHint: HTMLParagraphElement | null = null;
+  let emptyMatches: HTMLParagraphElement | null = null;
+  let resetFiltersOnBack = false;
 
   async function moveProduct(
     product: Product,
@@ -98,7 +138,9 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
   }
 
   function openEditor(product: Product | null): void {
-    void mountProductEditor(root, ctx, product, onBack);
+    void mountProductEditor(root, ctx, product, onBack, () => {
+      resetFiltersOnBack = true;
+    });
   }
 
   function openDuplicateDialog(source: Product): void {
@@ -135,6 +177,7 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
         } else {
           window.alert(`Producto duplicado como borrador: "${result.product.name}".`);
         }
+        resetFilters();
         await renderList();
       } catch (error) {
         if (submit) submit.disabled = false;
@@ -144,44 +187,23 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
   }
 
   const onBack = (): void => {
+    if (resetFiltersOnBack) {
+      filters = createEmptyFilters();
+      resetFiltersOnBack = false;
+    }
     focusTitle = true;
     void renderList();
   };
 
-  async function renderList(): Promise<void> {
-    clear(root);
-
-    const title = h('h2', { class: 'section__title', tabindex: '-1' }, 'Productos');
-    const addButton = h('button', { class: 'btn btn--primary', type: 'button' }, 'Nuevo producto');
-    addButton.addEventListener('click', () => openEditor(null));
-    const header = h('div', { class: 'section__header' }, title, addButton);
-
-    const errorBox = h('p', { class: 'form__error', role: 'alert' });
-    errorBox.hidden = true;
-    listErrorBox = errorBox;
-
+  async function loadRows(): Promise<{ rows: ProductRow[]; categories: Category[] }> {
     let products: Product[];
     let categories: Category[];
     let variants: Variant[];
-    try {
-      [products, categories, variants] = await Promise.all([
-        listProducts(businessId),
-        listCategories(businessId),
-        listVariants(businessId),
-      ]);
-    } catch (error) {
-      errorBox.textContent = formatError(error);
-      errorBox.hidden = false;
-      root.append(header, errorBox);
-      return;
-    }
-
-    root.append(header, errorBox);
-
-    if (focusTitle) {
-      title.focus();
-      focusTitle = false;
-    }
+    [products, categories, variants] = await Promise.all([
+      listProducts(businessId),
+      listCategories(businessId),
+      listVariants(businessId),
+    ]);
 
     const variantsByProduct = new Map<number, Variant[]>();
     for (const variant of variants) {
@@ -207,95 +229,270 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
       return a.name.localeCompare(b.name, 'es');
     });
 
-    if (sorted.length === 0) {
-      root.append(h('p', { class: 'empty' }, 'No hay productos todavía.'));
-      return;
+    const scopeByCategory = new Map<number | null, Product[]>();
+    const scopeIndexByProduct = new Map<number, number>();
+    for (const product of sorted) {
+      const scope = scopeByCategory.get(product.category_id) ?? [];
+      scopeIndexByProduct.set(product.id, scope.length);
+      scope.push(product);
+      scopeByCategory.set(product.category_id, scope);
     }
 
-    const rows = sorted.map((product) => {
+    const rows = sorted.map((product): ProductRow => {
       const status = getProductStatus(
         product,
         variantsByProduct.get(product.id) ?? [],
         categoryById.get(product.category_id ?? -1) ?? null,
       );
-
-      const statusCell = h(
-        'td',
-        {},
-        h('span', { class: `state-badge state-badge--${status.kind}` }, status.label),
-      );
-      if (status.reasons.length > 0) {
-        statusCell.append(h('div', { class: 'form__status' }, status.reasons.join(' · ')));
-      }
-
-      const scope = sorted.filter((row) => row.category_id === product.category_id);
-      const index = scope.findIndex((row) => row.id === product.id);
-
-      const actionsCell = h('td', {});
-      const actions = h('div', { class: 'table__actions' });
-      const open = h(
-        'button',
-        { class: 'btn btn--link', type: 'button', 'aria-label': `Abrir producto ${product.name}` },
-        'Abrir',
-      );
-      open.addEventListener('click', () => openEditor(product));
-      const duplicate = h(
-        'button',
-        {
-          class: 'btn btn--link',
-          type: 'button',
-          'aria-label': `Duplicar producto ${product.name}`,
-        },
-        'Duplicar',
-      );
-      duplicate.addEventListener('click', () => openDuplicateDialog(product));
-      const remove = h(
-        'button',
-        {
-          class: 'btn btn--link btn--danger',
-          type: 'button',
-          'aria-label': `Borrar producto ${product.name}`,
-        },
-        'Borrar',
-      );
-      remove.addEventListener('click', () => void removeProduct(product));
-      actions.append(open, duplicate, remove);
-      actionsCell.append(actions);
-
-      return [
-        h('td', {}, product.name),
-        h(
-          'td',
-          {},
-          product.category_id != null ? (categoryById.get(product.category_id)?.name ?? '—') : '—',
-        ),
-        h(
-          'td',
-          {},
-          reorderCell({
-            label: product.name,
-            isFirst: index <= 0,
-            isLast: index === scope.length - 1,
-            onMove: (delta) => void moveProduct(product, index + delta, renderList),
-          }),
-        ),
-        statusCell,
-        actionsCell,
-      ];
+      return {
+        product,
+        name: product.name,
+        categoryId: product.category_id,
+        categoryName: categoryById.get(product.category_id ?? -1)?.name ?? null,
+        statusKind: status.kind,
+        status,
+        index: scopeIndexByProduct.get(product.id) ?? 0,
+        scopeLength: scopeByCategory.get(product.category_id)?.length ?? 0,
+      };
     });
 
-    root.append(
+    return { rows, categories };
+  }
+
+  function buildRowCells(row: ProductRow, filtersActive: boolean): HTMLElement[] {
+    const statusCell = h(
+      'td',
+      {},
+      h('span', { class: `state-badge state-badge--${row.status.kind}` }, row.status.label),
+    );
+    if (row.status.reasons.length > 0) {
+      statusCell.append(h('div', { class: 'form__status' }, row.status.reasons.join(' · ')));
+    }
+
+    const actionsCell = h('td', {});
+    const actions = h('div', { class: 'table__actions' });
+    const open = h(
+      'button',
+      {
+        class: 'btn btn--link',
+        type: 'button',
+        'aria-label': `Abrir producto ${row.product.name}`,
+      },
+      'Abrir',
+    );
+    open.addEventListener('click', () => openEditor(row.product));
+    const duplicate = h(
+      'button',
+      {
+        class: 'btn btn--link',
+        type: 'button',
+        'aria-label': `Duplicar producto ${row.product.name}`,
+      },
+      'Duplicar',
+    );
+    duplicate.addEventListener('click', () => openDuplicateDialog(row.product));
+    const remove = h(
+      'button',
+      {
+        class: 'btn btn--link btn--danger',
+        type: 'button',
+        'aria-label': `Borrar producto ${row.product.name}`,
+      },
+      'Borrar',
+    );
+    remove.addEventListener('click', () => void removeProduct(row.product));
+    actions.append(open, duplicate, remove);
+    actionsCell.append(actions);
+
+    return [
+      h('td', {}, row.product.name),
+      h('td', {}, row.categoryName ?? '—'),
       h(
-        'div',
-        {
-          class: 'table-wrap',
-          role: 'region',
-          'aria-label': 'Productos',
-          tabindex: '0',
-        },
-        createTable(['Nombre', 'Categoría', 'Orden', 'Estado', 'Acciones'], rows),
+        'td',
+        {},
+        reorderCell({
+          label: row.product.name,
+          isFirst: filtersActive || row.index <= 0,
+          isLast: filtersActive || row.index >= row.scopeLength - 1,
+          onMove: (delta) => void moveProduct(row.product, row.index + delta, renderList),
+        }),
+      ),
+      statusCell,
+      actionsCell,
+    ];
+  }
+
+  function resetFilters(): void {
+    filters = createEmptyFilters();
+    if (searchInput) searchInput.value = '';
+    if (categorySelect) categorySelect.value = 'all';
+    if (statusSelect) statusSelect.value = 'all';
+    renderRows();
+  }
+
+  function renderRows(): void {
+    if (!tableWrap || !countEl || !clearButton || !reorderHint || !emptyMatches) return;
+
+    const visible = filterProducts(rows, filters);
+    const filtersActive = hasActiveFilters(filters);
+
+    countEl.textContent = `${visible.length} ${visible.length === 1 ? 'producto' : 'productos'}`;
+    clearButton.hidden = !filtersActive;
+    reorderHint.hidden = !filtersActive;
+    emptyMatches.hidden = visible.length > 0;
+    tableWrap.hidden = visible.length === 0;
+
+    if (visible.length === 0) {
+      tableWrap.replaceChildren();
+      return;
+    }
+
+    tableWrap.replaceChildren(
+      createTable(
+        ['Nombre', 'Categoría', 'Orden', 'Estado', 'Acciones'],
+        visible.map((row) => buildRowCells(row, filtersActive)),
       ),
     );
+  }
+
+  async function renderList(): Promise<void> {
+    clear(root);
+    tableWrap = null;
+    searchInput = null;
+    categorySelect = null;
+    statusSelect = null;
+    clearButton = null;
+    countEl = null;
+    reorderHint = null;
+    emptyMatches = null;
+
+    const title = h('h2', { class: 'section__title', tabindex: '-1' }, 'Productos');
+    const addButton = h('button', { class: 'btn btn--primary', type: 'button' }, 'Nuevo producto');
+    addButton.addEventListener('click', () => {
+      openEditor(null);
+    });
+    const header = h('div', { class: 'section__header' }, title, addButton);
+
+    const errorBox = h('p', { class: 'form__error', role: 'alert' });
+    errorBox.hidden = true;
+    listErrorBox = errorBox;
+
+    root.append(header, errorBox);
+
+    let data: { rows: ProductRow[]; categories: Category[] };
+    try {
+      data = await loadRows();
+    } catch (error) {
+      errorBox.textContent = formatError(error);
+      errorBox.hidden = false;
+      return;
+    }
+
+    rows = data.rows;
+    categories = data.categories;
+
+    if (
+      typeof filters.category === 'number' &&
+      !categories.some((category) => category.id === filters.category)
+    ) {
+      filters.category = 'all';
+    }
+
+    if (focusTitle) {
+      title.focus();
+      focusTitle = false;
+    }
+
+    if (rows.length === 0) {
+      root.append(h('p', { class: 'empty' }, 'No hay productos todavía.'));
+      return;
+    }
+
+    const toolbar = h('div', { class: 'toolbar' });
+
+    const search = textInput('product-search');
+    search.type = 'search';
+    search.placeholder = 'Nombre o categoría';
+    search.value = filters.query;
+    searchInput = search;
+    search.addEventListener('input', () => {
+      filters.query = search.value;
+      renderRows();
+    });
+
+    const category = selectField(
+      'category-filter',
+      [
+        { value: 'all', label: 'Todas las categorías' },
+        ...categories.map((entry) => ({ value: String(entry.id), label: entry.name })),
+        { value: 'none', label: 'Sin categoría' },
+      ],
+      filters.category === 'all' || filters.category === 'none'
+        ? filters.category
+        : String(filters.category),
+    );
+    categorySelect = category;
+    category.addEventListener('change', () => {
+      filters.category = readCategoryFilter(category.value);
+      renderRows();
+    });
+
+    const status = selectField(
+      'status-filter',
+      [
+        { value: 'all', label: 'Todos' },
+        { value: 'published', label: 'Publicado' },
+        { value: 'draft', label: 'Borrador' },
+        { value: 'unavailable', label: 'No disponible' },
+      ],
+      filters.status,
+    );
+    statusSelect = status;
+    status.addEventListener('change', () => {
+      filters.status = readStatusFilter(status.value);
+      renderRows();
+    });
+
+    const clearFilters = h('button', { class: 'btn btn--ghost', type: 'button' }, 'Limpiar filtros');
+    clearButton = clearFilters;
+    clearFilters.addEventListener('click', () => {
+      resetFilters();
+      search.focus();
+    });
+
+    const count = h('p', { class: 'toolbar__count', role: 'status' });
+    countEl = count;
+
+    const searchField = labeledField('Buscar', search);
+    searchField.classList.add('toolbar__field', 'toolbar__field--search');
+    const categoryField = labeledField('Categoría', category);
+    categoryField.classList.add('toolbar__field');
+    const statusField = labeledField('Estado', status);
+    statusField.classList.add('toolbar__field');
+
+    toolbar.append(searchField, categoryField, statusField, clearFilters, count);
+
+    const hint = h('p', { class: 'toolbar__hint' }, 'Limpiá los filtros para reordenar');
+    reorderHint = hint;
+
+    const empty = h('p', { class: 'empty' });
+    emptyMatches = empty;
+    const emptyClear = h('button', { class: 'btn btn--link', type: 'button' }, 'Limpiar filtros');
+    emptyClear.addEventListener('click', () => {
+      resetFilters();
+      search.focus();
+    });
+    empty.append('No hay productos que coincidan. ', emptyClear);
+
+    const table = h('div', {
+      class: 'table-wrap',
+      role: 'region',
+      'aria-label': 'Productos',
+      tabindex: '0',
+    });
+    tableWrap = table;
+    root.append(toolbar, hint, empty, table);
+    renderRows();
   }
 
   await renderList();

@@ -1,0 +1,48 @@
+import type { ProductStatusKind } from './product-status';
+
+export type CategoryFilter = 'all' | 'none' | number;
+export type StatusFilter = 'all' | ProductStatusKind;
+
+export interface ProductFilters {
+  query: string;
+  category: CategoryFilter;
+  status: StatusFilter;
+}
+
+export interface FilterableProduct {
+  name: string;
+  categoryId: number | null;
+  categoryName: string | null;
+  statusKind: ProductStatusKind;
+}
+
+export function createEmptyFilters(): ProductFilters {
+  return { query: '', category: 'all', status: 'all' };
+}
+
+export function hasActiveFilters(filters: ProductFilters): boolean {
+  return filters.query.trim() !== '' || filters.category !== 'all' || filters.status !== 'all';
+}
+
+function normalizeText(value: string): string {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+export function filterProducts<T extends FilterableProduct>(
+  items: readonly T[],
+  filters: ProductFilters,
+): T[] {
+  const query = normalizeText(filters.query.trim());
+
+  return items.filter((item) => {
+    if (filters.category === 'none' && item.categoryId != null) return false;
+    if (typeof filters.category === 'number' && item.categoryId !== filters.category) return false;
+    if (filters.status !== 'all' && item.statusKind !== filters.status) return false;
+    if (query === '') return true;
+
+    const categoryText = item.categoryName ?? (item.categoryId == null ? 'Sin categoría' : '');
+    return (
+      normalizeText(item.name).includes(query) || normalizeText(categoryText).includes(query)
+    );
+  });
+}

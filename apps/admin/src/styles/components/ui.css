@@ -483,6 +483,39 @@
     font-size: var(--font-size-sm);
   }
 
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
+  }
+
+  .toolbar__field {
+    margin-bottom: 0;
+  }
+
+  .toolbar__field--search {
+    flex: 1 1 16rem;
+  }
+
+  .toolbar__field--search .field__input {
+    width: 100%;
+  }
+
+  .toolbar__count {
+    margin: 0;
+    padding-bottom: var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .toolbar__hint {
+    margin: 0 0 var(--space-3);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
   @media (max-width: 48rem) {
     .app-shell {
       flex-direction: column;
@@ -527,6 +560,19 @@
 
     .table-wrap .table {
       min-width: 36rem;
+    }
+
+    .toolbar {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .toolbar__field--search {
+      flex: none;
+    }
+
+    .toolbar__count {
+      padding-bottom: 0;
     }
   }
 }

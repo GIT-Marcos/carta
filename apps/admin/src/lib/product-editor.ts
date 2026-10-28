@@ -37,6 +37,7 @@ export async function mountProductEditor(
   ctx: AppContext,
   product: Product | null,
   onBack: () => void,
+  onCreated?: () => void,
 ): Promise<void> {
   const businessId = ctx.business.id;
   let current = product;
@@ -345,6 +346,7 @@ export async function mountProductEditor(
             .single();
           if (error) throw error;
           current = data as Product;
+          onCreated?.();
           setNotice('Producto creado como borrador.');
           setActionError(null);
           await render();
