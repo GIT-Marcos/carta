@@ -1,5 +1,18 @@
-import { allergenLabel, daysSummary, dietaryTagLabel, formatPrice, isAvailableToday } from '@pedidos/core';
-import type { Catalog, CatalogProduct, CatalogPromotion } from '@pedidos/core';
+import {
+  daysSummary,
+  dietaryTagLabel,
+  allergenLabel,
+  evaluatePromotion,
+  formatPrice,
+  indexCatalog,
+  isAvailableToday,
+} from '@pedidos/core';
+import type {
+  Catalog,
+  CatalogProduct,
+  CatalogPromotion,
+  PromotionEvaluation,
+} from '@pedidos/core';
 import { h, clear } from './dom';
 
 export interface RenderOptions {
@@ -67,7 +80,11 @@ function productCard(catalogProduct: CatalogProduct, options: RenderOptions): HT
   return card;
 }
 
-function promotionCard(catalogPromotion: CatalogPromotion, options: RenderOptions): HTMLElement {
+function promotionCard(
+  catalogPromotion: CatalogPromotion,
+  evaluation: PromotionEvaluation,
+  options: RenderOptions,
+): HTMLElement {
   const { promotion } = catalogPromotion;
   const card = h('button', { class: 'card', type: 'button' });
 
@@ -75,7 +92,17 @@ function promotionCard(catalogPromotion: CatalogPromotion, options: RenderOption
   if (promotion.description) {
     card.append(h('p', { class: 'card__description' }, promotion.description));
   }
-  card.append(h('span', { class: 'card__price' }, formatPrice(promotion.price)));
+  if (evaluation.referencePrice > 0) {
+    card.append(
+      h(
+        'span',
+        { class: 'card__savings' },
+        `Antes ${formatPrice(evaluation.referencePrice)} · Ahora ${formatPrice(promotion.price)}`,
+      ),
+    );
+  } else {
+    card.append(h('span', { class: 'card__price' }, formatPrice(promotion.price)));
+  }
   card.append(h('span', { class: 'card__badge' }, daysSummary(promotion.days)));
 
   if (!promotion.is_available) {
@@ -83,8 +110,18 @@ function promotionCard(catalogPromotion: CatalogPromotion, options: RenderOption
   } else if (!isAvailableToday(promotion.days)) {
     card.append(h('span', { class: 'card__badge' }, 'No disponible hoy'));
   }
+  if (evaluation.unavailableComponents.length > 0) {
+    card.append(
+      h(
+        'span',
+        { class: 'card__badge' },
+        `No disponible: ${evaluation.unavailableComponents.join(', ')}`,
+      ),
+    );
+  }
 
-  if (options.onPromotionClick) {
+  card.disabled = !evaluation.isSellable;
+  if (evaluation.isSellable && options.onPromotionClick) {
     card.addEventListener('click', () => options.onPromotionClick?.(catalogPromotion));
   }
 
@@ -114,12 +151,17 @@ function renderSection(
 export function renderCatalog(root: HTMLElement, catalog: Catalog, options: RenderOptions): void {
   clear(root);
 
-  if (catalog.promotions.length > 0) {
+  const index = indexCatalog(catalog);
+  const promotions = catalog.promotions
+    .map((entry) => ({ entry, evaluation: evaluatePromotion(entry, index) }))
+    .filter(({ evaluation }) => !evaluation.hiddenComponent);
+
+  if (promotions.length > 0) {
     root.append(
       renderSection(
         'Promociones',
         null,
-        catalog.promotions.map((promotion) => promotionCard(promotion, options)),
+        promotions.map(({ entry, evaluation }) => promotionCard(entry, evaluation, options)),
       ),
     );
   }
@@ -142,7 +184,7 @@ export function renderCatalog(root: HTMLElement, catalog: Catalog, options: Rend
   }
 
   if (
-    catalog.promotions.length === 0 &&
+    promotions.length === 0 &&
     catalog.categories.length === 0 &&
     catalog.uncategorized.length === 0
   ) {

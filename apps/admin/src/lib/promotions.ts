@@ -17,9 +17,10 @@ import {
   readBoolean,
   type SelectOption,
 } from './form';
-import { DAY_LABELS, daysSummary, formatPrice } from '@pedidos/core';
+import { DAY_LABELS, daysSummary, formatPrice, promotionReferencePrice } from '@pedidos/core';
+import { listProducts } from './products';
 import { listVariants } from './variants';
-import type { AppContext, Promotion } from './types';
+import type { AppContext, Product, Promotion, Variant } from './types';
 
 const TABLE = 'promotions';
 
@@ -40,6 +41,7 @@ interface ItemInput {
 interface VariantOptionSets {
   all: SelectOption[];
   active: SelectOption[];
+  priceByVariant: Map<number, number>;
 }
 
 async function listPromotions(businessId: number): Promise<Promotion[]> {
@@ -69,8 +71,18 @@ function readDays(form: HTMLFormElement): number[] {
   return days;
 }
 
-function itemsEditor(variantOptions: VariantOptionSets, initial: ItemInput[]): HTMLElement {
+function itemsEditor(
+  variantOptions: VariantOptionSets,
+  initial: ItemInput[],
+  priceByVariant: Map<number, number>,
+): HTMLElement {
   const list = h('div', { class: 'promo-items' });
+  const sum = h('p', { class: 'form__status' });
+
+  function updateSum(): void {
+    const total = promotionReferencePrice(readItemRows(list), (id) => priceByVariant.get(id));
+    sum.textContent = `Suma de partes: ${formatPrice(total)}`;
+  }
 
   function addRow(
     variantId?: number,
@@ -85,73 +97,118 @@ function itemsEditor(variantOptions: VariantOptionSets, initial: ItemInput[]): H
     );
     const qty = numberInput('item-quantity', quantity ?? 1, 1, '1');
     qty.required = true;
+    select.addEventListener('change', updateSum);
+    qty.addEventListener('input', updateSum);
     const removeButton = h('button', { class: 'btn btn--link btn--danger', type: 'button' }, 'Quitar');
-    removeButton.addEventListener('click', () => row.remove());
+    removeButton.addEventListener('click', () => {
+      row.remove();
+      updateSum();
+    });
     row.append(select, qty, removeButton);
     list.append(row);
+    updateSum();
   }
 
   for (const item of initial) addRow(item.variant_id, item.quantity, variantOptions.all);
+  updateSum();
 
   const addButton = h('button', { class: 'btn btn--ghost', type: 'button' }, 'Agregar variante');
   addButton.disabled = variantOptions.active.length === 0;
   addButton.addEventListener('click', () => addRow());
 
   const element = h('div', {});
-  element.append(list, addButton);
+  element.append(list, sum, addButton);
   return element;
 }
 
-function readPromotionItems(form: HTMLFormElement): ItemInput[] {
+function readItemRows(container: ParentNode): ItemInput[] {
   const items: ItemInput[] = [];
-  for (const row of form.querySelectorAll('.promo-item')) {
+  for (const row of container.querySelectorAll('.promo-item')) {
     const select = row.querySelector('select');
     const input = row.querySelector('input[type="number"]');
-    if (select instanceof HTMLSelectElement && input instanceof HTMLInputElement) {
-      const variantId = Number(select.value);
-      const quantity = Number(input.value);
-      if (!Number.isNaN(variantId) && quantity > 0) {
-        items.push({ variant_id: variantId, quantity });
-      }
+    if (!(select instanceof HTMLSelectElement) || !(input instanceof HTMLInputElement)) continue;
+    const variantId = Number(select.value);
+    const quantity = Number(input.value);
+    if (Number.isInteger(variantId) && variantId > 0 && Number.isInteger(quantity) && quantity > 0) {
+      items.push({ variant_id: variantId, quantity });
     }
   }
   return items;
+}
+
+function readPromotionItems(container: ParentNode): ItemInput[] {
+  const totals = new Map<number, number>();
+  for (const item of readItemRows(container)) {
+    totals.set(item.variant_id, (totals.get(item.variant_id) ?? 0) + item.quantity);
+  }
+  return Array.from(totals, ([variant_id, quantity]) => ({ variant_id, quantity }));
+}
+
+function variantLabel(variant: Variant, product: Product | undefined): string {
+  const productName = product?.name ?? 'Producto eliminado';
+  const states: string[] = [];
+  if (!variant.is_active) states.push('(inactiva)');
+  else if (!variant.is_available) states.push('(no disponible)');
+  if (product) {
+    if (!product.is_active) states.push('(producto inactivo)');
+    else if (!product.is_available) states.push('(producto no disponible)');
+  }
+  const suffix = states.length > 0 ? ` ${states.join(' ')}` : '';
+  return `${productName} — ${variant.name} · ${formatPrice(variant.price)}${suffix}`;
 }
 
 async function loadVariantOptions(
   businessId: number,
   selectedIds: number[],
 ): Promise<VariantOptionSets> {
-  try {
-    const variants = await listVariants(businessId);
-    const selected = new Set(selectedIds);
-    const active = variants
-      .filter((variant) => variant.is_active)
-      .map((variant) => ({ value: String(variant.id), label: variant.name }));
-    const all = variants
-      .filter((variant) => variant.is_active || selected.has(variant.id))
-      .map((variant) => ({
-        value: String(variant.id),
-        label: variant.is_active ? variant.name : `${variant.name} (inactiva)`,
-      }));
-    return { all, active };
-  } catch {
-    return { all: [], active: [] };
+  const [variants, products] = await Promise.all([
+    listVariants(businessId),
+    listProducts(businessId),
+  ]);
+  const productById = new Map(products.map((product) => [product.id, product]));
+  const priceByVariant = new Map<number, number>();
+  for (const variant of variants) priceByVariant.set(variant.id, Number(variant.price));
+
+  const grouped = new Map<number, Variant[]>();
+  for (const variant of variants) {
+    const list = grouped.get(variant.product_id) ?? [];
+    list.push(variant);
+    grouped.set(variant.product_id, list);
   }
+  const ordered: Variant[] = [];
+  for (const product of products) {
+    const own = grouped.get(product.id);
+    if (own) {
+      ordered.push(...own);
+      grouped.delete(product.id);
+    }
+  }
+  for (const own of grouped.values()) ordered.push(...own);
+
+  const toOption = (variant: Variant): SelectOption => {
+    const product = productById.get(variant.product_id);
+    return {
+      value: String(variant.id),
+      label: variantLabel(variant, product),
+      group: product?.name ?? 'Otros',
+    };
+  };
+  const selected = new Set(selectedIds);
+  const all = ordered
+    .filter((variant) => variant.is_active || selected.has(variant.id))
+    .map(toOption);
+  const active = ordered.filter((variant) => variant.is_active).map(toOption);
+  return { all, active, priceByVariant };
 }
 
 async function loadInitialItems(promotion: Promotion, businessId: number): Promise<ItemInput[]> {
-  try {
-    const { data, error } = await supabase
-      .from('promotion_items')
-      .select('variant_id, quantity')
-      .eq('promotion_id', promotion.id)
-      .eq('business_id', businessId);
-    if (error) throw error;
-    return (data ?? []) as ItemInput[];
-  } catch {
-    return [];
-  }
+  const { data, error } = await supabase
+    .from('promotion_items')
+    .select('variant_id, quantity')
+    .eq('promotion_id', promotion.id)
+    .eq('business_id', businessId);
+  if (error) throw error;
+  return (data ?? []) as ItemInput[];
 }
 
 function buildForm(
@@ -177,7 +234,10 @@ function buildForm(
     labeledField('Descripción', textareaInput('description', promotion?.description ?? null)),
     labeledField('Precio', price),
     labeledBlock('Días (sin marcar = todos)', daysEditor(promotion?.days ?? [])),
-    labeledBlock('Variantes incluidas', itemsEditor(variantOptions, initialItems)),
+    labeledBlock(
+      'Variantes incluidas',
+      itemsEditor(variantOptions, initialItems, variantOptions.priceByVariant),
+    ),
     checkboxField('is_active', 'Activa', promotion?.is_active ?? true),
     checkboxField('is_available', 'Disponible', promotion?.is_available ?? true),
     formActions(),
@@ -224,6 +284,9 @@ export async function mountPromotions(root: HTMLElement, ctx: AppContext): Promi
         variant_id: item.variant_id,
         quantity: item.quantity,
       }));
+      if (payload.is_active && items.length === 0) {
+        throw new Error('Una promoción activa debe incluir al menos una variante.');
+      }
       const { error } = await supabase.rpc('save_promotion', {
         p_promotion_id: entity?.id ?? null,
         p_business_id: bid,

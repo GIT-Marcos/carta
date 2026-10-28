@@ -10,8 +10,9 @@ import {
   buildWhatsAppMessage,
   clearCart,
   countOf,
+  evaluatePromotion,
   getItems,
-  isAvailableToday,
+  indexCatalog,
   loadCatalog,
   removeItem,
   resolveBusiness,
@@ -99,10 +100,9 @@ function addVariant(catalogProduct: CatalogProduct, imageUrl: RenderOptions['ima
   });
 }
 
-function addPromotion(catalogPromotion: CatalogPromotion): void {
-  const { promotion } = catalogPromotion;
-  if (!promotion.is_available || !isAvailableToday(promotion.days)) return;
-  addItem({ kind: 'promotion', id: promotion.id, quantity: 1 });
+function addPromotion(catalog: Catalog, catalogPromotion: CatalogPromotion): void {
+  if (!evaluatePromotion(catalogPromotion, indexCatalog(catalog)).isSellable) return;
+  addItem({ kind: 'promotion', id: catalogPromotion.promotion.id, quantity: 1 });
   openDrawer();
 }
 
@@ -127,7 +127,7 @@ export async function bootstrapStorefront(config: StorefrontConfig): Promise<voi
     const options: RenderOptions = {
       imageUrl,
       onProductClick: (catalogProduct) => addVariant(catalogProduct, imageUrl),
-      onPromotionClick: addPromotion,
+      onPromotionClick: (entry) => addPromotion(catalog, entry),
     };
     renderCatalog(catalogEl, catalog, options);
 

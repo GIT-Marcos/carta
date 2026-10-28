@@ -61,12 +61,17 @@ El modelo separa el **producto** (el plato, sin precio) de la **variante** (pres
 
 # 10. Promociones
 
-Entidad propia con precio independiente de la suma de sus partes, compuesta por variantes específicas con cantidad, y opcionalmente restringida a días de la semana (convención `JS Date.getDay()`: 0=domingo…6=sábado; `{}` = todos los días). Solo variantes del mismo negocio.
+En la práctica, un **combo de precio fijo**: entidad propia con nombre, precio independiente de la suma de sus partes y composición de variantes específicas con cantidad; opcionalmente restringida a días de la semana (convención `JS Date.getDay()`: 0=domingo…6=sábado; `{}` = todos los días). Solo variantes del mismo negocio. `days[]` es la única programación: no hay fechas, horas ni zonas horarias.
+
+La **referencia de ahorro** es `Σ quantity × variant.price` (la misma fórmula alimenta panel y sitio, `promotionReferencePrice` en core); el admin fija el precio libremente y el sitio muestra `Antes $Y · Ahora $Z` cuando la referencia es mayor a 0, sin bloquear ni advertir si el precio del combo es mayor.
+
+La promo solo se **publica** si todos sus componentes son visibles (variante, producto y categoría activos; categoría nula permitida). Un componente visible pero no disponible se muestra como `No disponible: Producto — Variante` y la promo no se vende.
 
 # 11. Estados de catálogo, disponibilidad y borrado
 
 - **Activo / inactivo** (`is_active`): visibilidad. Lo inactivo solo lo ve el negocio; RLS anon solo expone lo activo (con cadena de visibilidad por categoría, §13).
 - **Disponible / no disponible** (`is_available`): vendibilidad. Lo no disponible sigue visible con aviso. La RLS no filtra por disponibilidad; la interpreta el sitio (§13). Que un producto sin variantes activas no se muestre es regla del frontend.
+- **Promociones:** los items son visibles solo si la promo está activa, tiene al menos un item y todas sus variantes/productos/categorías están activos (categoría nula permitida); `is_available` no filtra RLS. Una promo con un componente inactivo no se publica, pero el admin la sigue viendo y puede corregirla. Una promo activa sin items no se publica y la DB impide activarla (trigger diferido y `save_promotion`).
 - Los grupos de opciones y sus opciones son la excepción: solo `is_active`.
 
 **Borrado**: físico, definitivo e irreversible, garantizado por la DB. Categoría: conserva sus productos (sin categoría). Producto: arrastra variantes; no se puede borrar si una variante está en una promoción. Promoción: arrastra sus items. Imagen: §18.
@@ -92,6 +97,8 @@ CSS nativo (sin frameworks, CSS-in-JS ni preprocesadores), BEM (`.card__title`, 
 # 15. Panel administrativo
 
 CRUD orientado al negocio: productos, categorías, variantes y promociones (listar, crear, editar, borrar, activar/desactivar, disponibilidad, precios, días).
+
+En promociones, el selector de variantes se agrupa por producto con label `Producto — Variante · precio` y estado (`(inactiva)`, `(no disponible)`, `(producto inactivo)`, `(producto no disponible)`); las variantes inactivas ya seleccionadas siguen visibles y editables. El formulario muestra `Suma de partes: $X` de forma informativa (misma fórmula que el sitio) y no bloquea ni advierte por el precio. Una promo activa sin items no se guarda, y las variantes repetidas se agregan en una sola fila con la cantidad sumada. Si falla la carga inicial de items o variantes, el modal no se abre y la composición existente queda intacta.
 
 # 16. Validaciones
 

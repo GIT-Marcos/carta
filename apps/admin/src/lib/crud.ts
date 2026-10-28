@@ -113,7 +113,13 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
     }
 
     async function openForm(entity: TEntity | null): Promise<void> {
-      const form = await config.buildForm(entity, businessId);
+      let form: HTMLFormElement;
+      try {
+        form = await config.buildForm(entity, businessId);
+      } catch (error) {
+        window.alert(formatError(error));
+        return;
+      }
       const dialog = showFormDialog(entity ? config.editLabel : config.addLabel, form);
       form.querySelector('[data-cancel]')?.addEventListener('click', () => dialog.close());
 

@@ -12,6 +12,7 @@ import type {
   Promotion,
   PromotionItem,
 } from './types';
+import { isAvailableToday } from './days';
 
 export interface CatalogOptionGroup {
   group: OptionGroup;
@@ -179,4 +180,89 @@ export async function loadCatalog(
     .filter((entry) => entry.items.length > 0);
 
   return { categories: catalogCategories, uncategorized, promotions: catalogPromotions };
+}
+
+export interface CatalogIndex {
+  products: Map<number, CatalogProduct>;
+  variants: Map<number, Variant>;
+  options: Map<number, Option>;
+}
+
+export interface PromotionEvaluation {
+  isSellable: boolean;
+  referencePrice: number;
+  unavailableComponents: string[];
+  hiddenComponent: boolean;
+}
+
+export type PromotionReferenceItem = Pick<PromotionItem, 'variant_id' | 'quantity'>;
+
+export function indexCatalog(catalog: Catalog): CatalogIndex {
+  const index: CatalogIndex = {
+    products: new Map(),
+    variants: new Map(),
+    options: new Map(),
+  };
+  for (const entry of [
+    ...catalog.categories.flatMap((category) => category.products),
+    ...catalog.uncategorized,
+  ]) {
+    index.products.set(entry.product.id, entry);
+    for (const variant of entry.variants) index.variants.set(variant.id, variant);
+    for (const optionGroup of entry.optionGroups) {
+      for (const option of optionGroup.options) index.options.set(option.id, option);
+    }
+  }
+  return index;
+}
+
+export function promotionReferencePrice(
+  items: readonly PromotionReferenceItem[],
+  priceOf: (variantId: number) => number | undefined,
+): number {
+  let total = 0;
+  for (const item of items) {
+    const price = priceOf(item.variant_id);
+    if (price === undefined || !Number.isFinite(price)) continue;
+    total += item.quantity * price;
+  }
+  return total;
+}
+
+export function evaluatePromotion(
+  entry: CatalogPromotion,
+  index: CatalogIndex,
+): PromotionEvaluation {
+  const { promotion, items } = entry;
+  const visibleItems: PromotionReferenceItem[] = [];
+  const unavailableComponents: string[] = [];
+  let hiddenComponent = false;
+
+  for (const item of items) {
+    const variant = index.variants.get(item.variant_id);
+    const catalogProduct = variant ? index.products.get(variant.product_id) : undefined;
+    if (!variant || !catalogProduct || !variant.is_active || !catalogProduct.product.is_active) {
+      hiddenComponent = true;
+      continue;
+    }
+    visibleItems.push(item);
+    if (!variant.is_available || !catalogProduct.product.is_available) {
+      unavailableComponents.push(`${catalogProduct.product.name} — ${variant.name}`);
+    }
+  }
+
+  const referencePrice = promotionReferencePrice(visibleItems, (variantId) => {
+    const variant = index.variants.get(variantId);
+    return variant ? Number(variant.price) : undefined;
+  });
+
+  const isSellable =
+    promotion.is_active &&
+    promotion.is_available &&
+    isAvailableToday(promotion.days) &&
+    items.length > 0 &&
+    !hiddenComponent &&
+    unavailableComponents.length === 0;
+
+  return { isSellable, referencePrice, unavailableComponents, hiddenComponent };
 }

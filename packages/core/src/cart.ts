@@ -1,9 +1,9 @@
 // Carrito client-side: guarda SOLO referencias { kind, id, quantity }.
 // Precio, label y estado se resuelven del catálogo vigente vía resolveCart;
 // nunca se persisten precios (spec docs/specs/carrito-whatsapp.md).
-import type { Catalog, CatalogProduct } from './catalog';
-import type { Option, Promotion, Variant } from './types';
-import { isAvailableToday } from './days';
+import type { Catalog, CatalogPromotion } from './catalog';
+import { evaluatePromotion, indexCatalog } from './catalog';
+import type { Variant } from './types';
 import type { WhatsAppLine } from './whatsapp';
 
 export interface VariantCartItem {
@@ -161,31 +161,22 @@ function variantLabel(productName: string, variant: Variant): string {
 }
 
 export function resolveCart(catalog: Catalog, list: CartItem[]): ResolvedCart {
-  const products = new Map<number, CatalogProduct>();
-  const variants = new Map<number, Variant>();
-  const options = new Map<number, Option>();
-  for (const entry of [...catalog.categories.flatMap((category) => category.products), ...catalog.uncategorized]) {
-    products.set(entry.product.id, entry);
-    for (const variant of entry.variants) variants.set(variant.id, variant);
-    for (const optionGroup of entry.optionGroups) {
-      for (const option of optionGroup.options) options.set(option.id, option);
-    }
-  }
+  const index = indexCatalog(catalog);
 
-  const promotions = new Map<number, Promotion>();
-  for (const entry of catalog.promotions) promotions.set(entry.promotion.id, entry.promotion);
+  const promotions = new Map<number, CatalogPromotion>();
+  for (const entry of catalog.promotions) promotions.set(entry.promotion.id, entry);
 
   const lines: ResolvedLine[] = [];
   const dropped: CartItem[] = [];
 
   for (const item of list) {
     if (item.kind === 'variant') {
-      const variant = variants.get(item.id);
-      const catalogProduct = variant ? products.get(variant.product_id) : undefined;
+      const variant = index.variants.get(item.id);
+      const catalogProduct = variant ? index.products.get(variant.product_id) : undefined;
       const resolvedOptions: ResolvedOption[] = [];
       let optionsValid = true;
       for (const optionId of normalizeOptions(item.options)) {
-        const option = options.get(optionId);
+        const option = index.options.get(optionId);
         if (!option) {
           optionsValid = false;
           break;
@@ -221,13 +212,9 @@ export function resolveCart(catalog: Catalog, list: CartItem[]): ResolvedCart {
         options: resolvedOptions,
       });
     } else {
-      const promotion = promotions.get(item.id);
-      const valid =
-        !!promotion &&
-        promotion.is_active &&
-        promotion.is_available &&
-        isAvailableToday(promotion.days);
-      if (!valid || !promotion) {
+      const entry = promotions.get(item.id);
+      const valid = !!entry && evaluatePromotion(entry, index).isSellable;
+      if (!valid || !entry) {
         dropped.push(item);
         continue;
       }
@@ -235,8 +222,8 @@ export function resolveCart(catalog: Catalog, list: CartItem[]): ResolvedCart {
         kind: 'promotion',
         id: item.id,
         quantity: item.quantity,
-        label: promotion.name,
-        price: Number(promotion.price),
+        label: entry.promotion.name,
+        price: Number(entry.promotion.price),
       });
     }
   }

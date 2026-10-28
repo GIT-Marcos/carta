@@ -143,6 +143,16 @@
     font-size: var(--font-size-sm);
   }
 
+  .card__savings {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .card:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
   .variants {
     display: flex;
     flex-direction: column;

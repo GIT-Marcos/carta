@@ -227,6 +227,140 @@ grant usage on schema private to authenticated;
 grant execute on function private.is_member(bigint) to authenticated;
 grant execute on function private.can_manage(bigint) to authenticated;
 
+-- Visibilidad pública de una promoción (solo un booleano; no expone datos).
+-- La promo es pública si está activa, tiene al menos un item y todos sus items
+-- cuelgan de variante/producto/categoría activos (categoría nula permitida).
+-- No evalúa is_available: la disponibilidad la interpreta el sitio.
+create or replace function private.promotion_is_public(p_promotion_id bigint)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.promotions p
+    where p.id = p_promotion_id
+      and p.is_active
+      and exists (
+        select 1
+        from public.promotion_items pi
+        where pi.promotion_id = p.id
+          and pi.business_id = p.business_id
+      )
+      and not exists (
+        select 1
+        from public.promotion_items pi
+        join public.variants v
+          on v.id = pi.variant_id and v.business_id = pi.business_id
+        join public.products pr
+          on pr.id = v.product_id and pr.business_id = v.business_id
+        left join public.categories c
+          on c.id = pr.category_id and c.business_id = pr.business_id
+        where pi.promotion_id = p.id
+          and pi.business_id = p.business_id
+          and (
+            not v.is_active
+            or not pr.is_active
+            or (pr.category_id is not null and (c.id is null or not c.is_active))
+          )
+      )
+  );
+$$;
+
+revoke all on function private.promotion_is_public(bigint) from public, anon, authenticated;
+grant execute on function private.promotion_is_public(bigint) to anon;
+grant usage on schema private to anon;
+
+-- Una promoción activa debe conservar al menos un item; se valida al commit
+-- (constraint triggers diferidos) para no bloquear el delete+insert del RPC.
+create or replace function private.ensure_promotion_has_items()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if tg_table_name = 'promotions' then
+    if new.is_active is false then
+      return null;
+    end if;
+    if not exists (
+      select 1
+      from public.promotions
+      where id = new.id
+        and business_id = new.business_id
+    ) then
+      return null;
+    end if;
+    if not exists (
+      select 1
+      from public.promotion_items
+      where promotion_id = new.id
+        and business_id = new.business_id
+    ) then
+      raise exception 'Una promoción activa debe incluir al menos una variante.';
+    end if;
+    return null;
+  end if;
+
+  if tg_op = 'DELETE' then
+    if exists (
+      select 1
+      from public.promotions
+      where id = old.promotion_id
+        and business_id = old.business_id
+        and is_active
+    ) and not exists (
+      select 1
+      from public.promotion_items
+      where promotion_id = old.promotion_id
+        and business_id = old.business_id
+    ) then
+      raise exception 'Una promoción activa debe incluir al menos una variante.';
+    end if;
+    return null;
+  end if;
+
+  if exists (
+    select 1
+    from public.promotions
+    where id = old.promotion_id
+      and business_id = old.business_id
+      and is_active
+  ) and not exists (
+    select 1
+    from public.promotion_items
+    where promotion_id = old.promotion_id
+      and business_id = old.business_id
+  ) then
+    raise exception 'Una promoción activa debe incluir al menos una variante.';
+  end if;
+
+  if new.promotion_id is distinct from old.promotion_id
+    and exists (
+      select 1
+      from public.promotions
+      where id = new.promotion_id
+        and business_id = new.business_id
+        and is_active
+    )
+    and not exists (
+      select 1
+      from public.promotion_items
+      where promotion_id = new.promotion_id
+        and business_id = new.business_id
+    )
+  then
+    raise exception 'Una promoción activa debe incluir al menos una variante.';
+  end if;
+
+  return null;
+end;
+$$;
+
+revoke all on function private.ensure_promotion_has_items() from public, anon, authenticated;
+
 -- ── Orden del catálogo ─────────────────────────────────
 -- El orden es estado derivado: la DB lo asigna al insertar (al final) y la RPC
 -- al reordenar. Sin unique a propósito: al borrar una categoría sus productos
@@ -337,13 +471,9 @@ create policy "catalog public read active" on public.variants
     )
   );
 create policy "catalog public read active" on public.promotions
-  for select to anon using (is_active);
+  for select to anon using (private.promotion_is_public(id));
 create policy "promotion items public read active promotion" on public.promotion_items
-  for select to anon
-  using (exists (
-    select 1 from public.promotions p
-    where p.id = promotion_id and p.is_active
-  ));
+  for select to anon using (private.promotion_is_public(promotion_id));
 
 create policy "catalog public read active" on public.option_groups
   for select to anon
@@ -407,6 +537,19 @@ create policy "members manage own options" on public.options
   for all to authenticated
   using (private.can_manage(business_id))
   with check (private.can_manage(business_id));
+
+-- Integridad diferida: una promo activa no puede quedar sin items al commit.
+create constraint trigger promotions_require_items
+  after insert or update of is_active on public.promotions
+  deferrable initially deferred
+  for each row
+  execute function private.ensure_promotion_has_items();
+
+create constraint trigger promotion_items_require_items
+  after delete or update of promotion_id on public.promotion_items
+  deferrable initially deferred
+  for each row
+  execute function private.ensure_promotion_has_items();
 
 -- ── Grants: least privilege para anon ──────────────────
 -- anon SOLO lee columnas públicas del negocio (no panel_access_* ni timestamps).
@@ -497,6 +640,45 @@ as $$
 declare
   v_id bigint;
 begin
+  if p_is_active and jsonb_array_length(coalesce(p_items, '[]'::jsonb)) = 0 then
+    raise exception 'Una promoción activa debe incluir al menos una variante.';
+  end if;
+
+  if exists (
+    select 1
+    from jsonb_array_elements(coalesce(p_items, '[]'::jsonb)) as item
+    where jsonb_typeof(item->'variant_id') is distinct from 'number'
+       or jsonb_typeof(item->'quantity') is distinct from 'number'
+       or case
+            when jsonb_typeof(item->'variant_id') = 'number'
+              then (item->>'variant_id')::numeric <= 0
+                or (item->>'variant_id')::numeric <> trunc((item->>'variant_id')::numeric)
+                or (item->>'variant_id')::numeric > 9223372036854775807
+            else false
+          end
+       or case
+            when jsonb_typeof(item->'quantity') = 'number'
+              then (item->>'quantity')::numeric <= 0
+                or (item->>'quantity')::numeric <> trunc((item->>'quantity')::numeric)
+                or (item->>'quantity')::numeric > 2147483647
+            else false
+          end
+  ) then
+    raise exception 'Cada item debe incluir variant_id y una cantidad entera mayor a 0.';
+  end if;
+
+  if exists (
+    select 1
+    from (
+      select sum((item->>'quantity')::numeric) as total
+      from jsonb_array_elements(coalesce(p_items, '[]'::jsonb)) as item
+      group by (item->>'variant_id')::numeric
+    ) grouped
+    where grouped.total > 2147483647
+  ) then
+    raise exception 'Cada item debe incluir variant_id y una cantidad entera mayor a 0.';
+  end if;
+
   if p_promotion_id is null then
     insert into public.promotions (business_id, name, description, days, price, is_active, is_available)
     values (p_business_id, p_name, p_description, p_days, p_price, p_is_active, p_is_available)
@@ -520,8 +702,13 @@ begin
   where promotion_id = v_id and business_id = p_business_id;
 
   insert into public.promotion_items (promotion_id, variant_id, quantity, business_id)
-  select v_id, (item->>'variant_id')::bigint, (item->>'quantity')::int, p_business_id
-  from jsonb_array_elements(coalesce(p_items, '[]'::jsonb)) as item;
+  select v_id, variant_id, sum(quantity)::int, p_business_id
+  from (
+    select (item->>'variant_id')::bigint as variant_id,
+           (item->>'quantity')::int as quantity
+    from jsonb_array_elements(coalesce(p_items, '[]'::jsonb)) as item
+  ) s
+  group by variant_id;
 
   return v_id;
 end;
