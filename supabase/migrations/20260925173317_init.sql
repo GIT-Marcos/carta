@@ -868,31 +868,27 @@ on conflict (id) do nothing;
 -- RLS Storage: solo miembros del negocio escriben/borran en SU carpeta.
 -- Sin policy UPDATE a propósito: los uploads van siempre a un UUID nuevo
 -- (reemplazo = borrar el viejo + insertar el nuevo) → evita el gotcha del upsert.
+drop policy if exists "product images insert own business" on storage.objects;
 create policy "product images insert own business"
   on storage.objects for insert to authenticated
   with check (
     bucket_id = 'product-images'
     and array_length(storage.foldername(name), 1) >= 2
-    and (storage.foldername(name))[1] in (
-      select business_id::text from public.business_memberships
-      where user_id = (select auth.uid())
-    )
-    and exists (
-      select 1 from public.businesses b
-      where b.id = (storage.foldername(name))[1]::bigint and b.panel_access_enabled
-    )
+    and private.can_manage((storage.foldername(name))[1]::bigint)
   );
 
+drop policy if exists "product images delete own business" on storage.objects;
 create policy "product images delete own business"
   on storage.objects for delete to authenticated
   using (
     bucket_id = 'product-images'
-    and (storage.foldername(name))[1] in (
-      select business_id::text from public.business_memberships
-      where user_id = (select auth.uid())
-    )
-    and exists (
-      select 1 from public.businesses b
-      where b.id = (storage.foldername(name))[1]::bigint and b.panel_access_enabled
-    )
+    and private.can_manage((storage.foldername(name))[1]::bigint)
+  );
+
+drop policy if exists "product images select own business" on storage.objects;
+create policy "product images select own business"
+  on storage.objects for select to authenticated
+  using (
+    bucket_id = 'product-images'
+    and private.is_member((storage.foldername(name))[1]::bigint)
   );
