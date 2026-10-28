@@ -25,8 +25,11 @@ function productCard(catalogProduct: CatalogProduct, options: RenderOptions): HT
   }
 
   card.append(h('h3', { class: 'card__name' }, product.name));
-  if (product.description) {
-    card.append(h('p', { class: 'card__description' }, product.description));
+  const description = product.description?.trim();
+  if (description) {
+    card.append(
+      h('p', { class: 'card__description card__description--clamp' }, description),
+    );
   }
 
   if (product.dietary_tags.length > 0 || product.allergens.length > 0) {
@@ -88,9 +91,20 @@ function promotionCard(catalogPromotion: CatalogPromotion, options: RenderOption
   return card;
 }
 
-function renderSection(title: string, id: string | null, cards: HTMLElement[]): HTMLElement {
+function renderSection(
+  title: string,
+  id: string | null,
+  cards: HTMLElement[],
+  description?: string | null,
+): HTMLElement {
   const section = h('section', { class: 'section', id: id ?? undefined });
-  section.append(h('h2', { class: 'section__title' }, title));
+  const header = h('div', { class: 'section__header' });
+  header.append(h('h2', { class: 'section__title' }, title));
+  const descriptionText = description?.trim();
+  if (descriptionText) {
+    header.append(h('p', { class: 'section__description' }, descriptionText));
+  }
+  section.append(header);
   const grid = h('div', { class: 'grid' });
   for (const card of cards) grid.append(card);
   section.append(grid);
@@ -116,6 +130,7 @@ export function renderCatalog(root: HTMLElement, catalog: Catalog, options: Rend
         entry.category.name,
         `cat-${entry.category.id}`,
         entry.products.map((product) => productCard(product, options)),
+        entry.category.description,
       ),
     );
   }

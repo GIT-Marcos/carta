@@ -59,9 +59,27 @@
     margin-bottom: var(--space-8);
   }
 
+  .section__header {
+    display: grid;
+    gap: var(--space-1);
+    margin-bottom: var(--space-3);
+  }
+
+  .section__header .section__title {
+    margin: 0;
+  }
+
   .section__title {
     margin: 0 0 var(--space-3);
     font-size: var(--font-size-lg);
+  }
+
+  .section__description {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    max-width: 65ch;
+    overflow-wrap: anywhere;
   }
 
   .grid {
@@ -105,6 +123,15 @@
     margin: 0;
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
+    overflow-wrap: anywhere;
+  }
+
+  .card__description--clamp {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
   }
 
   .card__price {
