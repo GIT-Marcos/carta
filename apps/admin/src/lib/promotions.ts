@@ -37,6 +37,11 @@ interface ItemInput {
   quantity: number;
 }
 
+interface VariantOptionSets {
+  all: SelectOption[];
+  active: SelectOption[];
+}
+
 async function listPromotions(businessId: number): Promise<Promotion[]> {
   const { data, error } = await supabase
     .from(TABLE)
@@ -64,15 +69,19 @@ function readDays(form: HTMLFormElement): number[] {
   return days;
 }
 
-function itemsEditor(variantOptions: SelectOption[], initial: ItemInput[]): HTMLElement {
+function itemsEditor(variantOptions: VariantOptionSets, initial: ItemInput[]): HTMLElement {
   const list = h('div', { class: 'promo-items' });
 
-  function addRow(variantId?: number, quantity?: number): void {
+  function addRow(
+    variantId?: number,
+    quantity?: number,
+    optionsForRow: SelectOption[] = variantOptions.active,
+  ): void {
     const row = h('div', { class: 'promo-item' });
     const select = selectField(
       'item-variant',
-      variantOptions,
-      variantId != null ? String(variantId) : (variantOptions[0]?.value ?? ''),
+      optionsForRow,
+      variantId != null ? String(variantId) : (optionsForRow[0]?.value ?? ''),
     );
     const qty = numberInput('item-quantity', quantity ?? 1, 1, '1');
     qty.required = true;
@@ -82,9 +91,10 @@ function itemsEditor(variantOptions: SelectOption[], initial: ItemInput[]): HTML
     list.append(row);
   }
 
-  for (const item of initial) addRow(item.variant_id, item.quantity);
+  for (const item of initial) addRow(item.variant_id, item.quantity, variantOptions.all);
 
   const addButton = h('button', { class: 'btn btn--ghost', type: 'button' }, 'Agregar variante');
+  addButton.disabled = variantOptions.active.length === 0;
   addButton.addEventListener('click', () => addRow());
 
   const element = h('div', {});
@@ -108,12 +118,25 @@ function readPromotionItems(form: HTMLFormElement): ItemInput[] {
   return items;
 }
 
-async function loadVariantOptions(businessId: number): Promise<SelectOption[]> {
+async function loadVariantOptions(
+  businessId: number,
+  selectedIds: number[],
+): Promise<VariantOptionSets> {
   try {
     const variants = await listVariants(businessId);
-    return variants.map((variant) => ({ value: String(variant.id), label: variant.name }));
+    const selected = new Set(selectedIds);
+    const active = variants
+      .filter((variant) => variant.is_active)
+      .map((variant) => ({ value: String(variant.id), label: variant.name }));
+    const all = variants
+      .filter((variant) => variant.is_active || selected.has(variant.id))
+      .map((variant) => ({
+        value: String(variant.id),
+        label: variant.is_active ? variant.name : `${variant.name} (inactiva)`,
+      }));
+    return { all, active };
   } catch {
-    return [];
+    return { all: [], active: [] };
   }
 }
 
@@ -133,7 +156,7 @@ async function loadInitialItems(promotion: Promotion, businessId: number): Promi
 
 function buildForm(
   promotion: Promotion | null,
-  variantOptions: SelectOption[],
+  variantOptions: VariantOptionSets,
   initialItems: ItemInput[],
 ): HTMLFormElement {
   const form = h('form', { class: 'modal__form' });
@@ -143,9 +166,9 @@ function buildForm(
   price.required = true;
 
   form.append(formErrorMessage());
-  if (variantOptions.length === 0) {
+  if (variantOptions.all.length === 0) {
     form.append(
-      h('p', { class: 'form__error' }, 'Primero creá variantes para poder armar una promoción.'),
+      h('p', { class: 'form__error' }, 'Primero creá variantes activas para poder armar una promoción.'),
     );
   }
 
@@ -181,8 +204,11 @@ export async function mountPromotions(root: HTMLElement, ctx: AppContext): Promi
       h('td', {}, promotion.is_available ? 'Sí' : 'No'),
     ],
     buildForm: async (promotion) => {
-      const variantOptions = await loadVariantOptions(businessId);
       const initialItems = promotion ? await loadInitialItems(promotion, businessId) : [];
+      const variantOptions = await loadVariantOptions(
+        businessId,
+        initialItems.map((item) => item.variant_id),
+      );
       return buildForm(promotion, variantOptions, initialItems);
     },
     readPayload: (form) => ({

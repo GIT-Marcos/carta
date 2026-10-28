@@ -129,6 +129,17 @@ export async function mountProductPresentations(
       focusEdit = true;
       renderBody();
     });
+    const toggleLabel = variant.is_active ? 'Desactivar' : 'Activar';
+    const toggle = h(
+      'button',
+      {
+        class: 'btn btn--link',
+        type: 'button',
+        'aria-label': `${toggleLabel} presentación ${variant.name}`,
+      },
+      toggleLabel,
+    );
+    toggle.addEventListener('click', () => void togglePresentation(variant));
     const remove = h(
       'button',
       {
@@ -139,7 +150,7 @@ export async function mountProductPresentations(
       'Borrar',
     );
     remove.addEventListener('click', () => void removePresentation(variant));
-    actions.append(edit, remove);
+    actions.append(edit, toggle, remove);
 
     return [
       h('td', {}, label),
@@ -318,6 +329,75 @@ export async function mountProductPresentations(
       if (error) throw error;
 
       editingId = null;
+      if (!(await reload())) {
+        await onChanged();
+        return;
+      }
+      focusTable = true;
+      renderBody();
+      await onChanged();
+    } catch (error) {
+      showError(formatCatalogError(error, 'presentation-save'));
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function promotionNamesForVariant(variant: Variant): Promise<string[]> {
+    const { data, error } = await supabase
+      .from('promotion_items')
+      .select('promotion_id')
+      .eq('variant_id', variant.id)
+      .eq('business_id', businessId);
+    if (error) throw error;
+
+    const promotionIds = (data ?? []).map((item) => item.promotion_id as number);
+    if (promotionIds.length === 0) return [];
+
+    const { data: promotions, error: promotionsError } = await supabase
+      .from('promotions')
+      .select('name')
+      .eq('business_id', businessId)
+      .in('id', promotionIds)
+      .order('name');
+    if (promotionsError) throw promotionsError;
+    return (promotions ?? []).map((promotion) => promotion.name as string);
+  }
+
+  async function togglePresentation(variant: Variant): Promise<void> {
+    if (busy) return;
+    busy = true;
+    clearError();
+
+    try {
+      if (variant.is_active) {
+        const promotionNames = await promotionNamesForVariant(variant);
+        if (promotionNames.length > 0) {
+          const promotions =
+            promotionNames.length === 1
+              ? `la promoción "${promotionNames[0]}"`
+              : `las promociones ${promotionNames.map((name) => `"${name}"`).join(', ')}`;
+          showError(
+            `No se puede desactivar la presentación "${variant.name}": está incluida en ${promotions}. Quitala de ${promotionNames.length === 1 ? 'la promoción' : 'las promociones'} antes de continuar.`,
+          );
+          return;
+        }
+
+        const activeCount = variants.filter((entry) => entry.is_active).length;
+        const message =
+          activeCount === 1
+            ? `¿Desactivar la presentación "${variant.name}"? Es la última activa: el producto dejará de verse en el sitio.`
+            : `¿Desactivar la presentación "${variant.name}"? Dejará de venderse hasta que la reactives.`;
+        if (!window.confirm(message)) return;
+      }
+
+      const { error } = await supabase
+        .from('variants')
+        .update({ is_active: !variant.is_active, is_available: !variant.is_active })
+        .eq('id', variant.id)
+        .eq('business_id', businessId);
+      if (error) throw error;
+
       if (!(await reload())) {
         await onChanged();
         return;
