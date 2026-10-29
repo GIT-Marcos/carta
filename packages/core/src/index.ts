@@ -19,3 +19,5 @@ export type { WhatsAppLine } from './whatsapp';
 export { storagePublicUrl } from './storage';
 export * from './catalog';
 export * from './cart';
+export { classifyBaseError } from './errors';
+export type { BaseError, BaseErrorKind } from './errors';

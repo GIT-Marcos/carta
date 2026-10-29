@@ -2,6 +2,7 @@ import { createCrudSection } from './crud';
 import { supabase } from './supabase';
 import { h } from './ui';
 import {
+  showFormError,
   labeledField,
   labeledBlock,
   textInput,
@@ -285,7 +286,8 @@ export async function mountPromotions(root: HTMLElement, ctx: AppContext): Promi
         quantity: item.quantity,
       }));
       if (payload.is_active && items.length === 0) {
-        throw new Error('Una promoción activa debe incluir al menos una variante.');
+        showFormError(form, 'Una promoción activa debe incluir al menos una variante.');
+        return false;
       }
       const { error } = await supabase.rpc('save_promotion', {
         p_promotion_id: entity?.id ?? null,

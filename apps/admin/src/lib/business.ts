@@ -55,6 +55,7 @@ export async function mountBusiness(root: HTMLElement, ctx: AppContext): Promise
       status.textContent = 'Guardado.';
       status.hidden = false;
     } catch (error) {
+      console.error('[admin:business-save]', error);
       showFormError(form, formatError(error));
     }
   });

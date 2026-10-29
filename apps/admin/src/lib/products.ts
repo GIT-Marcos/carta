@@ -1,4 +1,3 @@
-import { formatCatalogError } from './catalog-errors';
 import { listCategories } from './categories';
 import { duplicateProduct } from './duplicate-product';
 import { formatError } from './errors';
@@ -93,6 +92,7 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
       });
       if (error) throw error;
     } catch (error) {
+      console.error('[admin:products-reorder]', error);
       window.alert(formatError(error));
     } finally {
       reordering = false;
@@ -117,8 +117,9 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
         .eq('business_id', businessId);
       if (error) throw error;
     } catch (error) {
+      console.error('[admin:product-delete]', error);
       if (listErrorBox) {
-        listErrorBox.textContent = formatCatalogError(error, 'product-delete');
+        listErrorBox.textContent = formatError(error, 'product-delete');
         listErrorBox.hidden = false;
       }
       return;
@@ -131,6 +132,7 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
       });
       if (error) throw error;
     } catch (error) {
+      console.error('[admin:products-reindex]', error);
       window.alert(`El producto se borró, pero falló el reordenamiento: ${formatError(error)}`);
     }
 
@@ -181,7 +183,8 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
         await renderList();
       } catch (error) {
         if (submit) submit.disabled = false;
-        showFormError(form, formatCatalogError(error, 'product-save'));
+        console.error('[admin:product-duplicate]', error);
+        showFormError(form, formatError(error, 'product-save'));
       }
     });
   }
@@ -383,6 +386,7 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
     try {
       data = await loadRows();
     } catch (error) {
+      console.error('[admin:products-list]', error);
       errorBox.textContent = formatError(error);
       errorBox.hidden = false;
       return;

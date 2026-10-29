@@ -35,7 +35,7 @@ export interface CrudConfig<TEntity extends CrudEntity, TPayload> {
   ): HTMLFormElement | Promise<HTMLFormElement>;
   readPayload(form: HTMLFormElement): TPayload;
   deleteMessage(entity: TEntity): string;
-  save?(args: CrudSaveArgs<TEntity, TPayload>): Promise<void>;
+  save?(args: CrudSaveArgs<TEntity, TPayload>): Promise<boolean | void>;
   afterDelete?(entity: TEntity, businessId: number): Promise<void>;
 }
 
@@ -83,6 +83,7 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
       try {
         rows = await config.list(businessId);
       } catch (error) {
+        console.error('[admin:crud-list]', error);
         root.append(renderHeader(), errorBox);
         errorBox.textContent = formatError(error);
         errorBox.hidden = false;
@@ -117,6 +118,7 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
       try {
         form = await config.buildForm(entity, businessId);
       } catch (error) {
+        console.error('[admin:crud-form]', error);
         window.alert(formatError(error));
         return;
       }
@@ -129,7 +131,8 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
         const payload = { business_id: businessId, ...config.readPayload(form) };
         try {
           if (config.save) {
-            await config.save({ form, entity, businessId, payload });
+            const handled = await config.save({ form, entity, businessId, payload });
+            if (handled === false) return;
           } else if (entity) {
             const { error } = await supabase
               .from(config.table)
@@ -144,6 +147,7 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
           dialog.close();
           await reload();
         } catch (error) {
+          console.error('[admin:crud-save]', error);
           showFormError(form, formatError(error));
         }
       });
@@ -158,6 +162,7 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
           .eq('business_id', businessId);
         if (error) throw error;
       } catch (error) {
+        console.error('[admin:crud-toggle]', error);
         window.alert(formatError(error));
       }
       await reload();
@@ -175,6 +180,7 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
           .eq('business_id', businessId);
         if (error) throw error;
       } catch (error) {
+        console.error('[admin:crud-delete]', error);
         window.alert(formatError(error));
         await reload();
         return;
@@ -183,6 +189,7 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
         try {
           await config.afterDelete(entity, businessId);
         } catch (error) {
+          console.error('[admin:crud-reorder]', error);
           window.alert(
             `El borrado se completó, pero falló el reordenamiento: ${formatError(error)}`,
           );

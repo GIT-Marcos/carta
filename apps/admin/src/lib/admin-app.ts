@@ -7,6 +7,7 @@ import { mountBusiness } from './business';
 import { mountQr } from './qr-view';
 import { mountAccount } from './account';
 import { supportEmailHref, supportWhatsAppHref } from '@/data/support';
+import { classifyError, formatError } from './errors';
 import type { AppContext, Business } from './types';
 
 interface Section {
@@ -150,8 +151,11 @@ export async function bootstrapAdmin(root: HTMLElement): Promise<void> {
     }
     renderShell(root, business);
   } catch (error) {
-    root.replaceChildren(
-      h('p', { class: 'form__error' }, error instanceof Error ? error.message : 'Error inesperado.'),
-    );
+    console.error('[admin:bootstrap]', error);
+    if (classifyError(error).kind === 'session') {
+      window.location.assign('/login');
+      return;
+    }
+    root.replaceChildren(h('p', { class: 'form__error' }, formatError(error)));
   }
 }

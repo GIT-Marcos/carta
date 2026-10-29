@@ -1,6 +1,5 @@
 import '@/components/ImageField';
 import { ALLERGENS, DIETARY_TAGS } from '@pedidos/core';
-import { formatCatalogError } from './catalog-errors';
 import { listCategories } from './categories';
 import { formatError } from './errors';
 import {
@@ -138,7 +137,8 @@ export async function mountProductEditor(
         setNotice('Producto despublicado.');
         setActionError(null);
       } catch (error) {
-        setActionError(formatCatalogError(error, 'product-save'));
+        console.error('[admin:product-save]', error);
+        setActionError(formatError(error, 'product-save'));
       }
       return;
     }
@@ -163,7 +163,8 @@ export async function mountProductEditor(
       setNotice('Producto publicado y disponible. Si el estado no es Publicado, revisá los motivos.');
       setActionError(null);
     } catch (error) {
-      setActionError(formatCatalogError(error, 'product-save'));
+      console.error('[admin:product-save]', error);
+      setActionError(formatError(error, 'product-save'));
     }
   }
 
@@ -175,6 +176,7 @@ export async function mountProductEditor(
       paintStatus();
       return true;
     } catch (error) {
+      console.error('[admin:product-variants]', error);
       setActionError(formatError(error));
       return false;
     }
@@ -190,7 +192,8 @@ export async function mountProductEditor(
 
     try {
       categories = await listCategories(businessId);
-    } catch {
+    } catch (error) {
+      console.error('[admin:product-categories]', error);
       renderFatal('No se pudieron cargar las categorías.');
       return;
     }
@@ -200,6 +203,7 @@ export async function mountProductEditor(
         const variants = await listVariants(businessId);
         productVariants = variants.filter((variant) => variant.product_id === current?.id);
       } catch (error) {
+        console.error('[admin:product-load]', error);
         renderFatal(formatError(error));
         return;
       }
@@ -352,7 +356,8 @@ export async function mountProductEditor(
           await render();
         }
       } catch (error) {
-        showFormError(form, formatCatalogError(error, 'product-save'));
+        console.error('[admin:product-save]', error);
+        showFormError(form, formatError(error, 'product-save'));
       }
     });
 

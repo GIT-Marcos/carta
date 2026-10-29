@@ -195,6 +195,7 @@ export async function mountProductOptions(
       errorBox.hidden = true;
       render();
     } catch (error) {
+      console.error('[admin:options-list]', error);
       errorBox.textContent = formatError(error);
       errorBox.hidden = false;
     }
@@ -254,6 +255,7 @@ export async function mountProductOptions(
         dialog.close();
         await refresh();
       } catch (error) {
+        console.error('[admin:option-group-save]', error);
         showFormError(form, formatError(error));
       }
     });
@@ -269,6 +271,7 @@ export async function mountProductOptions(
         .eq('business_id', businessId);
       if (error) throw error;
     } catch (error) {
+      console.error('[admin:option-group-delete]', error);
       window.alert(formatError(error));
     }
     await refresh();
@@ -318,6 +321,7 @@ export async function mountProductOptions(
         dialog.close();
         await refresh();
       } catch (error) {
+        console.error('[admin:option-save]', error);
         showFormError(form, formatError(error));
       }
     });
@@ -333,6 +337,7 @@ export async function mountProductOptions(
         .eq('business_id', businessId);
       if (error) throw error;
     } catch (error) {
+      console.error('[admin:option-delete]', error);
       window.alert(formatError(error));
     }
     await refresh();

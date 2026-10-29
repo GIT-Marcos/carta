@@ -130,8 +130,15 @@ export class ImageField extends HTMLElement {
 
       const { error } = await this.updateDatabase(newPath);
       if (error) {
-        await deleteImageObject(newPath);
-        throw new ImageError(`No se pudo guardar: ${error.message}`);
+        try {
+          await deleteImageObject(newPath);
+        } catch (cleanupError) {
+          console.error(
+            '[admin:image-cleanup]',
+            cleanupError instanceof ImageError ? (cleanupError.cause ?? cleanupError) : cleanupError,
+          );
+        }
+        throw new ImageError('No se pudo guardar la imagen. Reintentá.', error);
       }
 
       const oldPath = this.imagePath;
@@ -142,13 +149,19 @@ export class ImageField extends HTMLElement {
         try {
           await deleteImageObject(oldPath);
           this.setStatus('Imagen actualizada.');
-        } catch {
+        } catch (cleanupError) {
+          console.error(
+            '[admin:image-cleanup]',
+            cleanupError instanceof ImageError ? (cleanupError.cause ?? cleanupError) : cleanupError,
+          );
           this.setStatus('Imagen actualizada; la anterior se limpiará automáticamente.');
         }
       } else {
         this.setStatus('Imagen subida.');
       }
     } catch (err) {
+      const original = err instanceof ImageError ? err.cause : err;
+      console.error('[admin:image-upload]', original ?? err);
       this.setStatus(err instanceof ImageError ? err.message : 'Error inesperado.', true);
     }
   }
@@ -160,7 +173,8 @@ export class ImageField extends HTMLElement {
 
     const { error } = await this.updateDatabase(null);
     if (error) {
-      this.setStatus(`No se pudo quitar la imagen: ${error.message}`, true);
+      console.error('[admin:image-remove]', error);
+      this.setStatus('No se pudo quitar la imagen. Reintentá.', true);
       return;
     }
 
@@ -170,7 +184,11 @@ export class ImageField extends HTMLElement {
     try {
       await deleteImageObject(current);
       this.setStatus('Imagen quitada.');
-    } catch {
+    } catch (cleanupError) {
+      console.error(
+        '[admin:image-cleanup]',
+        cleanupError instanceof ImageError ? (cleanupError.cause ?? cleanupError) : cleanupError,
+      );
       this.setStatus('Imagen quitada; el archivo se limpiará automáticamente.');
     }
   }

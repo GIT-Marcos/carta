@@ -7,7 +7,13 @@ export const MAX_INPUT_BYTES = 10 * 1024 * 1024;
 export const MAX_OUTPUT_BYTES = 2 * 1024 * 1024;
 export const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
-export class ImageError extends Error {}
+export class ImageError extends Error {
+  constructor(message: string, cause?: unknown) {
+    super(message);
+    this.name = 'ImageError';
+    this.cause = cause;
+  }
+}
 
 function assertAcceptedFile(file: File): void {
   if (!ACCEPTED_TYPES.includes(file.type)) {
@@ -122,13 +128,13 @@ export async function uploadEntityImage(
       cacheControl: '31536000',
       upsert: false,
     });
-  if (error) throw new ImageError(`No se pudo subir la imagen: ${error.message}`);
+  if (error) throw new ImageError('No se pudo subir la imagen. Reintentá.', error);
   return path;
 }
 
 export async function deleteImageObject(path: string): Promise<void> {
   const { error } = await supabase.storage.from(IMAGE_BUCKET).remove([path]);
-  if (error) throw new ImageError(`No se pudo borrar la imagen: ${error.message}`);
+  if (error) throw new ImageError('No se pudo borrar la imagen. Reintentá.', error);
 }
 
 export function getPublicImageUrl(path: string): string {

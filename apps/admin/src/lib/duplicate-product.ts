@@ -51,7 +51,8 @@ export async function duplicateProduct(
       });
       if (variantError) throw variantError;
       copiedPresentations += 1;
-    } catch {
+    } catch (error) {
+      console.error('[admin:product-duplicate-variant]', error);
       failedPresentations += 1;
     }
   }

@@ -8,6 +8,7 @@
 import {
   addItem,
   buildWhatsAppMessage,
+  classifyBaseError,
   clearCart,
   countOf,
   evaluatePromotion,
@@ -40,6 +41,7 @@ import { openProductDetail } from './product-detail';
 import { renderCatalog } from './render-catalog';
 import type { RenderOptions } from './render-catalog';
 import { renderShell } from './shell';
+import { storefrontErrorMessage } from './errors';
 import { clearStatus, setStatus } from './status';
 
 const IMAGE_BUCKET = 'product-images';
@@ -182,6 +184,7 @@ export async function bootstrapStorefront(config: StorefrontConfig): Promise<voi
       pendingNotice = null;
     });
   } catch (error) {
-    setStatus(error instanceof Error ? error.message : 'Error inesperado.');
+    console.error('[storefront]', error);
+    setStatus(storefrontErrorMessage(classifyBaseError(error)));
   }
 }

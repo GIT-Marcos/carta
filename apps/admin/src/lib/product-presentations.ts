@@ -1,5 +1,4 @@
 import { formatPrice } from '@pedidos/core';
-import { formatCatalogError } from './catalog-errors';
 import { formatError } from './errors';
 import { checkboxField, numberInput, textInput } from './form';
 import { supabase } from './supabase';
@@ -101,6 +100,7 @@ export async function mountProductPresentations(
       loadFailed = false;
       return true;
     } catch (error) {
+      console.error('[admin:presentations-list]', error);
       loadFailed = true;
       showError(formatError(error));
       return false;
@@ -288,7 +288,8 @@ export async function mountProductPresentations(
       renderBody();
       await onChanged();
     } catch (error) {
-      showError(formatCatalogError(error, 'presentation-save'));
+      console.error('[admin:presentation-save]', error);
+      showError(formatError(error, 'presentation-save'));
     } finally {
       busy = false;
     }
@@ -337,7 +338,8 @@ export async function mountProductPresentations(
       renderBody();
       await onChanged();
     } catch (error) {
-      showError(formatCatalogError(error, 'presentation-save'));
+      console.error('[admin:presentation-save]', error);
+      showError(formatError(error, 'presentation-save'));
     } finally {
       busy = false;
     }
@@ -406,7 +408,8 @@ export async function mountProductPresentations(
       renderBody();
       await onChanged();
     } catch (error) {
-      showError(formatCatalogError(error, 'presentation-save'));
+      console.error('[admin:presentation-save]', error);
+      showError(formatError(error, 'presentation-save'));
     } finally {
       busy = false;
     }
@@ -441,7 +444,8 @@ export async function mountProductPresentations(
       renderBody();
       await onChanged();
     } catch (error) {
-      showError(formatCatalogError(error, 'presentation-delete'));
+      console.error('[admin:presentation-delete]', error);
+      showError(formatError(error, 'presentation-delete'));
     } finally {
       busy = false;
     }
