@@ -9,6 +9,7 @@ import {
 } from '@pedidos/core';
 import type {
   Catalog,
+  CatalogIndex,
   CatalogProduct,
   CatalogPromotion,
   PromotionEvaluation,
@@ -26,6 +27,40 @@ function productImage(
   imageUrl: RenderOptions['imageUrl'],
 ): string | null {
   return imageUrl(catalogProduct.product.image_path);
+}
+
+interface PromotionItemView {
+  quantity: number;
+  productName: string;
+  variantName: string;
+  imagePath: string | null;
+  lineTotal: number;
+}
+
+function promotionItemsView(
+  catalogPromotion: CatalogPromotion,
+  index: CatalogIndex,
+): PromotionItemView[] {
+  const items: PromotionItemView[] = [];
+  for (const item of catalogPromotion.items) {
+    const variant = index.variants.get(item.variant_id);
+    const catalogProduct = variant ? index.products.get(variant.product_id) : undefined;
+    if (!variant || !catalogProduct) continue;
+    const lineTotal = item.quantity * Number(variant.price);
+    items.push({
+      quantity: item.quantity,
+      productName: catalogProduct.product.name,
+      variantName: variant.name,
+      imagePath: catalogProduct.product.image_path,
+      lineTotal: Number.isFinite(lineTotal) ? lineTotal : 0,
+    });
+  }
+  return items.sort(
+    (a, b) =>
+      b.lineTotal - a.lineTotal ||
+      a.productName.localeCompare(b.productName, 'es') ||
+      a.variantName.localeCompare(b.variantName, 'es'),
+  );
 }
 
 function productCard(catalogProduct: CatalogProduct, options: RenderOptions): HTMLElement {
@@ -83,14 +118,42 @@ function productCard(catalogProduct: CatalogProduct, options: RenderOptions): HT
 function promotionCard(
   catalogPromotion: CatalogPromotion,
   evaluation: PromotionEvaluation,
+  index: CatalogIndex,
   options: RenderOptions,
 ): HTMLElement {
   const { promotion } = catalogPromotion;
   const card = h('button', { class: 'card', type: 'button' });
+  const items = promotionItemsView(catalogPromotion, index);
+
+  const image = items
+    .map((item) => options.imageUrl(item.imagePath))
+    .find((url): url is string => Boolean(url));
+  if (image) {
+    card.append(h('img', { class: 'card__image', src: image, alt: '', loading: 'lazy' }));
+  }
 
   card.append(h('h3', { class: 'card__name' }, promotion.name));
   if (promotion.description) {
     card.append(h('p', { class: 'card__description' }, promotion.description));
+  }
+  if (items.length > 0) {
+    const includes = h('div', { class: 'promotion-items' });
+    includes.append(h('span', { class: 'promotion-items__label' }, 'Incluye'));
+    const list = h('ul', { class: 'promotion-items__list' });
+    for (const item of items) {
+      const row = h('li', { class: 'promotion-items__item' });
+      row.append(h('span', { class: 'promotion-items__quantity' }, `${item.quantity}×`));
+      row.append(
+        h(
+          'span',
+          { class: 'promotion-items__name' },
+          `${item.productName} — ${item.variantName}`,
+        ),
+      );
+      list.append(row);
+    }
+    includes.append(list);
+    card.append(includes);
   }
   if (evaluation.referencePrice > 0) {
     card.append(
@@ -161,7 +224,9 @@ export function renderCatalog(root: HTMLElement, catalog: Catalog, options: Rend
       renderSection(
         'Promociones',
         null,
-        promotions.map(({ entry, evaluation }) => promotionCard(entry, evaluation, options)),
+        promotions.map(({ entry, evaluation }) =>
+          promotionCard(entry, evaluation, index, options),
+        ),
       ),
     );
   }

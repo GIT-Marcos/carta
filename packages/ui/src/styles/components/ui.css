@@ -148,6 +148,42 @@
     font-size: var(--font-size-sm);
   }
 
+  .promotion-items {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .promotion-items__label {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+  }
+
+  .promotion-items__list {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .promotion-items__item {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    font-size: var(--font-size-sm);
+  }
+
+  .promotion-items__quantity {
+    min-width: 2ch;
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .promotion-items__name {
+    overflow-wrap: anywhere;
+  }
+
   .card:disabled {
     cursor: not-allowed;
     opacity: 0.5;
