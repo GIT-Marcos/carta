@@ -15,27 +15,93 @@ export interface CartDrawerHandlers {
   onClear: () => void;
 }
 
-// Contrato: opera sobre #cart-count del sitio.
+// Contrato: opera sobre #cart-count y #cart-status del sitio.
+let lastCount: number | null = null;
+
 export function setCartCount(count: number): void {
   const el = document.getElementById('cart-count');
   if (el) {
     el.textContent = String(count);
     el.hidden = count === 0;
   }
+  if (lastCount !== null && lastCount !== count) {
+    const status = document.getElementById('cart-status');
+    if (status) {
+      status.textContent =
+        count === 0 ? 'Carrito vacío' : `${count} ${count === 1 ? 'producto' : 'productos'} en el carrito`;
+    }
+  }
+  lastCount = count;
+}
+
+function lineKey(line: ResolvedLine): string {
+  return line.kind === 'variant'
+    ? `v:${line.id}:${line.options.map((option) => option.id).join(',')}`
+    : `p:${line.id}`;
+}
+
+function patchCartDrawer(root: HTMLDialogElement, view: CartDrawerView): boolean {
+  const rows = root.querySelectorAll<HTMLElement>('[data-cart-index]');
+  if (rows.length !== view.lines.length) return false;
+
+  view.lines.forEach((line, index) => {
+    const row = rows[index];
+    if (!row) return;
+
+    const quantity = row.querySelector<HTMLElement>('[data-cart-quantity]');
+    if (quantity) quantity.textContent = String(line.quantity);
+
+    const price = row.querySelector<HTMLElement>('[data-cart-price]');
+    if (price) price.textContent = `${formatPrice(line.price)} × ${line.quantity}`;
+
+    const minus = row.querySelector<HTMLButtonElement>('[data-cart-action="minus"]');
+    if (minus) {
+      const hadFocus = document.activeElement === minus;
+      minus.disabled = line.quantity <= 1;
+      if (minus.disabled && hadFocus) {
+        row.querySelector<HTMLButtonElement>('[data-cart-action="plus"]')?.focus();
+      }
+    }
+  });
+
+  const total = root.querySelector<HTMLElement>('[data-cart-total]');
+  if (total) total.textContent = formatPrice(view.total);
+
+  const send = root.querySelector<HTMLAnchorElement>('[data-cart-send]');
+  if (send && view.sendHref) send.href = view.sendHref;
+
+  return true;
 }
 
 export function renderCartDrawer(
-  root: HTMLElement,
+  root: HTMLDialogElement,
   view: CartDrawerView,
   handlers: CartDrawerHandlers,
 ): void {
+  const signature = view.lines.map(lineKey).join('|');
+  if (signature !== '' && root.dataset.cartSignature === signature && patchCartDrawer(root, view)) {
+    return;
+  }
+
+  const listBefore = root.querySelector<HTMLElement>('.drawer__items');
+  const scrollTop = listBefore?.scrollTop ?? 0;
+  const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  const hadFocusInside = !!active && root.contains(active);
+  const focusRow = active?.closest<HTMLElement>('[data-cart-index]');
+  const focusIndex = focusRow ? Number(focusRow.dataset.cartIndex) : -1;
+  const focusAction = active?.dataset.cartAction ?? null;
+
   clear(root);
 
   const header = h('div', { class: 'drawer__header' });
-  header.append(h('strong', {}, 'Carrito'));
-  const closeButton = h('button', { class: 'btn btn--ghost', type: 'button' }, 'Cerrar');
+  header.append(h('strong', { id: 'cart-drawer-title' }, 'Carrito'));
+  const closeButton = h(
+    'button',
+    { class: 'btn btn--ghost', type: 'button', 'data-cart-close': true },
+    'Cerrar',
+  );
   closeButton.addEventListener('click', () => {
-    root.hidden = true;
+    root.close();
   });
   header.append(closeButton);
 
@@ -44,7 +110,7 @@ export function renderCartDrawer(
     list.append(h('p', { class: 'status' }, 'El carrito está vacío.'));
   }
   view.lines.forEach((line, index) => {
-    const row = h('div', { class: 'cart-item' });
+    const row = h('div', { class: 'cart-item', 'data-cart-index': index });
 
     const info = h('div', {});
     info.append(h('div', { class: 'cart-item__name' }, line.label));
@@ -53,55 +119,119 @@ export function renderCartDrawer(
         h('div', { class: 'cart-item__options' }, line.options.map((option) => option.name).join(', ')),
       );
     }
-    info.append(h('div', { class: 'cart-item__price' }, `${formatPrice(line.price)} × ${line.quantity}`));
+    info.append(
+      h(
+        'div',
+        { class: 'cart-item__price', 'data-cart-price': true },
+        `${formatPrice(line.price)} × ${line.quantity}`,
+      ),
+    );
 
-    const minus = h('button', { class: 'stepper__button', type: 'button', 'aria-label': 'Restar' }, '−');
-    const quantity = h('span', {}, String(line.quantity));
-    const plus = h('button', { class: 'stepper__button', type: 'button', 'aria-label': 'Sumar' }, '+');
-    minus.addEventListener('click', () => handlers.onSetQuantity(index, line.quantity - 1));
-    plus.addEventListener('click', () => handlers.onSetQuantity(index, line.quantity + 1));
+    const minus = h(
+      'button',
+      {
+        class: 'stepper__button',
+        type: 'button',
+        'aria-label': 'Restar',
+        'data-cart-action': 'minus',
+        disabled: line.quantity <= 1,
+      },
+      '−',
+    );
+    const quantity = h('span', { 'data-cart-quantity': true }, String(line.quantity));
+    const currentQuantity = (): number => {
+      const value = Number(quantity.textContent);
+      return Number.isInteger(value) && value > 0 ? value : line.quantity;
+    };
+    minus.addEventListener('click', () => {
+      const value = currentQuantity();
+      if (value > 1) handlers.onSetQuantity(index, value - 1);
+    });
+    const plus = h(
+      'button',
+      {
+        class: 'stepper__button',
+        type: 'button',
+        'aria-label': 'Sumar',
+        'data-cart-action': 'plus',
+      },
+      '+',
+    );
+    plus.addEventListener('click', () => handlers.onSetQuantity(index, currentQuantity() + 1));
     const stepper = h('div', { class: 'stepper' }, minus, quantity, plus);
 
-    const removeButton = h('button', { class: 'btn btn--ghost', type: 'button' }, 'Quitar');
+    const removeButton = h(
+      'button',
+      { class: 'btn btn--ghost', type: 'button', 'data-cart-action': 'remove' },
+      'Quitar',
+    );
     removeButton.addEventListener('click', () => handlers.onRemove(index));
 
     row.append(info, stepper, removeButton);
     list.append(row);
   });
 
-  const footer = h('div', { class: 'drawer__footer' });
-  if (view.notice) {
-    footer.append(h('p', { class: 'card__badge' }, view.notice));
-  }
-  footer.append(
-    h(
-      'div',
-      { class: 'detail__row' },
-      h('span', {}, 'Total'),
-      h('span', { class: 'card__price' }, formatPrice(view.total)),
-    ),
-  );
-  if (view.lines.length > 0) {
-    if (view.sendHref) {
+  if (view.lines.length > 0 || view.notice) {
+    const footer = h('div', { class: 'drawer__footer' });
+    if (view.notice) {
+      footer.append(h('p', { class: 'drawer__notice' }, view.notice));
+    }
+    if (view.lines.length > 0) {
       footer.append(
         h(
-          'a',
-          {
-            class: 'btn btn--primary btn--block',
-            href: view.sendHref,
-            target: '_blank',
-            rel: 'noopener',
-          },
-          'Enviar por WhatsApp',
+          'div',
+          { class: 'detail__row' },
+          h('span', {}, 'Total'),
+          h('span', { class: 'card__price', 'data-cart-total': true }, formatPrice(view.total)),
         ),
       );
-    } else {
-      footer.append(h('p', { class: 'card__badge' }, 'El negocio no tiene WhatsApp configurado.'));
+      if (view.sendHref) {
+        footer.append(
+          h(
+            'a',
+            {
+              class: 'btn btn--primary btn--block',
+              href: view.sendHref,
+              target: '_blank',
+              rel: 'noopener',
+              'data-cart-send': true,
+            },
+            'Enviar por WhatsApp',
+          ),
+        );
+      } else {
+        footer.append(h('p', { class: 'drawer__notice' }, 'El negocio no tiene WhatsApp configurado.'));
+      }
+      const clearButton = h(
+        'button',
+        { class: 'btn btn--ghost btn--block', type: 'button' },
+        'Vaciar carrito',
+      );
+      clearButton.addEventListener('click', () => handlers.onClear());
+      footer.append(clearButton);
     }
+    root.append(header, list, footer);
+  } else {
+    root.append(header, list);
   }
-  const clearButton = h('button', { class: 'btn btn--ghost btn--block', type: 'button' }, 'Vaciar carrito');
-  clearButton.addEventListener('click', () => handlers.onClear());
-  footer.append(clearButton);
 
-  root.append(header, list, footer);
+  root.dataset.cartSignature = signature;
+
+  const listAfter = root.querySelector<HTMLElement>('.drawer__items');
+  if (listAfter) listAfter.scrollTop = scrollTop;
+
+  if (hadFocusInside) {
+    const maxIndex = view.lines.length - 1;
+    let target: HTMLElement | null = null;
+    if (focusAction && focusIndex >= 0 && maxIndex >= 0) {
+      const targetIndex = Math.min(focusIndex, maxIndex);
+      const candidate = root.querySelector<HTMLElement>(
+        `[data-cart-index="${targetIndex}"] [data-cart-action="${focusAction}"]`,
+      );
+      if (candidate instanceof HTMLButtonElement && candidate.disabled) target = null;
+      else target = candidate;
+    }
+    if (!target) target = root.querySelector<HTMLElement>('[data-cart-close]');
+    target?.focus();
+  }
 }

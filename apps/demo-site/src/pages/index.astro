@@ -8,7 +8,14 @@ import Layout from '@/layouts/layout.astro';
 			<img class="header__logo" id="store-logo" alt="" hidden />
 			<span class="header__name" id="store-name"></span>
 		</div>
-		<button class="btn btn--ghost header__cart" id="cart-toggle" type="button" aria-label="Abrir carrito">
+		<button
+			class="btn btn--ghost header__cart"
+			id="cart-toggle"
+			type="button"
+			aria-label="Abrir carrito"
+			aria-controls="cart-drawer"
+			aria-expanded="false"
+		>
 			Carrito
 			<span class="header__count" id="cart-count" hidden>0</span>
 		</button>
@@ -16,9 +23,11 @@ import Layout from '@/layouts/layout.astro';
 
 	<main class="catalog" id="catalog"></main>
 
-	<aside class="drawer" id="cart-drawer" hidden aria-label="Carrito"></aside>
+	<dialog class="drawer" id="cart-drawer" aria-labelledby="cart-drawer-title"></dialog>
 
 	<p class="status" id="status" role="status" hidden></p>
+
+	<p class="visually-hidden" id="cart-status" role="status" aria-live="polite"></p>
 
 	<footer class="footer" id="store-footer"></footer>
 

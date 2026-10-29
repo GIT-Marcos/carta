@@ -1,9 +1,9 @@
-// Carrito client-side: guarda SOLO referencias { kind, id, quantity }.
+// Carrito client-side: guarda SOLO referencias { kind, id, quantity, options }.
 // Precio, label y estado se resuelven del catálogo vigente vía resolveCart;
-// nunca se persisten precios (spec docs/specs/carrito-whatsapp.md).
+// nunca se persisten precios (README §12).
 import type { Catalog, CatalogPromotion } from './catalog';
 import { evaluatePromotion, indexCatalog } from './catalog';
-import type { Variant } from './types';
+import type { OptionGroup, Variant } from './types';
 import type { WhatsAppLine } from './whatsapp';
 
 export interface VariantCartItem {
@@ -59,9 +59,11 @@ function load(): CartItem[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as CartItem[]) : [];
+    const clean = sanitizeItems(JSON.parse(raw));
+    writeStorage(clean);
+    return clean;
   } catch {
+    writeStorage([]);
     return [];
   }
 }
@@ -69,12 +71,16 @@ function load(): CartItem[] {
 let items: CartItem[] = load();
 const listeners = new Set<Listener>();
 
-function emit(): void {
+function writeStorage(list: CartItem[]): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
   } catch {
     // sin persistencia si el almacenamiento no está disponible
   }
+}
+
+function emit(): void {
+  writeStorage(items);
   for (const listener of listeners) listener(items);
 }
 
@@ -101,9 +107,49 @@ function sameLine(a: CartItem, b: CartItem): boolean {
   return true;
 }
 
+function isPositiveInt(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0;
+}
+
+function sanitizeItem(value: unknown): CartItem | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const candidate = value as Record<string, unknown>;
+  const { kind, id, quantity } = candidate;
+  if (kind !== 'variant' && kind !== 'promotion') return null;
+  if (!isPositiveInt(id) || !isPositiveInt(quantity)) return null;
+  if (kind === 'promotion') return { kind, id, quantity };
+  if (!('options' in candidate) || candidate.options === undefined) {
+    return { kind, id, quantity };
+  }
+  if (!Array.isArray(candidate.options)) return null;
+  const options = candidate.options;
+  if (!options.every(isPositiveInt)) return null;
+  return { kind, id, quantity, options: normalizeOptions(options) };
+}
+
+function mergeItems(list: CartItem[]): CartItem[] {
+  const merged: CartItem[] = [];
+  for (const item of list) {
+    const existing = merged.find((entry) => sameLine(entry, item));
+    if (existing) existing.quantity += item.quantity;
+    else merged.push(item);
+  }
+  return merged;
+}
+
+function sanitizeItems(value: unknown): CartItem[] {
+  if (!Array.isArray(value)) return [];
+  const valid: CartItem[] = [];
+  for (const entry of value) {
+    const item = sanitizeItem(entry);
+    if (item) valid.push(item);
+  }
+  return mergeItems(valid);
+}
+
 export function addItem(item: CartItem): void {
-  const normalized: CartItem =
-    item.kind === 'variant' ? { ...item, options: normalizeOptions(item.options) } : item;
+  const normalized = sanitizeItem(item);
+  if (!normalized) return;
   const existing = items.find((entry) => sameLine(entry, normalized));
   if (existing) {
     existing.quantity += normalized.quantity;
@@ -115,7 +161,8 @@ export function addItem(item: CartItem): void {
 }
 
 export function setQuantity(index: number, quantity: number): void {
-  if (index < 0 || index >= items.length || quantity < 1) return;
+  if (index < 0 || index >= items.length) return;
+  if (!Number.isInteger(quantity) || quantity < 1) return;
   items = items.map((entry, i) => (i === index ? { ...entry, quantity } : entry));
   emit();
 }
@@ -127,7 +174,7 @@ export function removeItem(index: number): void {
 }
 
 export function setItems(next: CartItem[]): void {
-  items = next;
+  items = sanitizeItems(next);
   emit();
 }
 
@@ -174,18 +221,40 @@ export function resolveCart(catalog: Catalog, list: CartItem[]): ResolvedCart {
       const variant = index.variants.get(item.id);
       const catalogProduct = variant ? index.products.get(variant.product_id) : undefined;
       const resolvedOptions: ResolvedOption[] = [];
-      let optionsValid = true;
-      for (const optionId of normalizeOptions(item.options)) {
-        const option = index.options.get(optionId);
-        if (!option) {
-          optionsValid = false;
-          break;
+      const groupByOption = new Map<number, OptionGroup>();
+      const selectedByGroup = new Map<number, number>();
+      let optionsValid = !!catalogProduct;
+
+      if (catalogProduct) {
+        for (const optionGroup of catalogProduct.optionGroups) {
+          for (const option of optionGroup.options) groupByOption.set(option.id, optionGroup.group);
         }
-        resolvedOptions.push({
-          id: option.id,
-          name: option.name,
-          price_delta: Number(option.price_delta),
-        });
+
+        for (const optionId of normalizeOptions(item.options)) {
+          const option = index.options.get(optionId);
+          const group = groupByOption.get(optionId);
+          if (!option || !group) {
+            optionsValid = false;
+            break;
+          }
+          resolvedOptions.push({
+            id: option.id,
+            name: option.name,
+            price_delta: Number(option.price_delta),
+          });
+          selectedByGroup.set(group.id, (selectedByGroup.get(group.id) ?? 0) + 1);
+        }
+
+        if (optionsValid) {
+          for (const optionGroup of catalogProduct.optionGroups) {
+            const selected = selectedByGroup.get(optionGroup.group.id) ?? 0;
+            const { min_select: min, max_select: max } = optionGroup.group;
+            if (selected < min || (max != null && selected > max)) {
+              optionsValid = false;
+              break;
+            }
+          }
+        }
       }
       const valid =
         !!variant &&

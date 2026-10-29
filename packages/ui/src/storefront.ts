@@ -3,8 +3,8 @@
 // Cada app/sitio lo llama pasando su cliente Supabase, su slug y la URL pública.
 //
 // Contrato DOM (ids que el sitio debe proveer):
-//   #catalog, #cart-drawer, #cart-toggle, #cart-count, #status,
-//   #store-name, #store-logo, #store-footer
+//   #catalog, #cart-drawer (<dialog>), #cart-toggle (aria-controls/aria-expanded),
+//   #cart-count, #cart-status, #status, #store-name, #store-logo, #store-footer
 import {
   addItem,
   buildWhatsAppMessage,
@@ -25,9 +25,17 @@ import {
   whatsappLinesOf,
   whatsappUrl,
 } from '@pedidos/core';
-import type { Business, Catalog, CatalogProduct, CatalogPromotion } from '@pedidos/core';
+import type {
+  Business,
+  CartItem,
+  Catalog,
+  CatalogProduct,
+  CatalogPromotion,
+  ResolvedLine,
+} from '@pedidos/core';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { renderCartDrawer, setCartCount } from './cart-drawer';
+import type { CartDrawerHandlers } from './cart-drawer';
 import { openProductDetail } from './product-detail';
 import { renderCatalog } from './render-catalog';
 import type { RenderOptions } from './render-catalog';
@@ -46,37 +54,52 @@ function buildImageUrl(supabaseUrl: string): RenderOptions['imageUrl'] {
   return (path) => (path ? storagePublicUrl(supabaseUrl, IMAGE_BUCKET, path) : null);
 }
 
-function getDrawer(): HTMLElement | null {
-  return document.getElementById('cart-drawer');
+function getDrawer(): HTMLDialogElement | null {
+  return document.querySelector<HTMLDialogElement>('#cart-drawer');
+}
+
+function getToggle(): HTMLButtonElement | null {
+  return document.querySelector<HTMLButtonElement>('#cart-toggle');
+}
+
+function syncDrawerState(open: boolean): void {
+  const toggle = getToggle();
+  if (!toggle) return;
+  toggle.setAttribute('aria-expanded', String(open));
+  toggle.setAttribute('aria-label', open ? 'Cerrar carrito' : 'Abrir carrito');
 }
 
 function openDrawer(): void {
   const drawer = getDrawer();
-  if (drawer) drawer.hidden = false;
+  if (!drawer || drawer.open) return;
+  drawer.showModal();
+  syncDrawerState(true);
 }
 
-function renderDrawer(catalog: Catalog, business: Business): void {
+function toCartItems(lines: ResolvedLine[]): CartItem[] {
+  return lines.map((line) =>
+    line.kind === 'variant'
+      ? {
+          kind: 'variant' as const,
+          id: line.id,
+          quantity: line.quantity,
+          options: line.options.map((option) => option.id),
+        }
+      : { kind: 'promotion' as const, id: line.id, quantity: line.quantity },
+  );
+}
+
+const drawerHandlers: CartDrawerHandlers = {
+  onSetQuantity: setQuantity,
+  onRemove: removeItem,
+  onClear: clearCart,
+};
+
+function renderDrawer(catalog: Catalog, business: Business, notice: string | null): void {
   const drawer = getDrawer();
   if (!drawer) return;
 
-  const { lines, dropped } = resolveCart(catalog, getItems());
-  let notice: string | null = null;
-  if (dropped.length > 0) {
-    setItems(
-      lines.map((line) =>
-        line.kind === 'variant'
-          ? {
-              kind: 'variant' as const,
-              id: line.id,
-              quantity: line.quantity,
-              options: line.options.map((option) => option.id),
-            }
-          : { kind: 'promotion' as const, id: line.id, quantity: line.quantity },
-      ),
-    );
-    notice = `Quitamos ${dropped.length} producto(s) que ya no están disponibles.`;
-  }
-
+  const { lines } = resolveCart(catalog, getItems());
   const phone = business.whatsapp ?? null;
   const sendHref = phone
     ? whatsappUrl(phone, buildWhatsAppMessage(business.name, whatsappLinesOf(lines)))
@@ -85,18 +108,14 @@ function renderDrawer(catalog: Catalog, business: Business): void {
   renderCartDrawer(
     drawer,
     { lines, total: totalOf(lines), sendHref, notice },
-    {
-      onSetQuantity: (index, quantity) => setQuantity(index, quantity),
-      onRemove: (index) => removeItem(index),
-      onClear: () => clearCart(),
-    },
+    drawerHandlers,
   );
 }
 
 function addVariant(catalogProduct: CatalogProduct, imageUrl: RenderOptions['imageUrl']): void {
   openProductDetail(catalogProduct, { imageUrl }, ({ variantId, quantity, optionIds }) => {
     addItem({ kind: 'variant', id: variantId, quantity, options: optionIds });
-    openDrawer();
+    queueMicrotask(openDrawer);
   });
 }
 
@@ -131,15 +150,36 @@ export async function bootstrapStorefront(config: StorefrontConfig): Promise<voi
     };
     renderCatalog(catalogEl, catalog, options);
 
-    const toggle = document.getElementById('cart-toggle');
-    toggle?.addEventListener('click', () => {
-      const drawer = getDrawer();
-      if (drawer) drawer.hidden = !drawer.hidden;
+    // El catálogo es un snapshot de la página: después de esta limpieza no puede
+    // haber nuevos descartes dentro del listener. Por eso setItems se llama una sola vez, acá.
+    const initial = resolveCart(catalog, getItems());
+    let pendingNotice: string | null = null;
+    if (initial.dropped.length > 0) {
+      pendingNotice = `Quitamos ${initial.dropped.length} producto(s) que ya no están disponibles o cambiaron sus opciones.`;
+      setItems(toCartItems(initial.lines));
+    }
+
+    const drawer = getDrawer();
+    drawer?.addEventListener('close', () => {
+      syncDrawerState(false);
+      getToggle()?.focus();
     });
+    drawer?.addEventListener('click', (event) => {
+      if (event.target === drawer) drawer?.close();
+    });
+
+    const toggle = getToggle();
+    toggle?.addEventListener('click', () => {
+      const current = getDrawer();
+      if (current?.open) current.close();
+      else openDrawer();
+    });
+    syncDrawerState(false);
 
     subscribe((items) => {
       setCartCount(countOf(items));
-      renderDrawer(catalog, business);
+      renderDrawer(catalog, business, pendingNotice);
+      pendingNotice = null;
     });
   } catch (error) {
     setStatus(error instanceof Error ? error.message : 'Error inesperado.');
