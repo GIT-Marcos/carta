@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { formatError } from './errors';
+import type { AppErrorContext } from './errors';
 import { clearFormError, showFormError } from './form';
 import { h, clear, confirmDelete, createTable, showFormDialog } from './ui';
 import type { AppContext } from './types';
@@ -36,6 +37,7 @@ export interface CrudConfig<TEntity extends CrudEntity, TPayload> {
   readPayload(form: HTMLFormElement): TPayload;
   deleteMessage(entity: TEntity): string;
   save?(args: CrudSaveArgs<TEntity, TPayload>): Promise<boolean | void>;
+  errorContext?: AppErrorContext;
   afterDelete?(entity: TEntity, businessId: number): Promise<void>;
 }
 
@@ -148,7 +150,7 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
           await reload();
         } catch (error) {
           console.error('[admin:crud-save]', error);
-          showFormError(form, formatError(error));
+          showFormError(form, formatError(error, config.errorContext));
         }
       });
     }
@@ -163,7 +165,7 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
         if (error) throw error;
       } catch (error) {
         console.error('[admin:crud-toggle]', error);
-        window.alert(formatError(error));
+        window.alert(formatError(error, config.errorContext));
       }
       await reload();
     }

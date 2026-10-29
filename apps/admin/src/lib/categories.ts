@@ -68,7 +68,7 @@ export async function mountCategories(root: HTMLElement, ctx: AppContext): Promi
       if (error) throw error;
     } catch (error) {
       console.error('[admin:category-reorder]', error);
-      window.alert(formatError(error));
+      window.alert(formatError(error, 'category-reorder'));
     } finally {
       reordering = false;
       await reload();

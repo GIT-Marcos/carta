@@ -280,6 +280,7 @@ export async function mountPromotions(root: HTMLElement, ctx: AppContext): Promi
       is_active: readBoolean(form, 'is_active'),
       is_available: readBoolean(form, 'is_available'),
     }),
+    errorContext: 'promotion-save',
     save: async ({ form, entity, businessId: bid, payload }) => {
       const items = readPromotionItems(form).map((item) => ({
         variant_id: item.variant_id,

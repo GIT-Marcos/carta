@@ -1,7 +1,10 @@
 import { supabase } from './supabase';
-import { isAuthApiError } from '@supabase/supabase-js';
+import {
+  isAuthApiError,
+  isAuthRetryableFetchError,
+  isAuthWeakPasswordError,
+} from '@supabase/supabase-js';
 import type { User } from '@supabase/supabase-js';
-import { formatError } from './errors';
 
 // Política de contraseñas: la fuente de verdad es el dashboard de Supabase
 // (Authentication → Policies, "Minimum password length"). Mantener este valor
@@ -21,7 +24,8 @@ function registerSignOutGuard(): void {
 }
 
 export async function requireSession(): Promise<User | null> {
-  const { data } = await supabase.auth.getSession();
+  const { data, error } = await supabase.auth.getSession();
+  if (error) console.error('[admin:auth:get-session]', error);
   if (!data.session) {
     window.location.assign('/login');
     return null;
@@ -31,7 +35,8 @@ export async function requireSession(): Promise<User | null> {
 }
 
 export async function redirectIfAuthenticated(): Promise<void> {
-  const { data } = await supabase.auth.getSession();
+  const { data, error } = await supabase.auth.getSession();
+  if (error) console.error('[admin:auth:get-session]', error);
   if (data.session) {
     window.location.assign('/');
   }
@@ -87,17 +92,34 @@ export async function changePassword(currentPassword: string, newPassword: strin
   }
 }
 
+const NETWORK_AUTH_MESSAGE = 'No pudimos conectarnos. Revisá tu conexión y reintentá.';
+const SERVICE_AUTH_MESSAGE =
+  'El servicio de autenticación no está disponible. Esperá unos minutos y reintentá.';
+const GENERIC_AUTH_MESSAGE = 'No pudimos completar la operación. Reintentá.';
+const SESSION_AUTH_MESSAGE = 'Tu sesión venció. Volvé a iniciar sesión.';
+
 const KNOWN_AUTH_MESSAGES: Record<string, string> = {
   invalid_credentials: 'Email o contraseña incorrectos.',
   over_email_send_rate_limit: 'Demasiados intentos. Esperá un momento y volvé a intentar.',
+  over_request_rate_limit: 'Demasiados intentos. Esperá unos minutos y volvé a intentar.',
   weak_password: 'La contraseña es demasiado débil.',
   same_password: 'La nueva contraseña no puede ser igual a la anterior.',
   email_not_confirmed: 'El email aún no fue confirmado.',
+  email_address_invalid: 'El email no es válido.',
   current_password_invalid: 'La contraseña actual es incorrecta.',
   current_password_required: 'Ingresá tu contraseña actual para cambiarla.',
+  session_expired: SESSION_AUTH_MESSAGE,
+  session_not_found: SESSION_AUTH_MESSAGE,
+  refresh_token_not_found: SESSION_AUTH_MESSAGE,
+  reauthentication_needed: 'Volvé a iniciar sesión para continuar.',
+  validation_failed: 'Revisá los datos ingresados.',
+  request_timeout: NETWORK_AUTH_MESSAGE,
 };
 
 export function authErrorMessage(error: unknown): string {
+  if (isAuthWeakPasswordError(error)) {
+    return KNOWN_AUTH_MESSAGES.weak_password;
+  }
   if (
     isAuthApiError(error) &&
     typeof error.code === 'string' &&
@@ -105,5 +127,14 @@ export function authErrorMessage(error: unknown): string {
   ) {
     return KNOWN_AUTH_MESSAGES[error.code];
   }
-  return formatError(error);
+  if (error instanceof Error && error.name === 'AuthSessionMissingError') {
+    return SESSION_AUTH_MESSAGE;
+  }
+  if (isAuthRetryableFetchError(error)) {
+    return error.status >= 500 ? SERVICE_AUTH_MESSAGE : NETWORK_AUTH_MESSAGE;
+  }
+  if (error instanceof TypeError) {
+    return NETWORK_AUTH_MESSAGE;
+  }
+  return GENERIC_AUTH_MESSAGE;
 }

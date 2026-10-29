@@ -171,8 +171,10 @@ export class ImageField extends HTMLElement {
     if (!current) return;
     this.setStatus('Quitando...');
 
-    const { error } = await this.updateDatabase(null);
-    if (error) {
+    try {
+      const { error } = await this.updateDatabase(null);
+      if (error) throw error;
+    } catch (error) {
       console.error('[admin:image-remove]', error);
       this.setStatus('No se pudo quitar la imagen. Reintentá.', true);
       return;

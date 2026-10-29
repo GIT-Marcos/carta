@@ -93,7 +93,7 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
       if (error) throw error;
     } catch (error) {
       console.error('[admin:products-reorder]', error);
-      window.alert(formatError(error));
+      window.alert(formatError(error, 'product-reorder'));
     } finally {
       reordering = false;
       await reload();

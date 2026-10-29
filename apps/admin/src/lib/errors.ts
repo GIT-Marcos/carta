@@ -6,6 +6,9 @@ export type AppErrorContext =
   | 'presentation-save'
   | 'product-delete'
   | 'presentation-delete'
+  | 'promotion-save'
+  | 'category-reorder'
+  | 'product-reorder'
   | 'generic';
 
 export type AppErrorKind =
@@ -18,7 +21,11 @@ export type AppErrorKind =
   | 'duplicate-presentation-name'
   | 'product-in-promotion'
   | 'presentation-in-promotion'
-  | 'inactive-not-available';
+  | 'inactive-not-available'
+  | 'promotion-save'
+  | 'category-reorder'
+  | 'product-reorder'
+  | 'domain';
 
 export interface AppError {
   kind: AppErrorKind;
@@ -49,6 +56,11 @@ const MESSAGES: Record<
   'duplicate-product-name': 'Ya existe un producto con ese nombre.',
   'duplicate-presentation-name': 'Ya existe una presentación con ese nombre en este producto.',
   'inactive-not-available': 'Un producto o presentación inactiva no puede marcarse como disponible.',
+  'promotion-save':
+    'No se pudo guardar la promoción. Revisá las variantes y cantidades; si el problema sigue, recargá la página.',
+  'category-reorder': 'No se pudo reordenar la categoría. Recargá la página y volvé a intentar.',
+  'product-reorder': 'No se pudo reordenar el producto. Recargá la página y volvé a intentar.',
+  domain: 'No se pudo completar la operación. Recargá la página y volvé a intentar.',
 };
 
 function textOf(error: unknown): string {
@@ -57,6 +69,10 @@ function textOf(error: unknown): string {
     return typeof message === 'string' ? message : '';
   }
   return '';
+}
+
+function hasConstraint(text: string, name: string): boolean {
+  return text.includes(`"${name}"`);
 }
 
 export function classifyError(error: unknown, context: AppErrorContext = 'generic'): AppError {
@@ -69,35 +85,45 @@ export function classifyError(error: unknown, context: AppErrorContext = 'generi
       : '';
 
   if (base.code === '23505') {
-    if (text.includes(CONSTRAINTS.productName)) {
+    if (hasConstraint(text, CONSTRAINTS.productName)) {
       return { ...base, kind: 'duplicate-product-name' };
     }
-    if (text.includes(CONSTRAINTS.presentationName)) {
+    if (hasConstraint(text, CONSTRAINTS.presentationName)) {
       return { ...base, kind: 'duplicate-presentation-name' };
     }
     return { ...base, kind: 'conflict' };
   }
 
   if (base.code === '23503') {
-    if (text.includes(CONSTRAINTS.promotionItem)) {
+    if (hasConstraint(text, CONSTRAINTS.promotionItem)) {
       if (context === 'product-save' || context === 'product-delete') {
         return { ...base, kind: 'product-in-promotion' };
       }
       if (context === 'presentation-save' || context === 'presentation-delete') {
         return { ...base, kind: 'presentation-in-promotion' };
       }
+      if (context === 'promotion-save') {
+        return { ...base, kind: 'promotion-save' };
+      }
     }
     return { ...base, kind: 'in-use' };
   }
 
   if (base.code === '23514') {
-    if (text.includes(CONSTRAINTS.productState) || text.includes(CONSTRAINTS.presentationState)) {
+    if (hasConstraint(text, CONSTRAINTS.productState) || hasConstraint(text, CONSTRAINTS.presentationState)) {
       return { ...base, kind: 'inactive-not-available' };
     }
     return { ...base, kind: 'invalid-state' };
   }
 
   if (base.code === 'PGRST116') return { ...base, kind: 'not-found' };
+
+  if (base.code === 'P0001') {
+    if (context === 'promotion-save') return { ...base, kind: 'promotion-save' };
+    if (context === 'category-reorder') return { ...base, kind: 'category-reorder' };
+    if (context === 'product-reorder') return { ...base, kind: 'product-reorder' };
+    return { ...base, kind: 'domain' };
+  }
 
   return base;
 }
