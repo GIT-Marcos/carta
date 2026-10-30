@@ -32,6 +32,109 @@
           "explore": "allow"
         }
       }
+    },
+    "plan": {
+      "permission": {
+        "task": {
+          "*": "deny",
+          "explore": "allow",
+          "supabase": "allow",
+          "general": "deny"
+        }
+      }
+    },
+    "project-planner": {
+      "permission": {
+        "edit": {
+          "*": "deny",
+          "docs/plans/*-brief.md": "allow"
+        },
+        "bash": "ask",
+        "task": {
+          "*": "deny",
+          "explore": "allow"
+        },
+        "question": "allow",
+        "supabase_*": "deny"
+      }
+    },
+    "committer": {
+      "permission": {
+        "edit": "deny",
+        "bash": {
+          "*": "deny",
+          "git status*": "allow",
+          "git diff*": "allow",
+          "git log*": "allow",
+          "git add*": "allow",
+          "git commit*": "allow",
+          "git commit --no-verify*": "deny"
+        },
+        "task": {
+          "*": "deny"
+        },
+        "question": "allow"
+      }
+    },
+    "plan-writer": {
+      "permission": {
+        "edit": {
+          "*": "deny",
+          "docs/plans/*.md": "allow",
+          "docs/plans/*-brief.md": "deny"
+        },
+        "bash": "deny",
+        "task": {
+          "*": "deny"
+        },
+        "question": "deny",
+        "webfetch": "deny",
+        "websearch": "deny",
+        "supabase_*": "deny",
+        "context7_*": "deny",
+        "Astro_docs_*": "deny"
+      }
+    },
+    "reviewer": {
+      "permission": {
+        "edit": "deny",
+        "bash": "deny",
+        "task": {
+          "*": "deny"
+        },
+        "question": "deny",
+        "webfetch": "deny",
+        "websearch": "deny",
+        "supabase_*": "deny",
+        "context7_*": "deny",
+        "Astro_docs_*": "deny"
+      }
+    },
+    "supabase": {
+      "permission": {
+        "edit": "deny",
+        "bash": "deny",
+        "task": {
+          "*": "deny"
+        },
+        "supabase_*": "allow",
+        "supabase_apply_migration": "deny",
+        "question": "allow"
+      }
+    },
+    "general": {
+      "permission": {
+        "task": {
+          "*": "deny"
+        }
+      }
+    },
+    "explore": {
+      "permission": {
+        "task": {
+          "*": "deny"
+        }
+      }
     }
   },
   "mcp": {

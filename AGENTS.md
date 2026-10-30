@@ -80,7 +80,7 @@ supabase/         migraciones (fuente de verdad del esquema) y tests de RLS
 ### Flujo riesgoso (adaptado de Superpowers)
 
 1. **Sesión A — project-planner**: carga la skill `brainstorming`, problematiza, presenta alternativas con trade-offs y espera la decisión. Con la decisión tomada escribe el brief en `docs/plans/<slug>-brief.md` (absorbe la spec: problema, boundary, alternativas, decisión, anti-goals, restricciones, criterios de aceptación y arquitectura).
-2. **Handoff manual**: el planner no puede invocar al writer (`task: deny`). Termina indicando `@plan-writer docs/plans/<slug>-brief.md`. El writer corre en contexto aislado y solo escribe en `docs/plans/`.
+2. **Handoff manual**: `plan-writer` no se invoca automáticamente por ningún agente; solo lo invoca el dev. Termina indicando `@plan-writer docs/plans/<slug>-brief.md`. El writer corre en contexto aislado y solo escribe en `docs/plans/`.
 3. **Sesión B — Build (nueva)**: lee el plan y el brief, implementa tarea por tarea. Nunca cambiar planner↔Build en la misma sesión.
 4. **Review por tarea**: con la tarea terminada, Build genera el diff sin commits:
    - Al iniciar: `git add -A && git write-tree` → BASE.
@@ -95,7 +95,8 @@ Las tareas chicas no escriben brief ni plan.
 
 - Los agentes primarios comparten sesión: cambiar de planner a Build con Tab **no** borra el historial. Por eso el flujo riesgoso usa sesiones separadas.
 - Los subagentes (`@reviewer`, `@plan-writer`, `@supabase`, `explore`) corren en sesión hija limpia. Se les pasa **rutas de archivo**, nunca historial ni resúmenes conversacionales.
-- Permisos de delegación: `project-planner` solo puede invocar `explore`; `Build` solo `reviewer`, `supabase` y `explore`; `plan-writer` y `reviewer` no invocan subagentes.
+- Delegación automática (`task`): `Build` → `reviewer`, `supabase`, `explore`; `plan` → `explore`, `supabase`; `project-planner` → `explore`; el resto no invoca subagentes.
+- Invocación manual (solo dev): `plan-writer` y `reviewer` desde sesiones `build`, `plan` o `project-planner`. `plan-writer` nunca se invoca automáticamente; `reviewer` solo automáticamente por `Build`. El harness no restringe el `@` manual por agente.
 
 ### Modelos por tier
 
