@@ -248,6 +248,7 @@ export function isCategoryUnavailable(catalogProduct: CatalogProduct): boolean {
 export function evaluatePromotion(
   entry: CatalogPromotion,
   index: CatalogIndex,
+  date: Date = new Date(),
 ): PromotionEvaluation {
   const { promotion, items } = entry;
   const visibleItems: PromotionReferenceItem[] = [];
@@ -287,7 +288,7 @@ export function evaluatePromotion(
   const isSellable =
     promotion.is_active &&
     promotion.is_available &&
-    isAvailableToday(promotion.days) &&
+    isAvailableToday(promotion.days, date) &&
     items.length > 0 &&
     !hiddenComponent &&
     unavailableComponents.length === 0;
@@ -310,7 +311,7 @@ export function getPromotionStatus(
   date: Date = new Date(),
 ): PromotionStatus {
   const { promotion, items } = entry;
-  const evaluation = evaluatePromotion(entry, index);
+  const evaluation = evaluatePromotion(entry, index, date);
   const visible = promotion.is_active && items.length > 0 && !evaluation.hiddenComponent;
 
   if (!visible) {

@@ -65,6 +65,7 @@ export function createTable(
 
   const thead = h('thead');
   const headRow = h('tr');
+  thead.append(headRow);
   const tbody = h('tbody');
 
   if (Array.isArray(optionsOrHeaders)) {
