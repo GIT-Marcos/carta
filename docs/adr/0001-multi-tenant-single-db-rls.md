@@ -13,7 +13,7 @@ La plataforma sirve a N negocios con un solo backend compartido y un panel centr
 
 Se usa **una única base de datos PostgreSQL** para todos los negocios, en lugar de un proyecto Supabase por negocio. Cada negocio es una entidad (`businesses`) dentro de la misma base; toda entidad del catálogo lleva `business_id`.
 
-**Row Level Security (RLS) es la frontera de seguridad**: el frontend no es confiable. Se combina `unique(id, business_id)` con **foreign keys compuestas** (`products→categories`, `variants→products`, `promotion_items→promotions`/`variants`) para impedir referencias cruzadas entre tenants a nivel de esquema.
+**Row Level Security (RLS) es la frontera de seguridad**: el frontend no es confiable. Se combina `unique(id, business_id)` con **foreign keys compuestas** (`products→categories`, `presentations→products`, `promotion_items→promotions`/`presentations`) para impedir referencias cruzadas entre tenants a nivel de esquema.
 
 **No** hay borrado lógico (soft-delete): el borrado es físico, definitivo e irreversible; la visibilidad se controla con `is_active`/`is_available`.
 

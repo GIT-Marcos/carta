@@ -3,8 +3,8 @@ import { formatError } from './errors';
 import { checkboxField, numberInput, textInput } from './form';
 import { supabase } from './supabase';
 import { h, clear, confirmDelete, createTable } from './ui';
-import { listVariants } from './variants';
-import type { Product, Variant } from './types';
+import { listPresentations } from './presentations';
+import type { Product, Presentation } from './types';
 
 const PRESETS = ['Unidad', 'Docena', 'Chica', 'Mediana', 'Grande', 'Simple', 'Doble', '250 g', '500 g', '1 kg'];
 
@@ -21,7 +21,7 @@ export async function mountProductPresentations(
   const { product, businessId, onChanged } = options;
   clear(root);
 
-  let variants: Variant[] = [];
+  let presentations: Presentation[] = [];
   let editingId: number | null = null;
   let focusEdit = false;
   let focusTable = false;
@@ -41,7 +41,7 @@ export async function mountProductPresentations(
 
   const newName = textInput('new-name', null);
   newName.dataset.field = 'new-name';
-  newName.setAttribute('aria-label', 'Etiqueta de la nueva presentación');
+  newName.setAttribute('aria-label', 'Nombre de la nueva presentación');
 
   const newPrice = numberInput('new-price', null, 0, '1');
   newPrice.dataset.field = 'new-price';
@@ -95,8 +95,8 @@ export async function mountProductPresentations(
 
   async function reload(): Promise<boolean> {
     try {
-      const all = await listVariants(businessId);
-      variants = all.filter((variant) => variant.product_id === product.id);
+      const all = await listPresentations(businessId);
+      presentations = all.filter((presentation) => presentation.product_id === product.id);
       loadFailed = false;
       return true;
     } catch (error) {
@@ -107,9 +107,9 @@ export async function mountProductPresentations(
     }
   }
 
-  function readRow(variant: Variant): HTMLElement[] {
-    const label = h('div', { class: 'presentation-row' }, variant.name);
-    if (!variant.is_active) {
+  function readRow(presentation: Presentation): HTMLElement[] {
+    const label = h('div', { class: 'presentation-row' }, presentation.name);
+    if (!presentation.is_active) {
       label.append(h('span', { class: 'state-badge state-badge--draft' }, 'Inactiva'));
     }
 
@@ -119,66 +119,66 @@ export async function mountProductPresentations(
       {
         class: 'btn btn--link',
         type: 'button',
-        'aria-label': `Editar presentación ${variant.name}`,
+        'aria-label': `Editar presentación ${presentation.name}`,
       },
       'Editar',
     );
     edit.addEventListener('click', () => {
       clearError();
-      editingId = variant.id;
+      editingId = presentation.id;
       focusEdit = true;
       renderBody();
     });
-    const toggleLabel = variant.is_active ? 'Desactivar' : 'Activar';
+    const toggleLabel = presentation.is_active ? 'Desactivar' : 'Activar';
     const toggle = h(
       'button',
       {
         class: 'btn btn--link',
         type: 'button',
-        'aria-label': `${toggleLabel} presentación ${variant.name}`,
+        'aria-label': `${toggleLabel} presentación ${presentation.name}`,
       },
       toggleLabel,
     );
-    toggle.addEventListener('click', () => void togglePresentation(variant));
+    toggle.addEventListener('click', () => void togglePresentation(presentation));
     const remove = h(
       'button',
       {
         class: 'btn btn--link btn--danger',
         type: 'button',
-        'aria-label': `Borrar presentación ${variant.name}`,
+        'aria-label': `Borrar presentación ${presentation.name}`,
       },
       'Borrar',
     );
-    remove.addEventListener('click', () => void removePresentation(variant));
+    remove.addEventListener('click', () => void removePresentation(presentation));
     actions.append(edit, toggle, remove);
 
     return [
       h('td', {}, label),
-      h('td', {}, formatPrice(variant.price)),
-      h('td', {}, variant.is_available ? 'Sí' : 'No'),
+      h('td', {}, formatPrice(presentation.price)),
+      h('td', {}, presentation.is_available ? 'Sí' : 'No'),
       h('td', {}, actions),
     ];
   }
 
-  function editRow(variant: Variant): HTMLElement[] {
-    const name = textInput('edit-name', variant.name);
+  function editRow(presentation: Presentation): HTMLElement[] {
+    const name = textInput('edit-name', presentation.name);
     name.dataset.field = 'edit-name';
-    name.setAttribute('aria-label', 'Etiqueta de la presentación');
+    name.setAttribute('aria-label', 'Nombre de la presentación');
 
-    const price = numberInput('edit-price', variant.price, 0, '1');
+    const price = numberInput('edit-price', presentation.price, 0, '1');
     price.dataset.field = 'edit-price';
     price.setAttribute('aria-label', 'Precio de la presentación');
 
-    const availableField = checkboxField('edit-available', 'Disponible', variant.is_available);
+    const availableField = checkboxField('edit-available', 'Disponible', presentation.is_available);
     const available = availableField.querySelector('input');
     if (available) {
       available.dataset.field = 'edit-available';
       available.setAttribute('aria-label', 'Presentación disponible');
-      available.disabled = !variant.is_active;
+      available.disabled = !presentation.is_active;
     }
 
     const save = h('button', { class: 'btn btn--primary', type: 'button' }, 'Guardar');
-    save.addEventListener('click', () => void saveEdit(variant, name, price, available));
+    save.addEventListener('click', () => void saveEdit(presentation, name, price, available));
     const cancel = h('button', { class: 'btn btn--ghost', type: 'button' }, 'Cancelar');
     cancel.addEventListener('click', () => {
       editingId = null;
@@ -200,18 +200,18 @@ export async function mountProductPresentations(
   }
 
   function renderBody(): void {
-    if (loadFailed && variants.length === 0) return;
+    if (loadFailed && presentations.length === 0) return;
     clear(body);
 
-    if (variants.length === 0) {
+    if (presentations.length === 0) {
       body.append(
         h('p', { class: 'empty' }, 'Sin presentaciones. Agregá al menos una para poder publicar.'),
       );
       return;
     }
 
-    const rows = variants.map((variant) =>
-      editingId === variant.id ? editRow(variant) : readRow(variant),
+    const rows = presentations.map((presentation) =>
+      editingId === presentation.id ? editRow(presentation) : readRow(presentation),
     );
     body.append(
       h(
@@ -222,7 +222,7 @@ export async function mountProductPresentations(
           'aria-label': 'Presentaciones',
           tabindex: '0',
         },
-        createTable(['Etiqueta', 'Precio', 'Disponible', 'Acciones'], rows),
+        createTable(['Nombre', 'Precio', 'Disponible', 'Acciones'], rows),
       ),
     );
 
@@ -255,7 +255,7 @@ export async function mountProductPresentations(
 
     const name = newName.value.trim();
     if (!name) {
-      showError('La etiqueta de la presentación es obligatoria.');
+      showError('El nombre de la presentación es obligatorio.');
       return;
     }
 
@@ -267,7 +267,7 @@ export async function mountProductPresentations(
 
     busy = true;
     try {
-      const { error } = await supabase.from('variants').insert({
+      const { error } = await supabase.from('presentations').insert({
         business_id: businessId,
         product_id: product.id,
         name,
@@ -296,7 +296,7 @@ export async function mountProductPresentations(
   }
 
   async function saveEdit(
-    variant: Variant,
+    presentation: Presentation,
     nameInput: HTMLInputElement,
     priceInput: HTMLInputElement,
     availableInput: HTMLInputElement | null,
@@ -306,7 +306,7 @@ export async function mountProductPresentations(
 
     const name = nameInput.value.trim();
     if (!name) {
-      showError('La etiqueta de la presentación es obligatoria.');
+      showError('El nombre de la presentación es obligatorio.');
       return;
     }
 
@@ -319,13 +319,13 @@ export async function mountProductPresentations(
     busy = true;
     try {
       const { error } = await supabase
-        .from('variants')
+        .from('presentations')
         .update({
           name,
           price,
-          is_available: variant.is_active ? (availableInput?.checked ?? false) : false,
+          is_available: presentation.is_active ? (availableInput?.checked ?? false) : false,
         })
-        .eq('id', variant.id)
+        .eq('id', presentation.id)
         .eq('business_id', businessId);
       if (error) throw error;
 
@@ -345,11 +345,11 @@ export async function mountProductPresentations(
     }
   }
 
-  async function promotionNamesForVariant(variant: Variant): Promise<string[]> {
+  async function promotionNamesForPresentation(presentation: Presentation): Promise<string[]> {
     const { data, error } = await supabase
       .from('promotion_items')
       .select('promotion_id')
-      .eq('variant_id', variant.id)
+      .eq('presentation_id', presentation.id)
       .eq('business_id', businessId);
     if (error) throw error;
 
@@ -366,37 +366,37 @@ export async function mountProductPresentations(
     return (promotions ?? []).map((promotion) => promotion.name as string);
   }
 
-  async function togglePresentation(variant: Variant): Promise<void> {
+  async function togglePresentation(presentation: Presentation): Promise<void> {
     if (busy) return;
     busy = true;
     clearError();
 
     try {
-      if (variant.is_active) {
-        const promotionNames = await promotionNamesForVariant(variant);
+      if (presentation.is_active) {
+        const promotionNames = await promotionNamesForPresentation(presentation);
         if (promotionNames.length > 0) {
           const promotions =
             promotionNames.length === 1
               ? `la promoción "${promotionNames[0]}"`
               : `las promociones ${promotionNames.map((name) => `"${name}"`).join(', ')}`;
           showError(
-            `No se puede desactivar la presentación "${variant.name}": está incluida en ${promotions}. Quitala de ${promotionNames.length === 1 ? 'la promoción' : 'las promociones'} antes de continuar.`,
+            `No se puede desactivar la presentación "${presentation.name}": está incluida en ${promotions}. Quitala de ${promotionNames.length === 1 ? 'la promoción' : 'las promociones'} antes de continuar.`,
           );
           return;
         }
 
-        const activeCount = variants.filter((entry) => entry.is_active).length;
+        const activeCount = presentations.filter((entry) => entry.is_active).length;
         const message =
           activeCount === 1
-            ? `¿Desactivar la presentación "${variant.name}"? Es la última activa: el producto dejará de verse en el sitio.`
-            : `¿Desactivar la presentación "${variant.name}"? Dejará de venderse hasta que la reactives.`;
+            ? `¿Desactivar la presentación "${presentation.name}"? Es la última activa: el producto dejará de verse en el sitio.`
+            : `¿Desactivar la presentación "${presentation.name}"? Dejará de venderse hasta que la reactives.`;
         if (!window.confirm(message)) return;
       }
 
       const { error } = await supabase
-        .from('variants')
-        .update({ is_active: !variant.is_active, is_available: !variant.is_active })
-        .eq('id', variant.id)
+        .from('presentations')
+        .update({ is_active: !presentation.is_active, is_available: !presentation.is_active })
+        .eq('id', presentation.id)
         .eq('business_id', businessId);
       if (error) throw error;
 
@@ -415,13 +415,13 @@ export async function mountProductPresentations(
     }
   }
 
-  async function removePresentation(variant: Variant): Promise<void> {
+  async function removePresentation(presentation: Presentation): Promise<void> {
     if (busy) return;
     clearError();
 
     if (
       !confirmDelete(
-        `¿Borrar la presentación "${variant.name}"? Si es la última activa, el producto dejará de verse en el sitio.`,
+        `¿Borrar la presentación "${presentation.name}"? Si es la última activa, el producto dejará de verse en el sitio.`,
       )
     ) {
       return;
@@ -430,9 +430,9 @@ export async function mountProductPresentations(
     busy = true;
     try {
       const { error } = await supabase
-        .from('variants')
+        .from('presentations')
         .delete()
-        .eq('id', variant.id)
+        .eq('id', presentation.id)
         .eq('business_id', businessId);
       if (error) throw error;
 

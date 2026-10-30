@@ -2,7 +2,7 @@ import { createAdminClient } from '../lib/auth.js';
 import { loadEnv } from '../lib/env.js';
 import { findOrphanImages, removeFiles } from '../lib/images.js';
 import { info, success, table, warn } from '../lib/logger.js';
-import { createDataClient } from '../lib/tenants.js';
+import { createDataClient } from '../lib/businesses.js';
 
 export interface GcImagesOptions {
   yes?: boolean;

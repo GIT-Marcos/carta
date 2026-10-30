@@ -25,8 +25,8 @@ import { getProductStatus } from './product-status';
 import type { ProductStatus } from './product-status';
 import { supabase } from './supabase';
 import { h, clear, confirmDelete, createTable, reorderCell, showFormDialog } from './ui';
-import { listVariants } from './variants';
-import type { AppContext, Category, Product, Variant } from './types';
+import { listPresentations } from './presentations';
+import type { AppContext, Category, Product, Presentation } from './types';
 
 const TABLE = 'products';
 
@@ -88,7 +88,7 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
     try {
       const { error } = await supabase.rpc('reorder_product', {
         p_product_id: product.id,
-        p_new_index: newIndex,
+        p_target_index: newIndex,
       });
       if (error) throw error;
     } catch (error) {
@@ -126,13 +126,13 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
     }
 
     try {
-      const { error } = await supabase.rpc('reindex_products', {
+      const { error } = await supabase.rpc('normalize_product_order', {
         p_business_id: businessId,
         p_category_id: product.category_id,
       });
       if (error) throw error;
     } catch (error) {
-      console.error('[admin:products-reindex]', error);
+      console.error('[admin:products-normalize]', error);
       window.alert(`El producto se borró, pero falló el reordenamiento: ${formatError(error)}`);
     }
 
@@ -201,18 +201,18 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
   async function loadRows(): Promise<{ rows: ProductRow[]; categories: Category[] }> {
     let products: Product[];
     let categories: Category[];
-    let variants: Variant[];
-    [products, categories, variants] = await Promise.all([
+    let presentations: Presentation[];
+    [products, categories, presentations] = await Promise.all([
       listProducts(businessId),
       listCategories(businessId),
-      listVariants(businessId),
+      listPresentations(businessId),
     ]);
 
-    const variantsByProduct = new Map<number, Variant[]>();
-    for (const variant of variants) {
-      const list = variantsByProduct.get(variant.product_id) ?? [];
-      list.push(variant);
-      variantsByProduct.set(variant.product_id, list);
+    const presentationsByProduct = new Map<number, Presentation[]>();
+    for (const presentation of presentations) {
+      const list = presentationsByProduct.get(presentation.product_id) ?? [];
+      list.push(presentation);
+      presentationsByProduct.set(presentation.product_id, list);
     }
 
     const categoryById = new Map<number, Category>();
@@ -244,7 +244,7 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
     const rows = sorted.map((product): ProductRow => {
       const status = getProductStatus(
         product,
-        variantsByProduct.get(product.id) ?? [],
+        presentationsByProduct.get(product.id) ?? [],
         categoryById.get(product.category_id ?? -1) ?? null,
       );
       return {

@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { listVariants } from './variants';
+import { listPresentations } from './presentations';
 import type { Product } from './types';
 
 const PRODUCT_SELECT =
@@ -16,8 +16,8 @@ export async function duplicateProduct(
   newName: string,
   businessId: number,
 ): Promise<DuplicateProductResult> {
-  const allVariants = await listVariants(businessId);
-  const sourceVariants = allVariants.filter((variant) => variant.product_id === source.id);
+  const allPresentations = await listPresentations(businessId);
+  const sourcePresentations = allPresentations.filter((presentation) => presentation.product_id === source.id);
 
   const { data, error } = await supabase
     .from('products')
@@ -39,20 +39,20 @@ export async function duplicateProduct(
   let copiedPresentations = 0;
   let failedPresentations = 0;
 
-  for (const variant of sourceVariants) {
+  for (const presentation of sourcePresentations) {
     try {
-      const { error: variantError } = await supabase.from('variants').insert({
+      const { error: presentationError } = await supabase.from('presentations').insert({
         business_id: businessId,
         product_id: product.id,
-        name: variant.name,
-        price: variant.price,
-        is_active: variant.is_active,
-        is_available: variant.is_available,
+        name: presentation.name,
+        price: presentation.price,
+        is_active: presentation.is_active,
+        is_available: presentation.is_available,
       });
-      if (variantError) throw variantError;
+      if (presentationError) throw presentationError;
       copiedPresentations += 1;
     } catch (error) {
-      console.error('[admin:product-duplicate-variant]', error);
+      console.error('[admin:product-duplicate-presentation]', error);
       failedPresentations += 1;
     }
   }

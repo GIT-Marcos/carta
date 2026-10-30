@@ -3,11 +3,11 @@
 // nunca se persisten precios (README §12).
 import type { Catalog, CatalogPromotion } from './catalog';
 import { evaluatePromotion, indexCatalog } from './catalog';
-import type { OptionGroup, Variant } from './types';
+import type { OptionGroup, Presentation } from './types';
 import type { WhatsAppLine } from './whatsapp';
 
-export interface VariantCartItem {
-  kind: 'variant';
+export interface PresentationCartItem {
+  kind: 'presentation';
   id: number;
   quantity: number;
   options?: number[];
@@ -19,7 +19,7 @@ export interface PromotionCartItem {
   quantity: number;
 }
 
-export type CartItem = VariantCartItem | PromotionCartItem;
+export type CartItem = PresentationCartItem | PromotionCartItem;
 
 export interface ResolvedOption {
   id: number;
@@ -27,8 +27,8 @@ export interface ResolvedOption {
   price_delta: number;
 }
 
-export interface ResolvedVariantLine {
-  kind: 'variant';
+export interface ResolvedPresentationLine {
+  kind: 'presentation';
   id: number;
   quantity: number;
   label: string;
@@ -44,7 +44,7 @@ export interface ResolvedPromotionLine {
   price: number;
 }
 
-export type ResolvedLine = ResolvedVariantLine | ResolvedPromotionLine;
+export type ResolvedLine = ResolvedPresentationLine | ResolvedPromotionLine;
 
 export interface ResolvedCart {
   lines: ResolvedLine[];
@@ -99,7 +99,7 @@ function normalizeOptions(options?: number[]): number[] {
 
 function sameLine(a: CartItem, b: CartItem): boolean {
   if (a.kind !== b.kind || a.id !== b.id) return false;
-  if (a.kind === 'variant' && b.kind === 'variant') {
+  if (a.kind === 'presentation' && b.kind === 'presentation') {
     const left = normalizeOptions(a.options);
     const right = normalizeOptions(b.options);
     return left.length === right.length && left.every((value, index) => value === right[index]);
@@ -115,7 +115,7 @@ function sanitizeItem(value: unknown): CartItem | null {
   if (typeof value !== 'object' || value === null) return null;
   const candidate = value as Record<string, unknown>;
   const { kind, id, quantity } = candidate;
-  if (kind !== 'variant' && kind !== 'promotion') return null;
+  if (kind !== 'presentation' && kind !== 'promotion') return null;
   if (!isPositiveInt(id) || !isPositiveInt(quantity)) return null;
   if (kind === 'promotion') return { kind, id, quantity };
   if (!('options' in candidate) || candidate.options === undefined) {
@@ -193,7 +193,7 @@ export function totalOf(lines: ResolvedLine[]): number {
 
 export function whatsappLinesOf(lines: ResolvedLine[]): WhatsAppLine[] {
   return lines.map((line) =>
-    line.kind === 'variant'
+    line.kind === 'presentation'
       ? {
           quantity: line.quantity,
           label: line.label,
@@ -203,8 +203,8 @@ export function whatsappLinesOf(lines: ResolvedLine[]): WhatsAppLine[] {
   );
 }
 
-function variantLabel(productName: string, variant: Variant): string {
-  return `${productName} ${variant.name}`;
+function presentationLabel(productName: string, presentation: Presentation): string {
+  return `${productName} ${presentation.name}`;
 }
 
 export function resolveCart(catalog: Catalog, list: CartItem[]): ResolvedCart {
@@ -217,9 +217,9 @@ export function resolveCart(catalog: Catalog, list: CartItem[]): ResolvedCart {
   const dropped: CartItem[] = [];
 
   for (const item of list) {
-    if (item.kind === 'variant') {
-      const variant = index.variants.get(item.id);
-      const catalogProduct = variant ? index.products.get(variant.product_id) : undefined;
+    if (item.kind === 'presentation') {
+      const presentation = index.presentations.get(item.id);
+      const catalogProduct = presentation ? index.products.get(presentation.product_id) : undefined;
       const resolvedOptions: ResolvedOption[] = [];
       const groupByOption = new Map<number, OptionGroup>();
       const selectedByGroup = new Map<number, number>();
@@ -257,26 +257,26 @@ export function resolveCart(catalog: Catalog, list: CartItem[]): ResolvedCart {
         }
       }
       const valid =
-        !!variant &&
+        !!presentation &&
         !!catalogProduct &&
-        variant.is_active &&
-        variant.is_available &&
+        presentation.is_active &&
+        presentation.is_available &&
         catalogProduct.product.is_active &&
         catalogProduct.product.is_available &&
         optionsValid;
-      if (!valid || !variant || !catalogProduct) {
+      if (!valid || !presentation || !catalogProduct) {
         dropped.push(item);
         continue;
       }
       const price = Math.max(
         0,
-        Number(variant.price) + resolvedOptions.reduce((sum, option) => sum + option.price_delta, 0),
+        Number(presentation.price) + resolvedOptions.reduce((sum, option) => sum + option.price_delta, 0),
       );
       lines.push({
-        kind: 'variant',
+        kind: 'presentation',
         id: item.id,
         quantity: item.quantity,
-        label: variantLabel(catalogProduct.product.name, variant),
+        label: presentationLabel(catalogProduct.product.name, presentation),
         price,
         options: resolvedOptions,
       });

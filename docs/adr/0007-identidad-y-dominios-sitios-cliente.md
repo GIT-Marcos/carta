@@ -3,20 +3,20 @@ estado: aceptado
 fecha: 2026-10-06
 ---
 
-# Identidad y dominios de los sitios de cliente
+# Identidad y dominios de los sitios de negocio
 
 ## Contexto
 
-Los sitios a medida (1 app/dominio por cliente, §17/§19/§20) reutilizan el backend compartido y el panel admin. Cada sitio ya identifica su tenant con un `businessSlug` horneado en el build (ADR 0006). Falta definir dónde vive la identidad completa del sitio (slug, dominio, tema) y cómo el deploy obtiene sus datos, sin un registro central que crezca con los clientes. Los clientes pueden tener dominio propio o no querer uno.
+Los sitios a medida (1 app/dominio por negocio, §17/§19/§20) reutilizan el backend compartido y el panel. Cada sitio ya identifica su negocio con un `businessSlug` horneado en el build (ADR 0006). Falta definir dónde vive la identidad completa del sitio (slug, dominio, tema) y cómo el deploy obtiene sus datos, sin un registro central que crezca con los negocios. Los negocios pueden tener dominio propio o no querer uno.
 
 ## Decisión
 
-- **Un app por cliente**: `apps/site-<slug>` (workspace `@pedidos/site-<slug>`), creada **manualmente** tomando `demo-site` como referencia (sin scaffold automatizado); cada app conserva el **guard de build** del slug.
-- **Identidad en la app**: `src/data/site.ts` con `{ businessSlug, domain }` como única fuente por sitio.
-- **Deploy por convención**: `admin` y `demo-site` siguen en `deploy.config.mjs`; los `apps/site-*` se **descubren** y su target se **deriva** (workspace del `package.json`, `dist`, proyecto `pedidos-<slug>`, dominio desde `site.ts` con fallback `<proyecto>.pages.dev`).
+- **Un app por negocio**: `apps/site-<slug>` (workspace `@pedidos/site-<slug>`), creada **manualmente** tomando `demo-site` como referencia (sin scaffold automatizado); cada app conserva el **guard de build** del slug.
+- **Identidad en la app**: `src/data/site.ts` con `{ businessSlug }` como única fuente por sitio.
+- **Deploy por convención**: `admin` y `demo-site` siguen en `deploy.config.mjs`; los `apps/site-*` se **descubren** y su target se **deriva** (workspace del `package.json`, `dist`, proyecto `pedidos-<slug>`, dominio desde `deploy.config.mjs`/convención con fallback `<proyecto>.pages.dev`).
 - **Orquestación compartida**: el bootstrap del sitio vive en `packages/ui` (`bootstrapStorefront`); cada sitio aporta config + markup.
-- **Dominios**: dominio propio del cliente **o** subdominio de plataforma; **provisional `<proyecto>.pages.dev`** hasta disponer de un dominio de plataforma.
-- **Gate**: no se da de alta un sitio de cliente en producción hasta que la suite de RLS (E4) pase en verde.
+- **Dominios**: dominio propio del negocio **o** subdominio de plataforma; **provisional `<proyecto>.pages.dev`** hasta disponer de un dominio de plataforma. El dominio de deploy no vive en `site.ts`; `businesses.site_url` es la URL pública que alimenta el QR, no un dato de deploy.
+- **Gate**: no se da de alta un sitio de negocio en producción hasta que la suite de RLS (E4) pase en verde.
 
 ## Consecuencias
 
@@ -32,13 +32,13 @@ Los sitios a medida (1 app/dominio por cliente, §17/§19/§20) reutilizan el ba
 
 ## Alternativas consideradas
 
-- **Manifiesto central** (`deploy.config.mjs` con cada cliente): registro que crece y duplica la identidad.
-- **Un repo por cliente**: duplica infra y dificulta compartir; descartado.
+- **Manifiesto central** (`deploy.config.mjs` con cada negocio): registro que crece y duplica la identidad.
+- **Un repo por negocio**: duplica infra y dificulta compartir; descartado.
 - **Scaffold automatizado**: descartado por decisión (sobreingeniería para el volumen esperado).
 - **Storefront genérico (una app, slug en URL)**: ya descartado al adoptar sitios a medida.
 - **Presets de tema reutilizables**: descartados por YAGNI; cada sitio es a medida.
 
 ## Criterios de revisita
 
-- Si el volumen de clientes crece hasta justificar un scaffold o Workers for Platforms.
+- Si el volumen de negocios crece hasta justificar un scaffold o Workers for Platforms.
 - Cuando exista un dominio de plataforma, revisar los subdominios de plataforma.

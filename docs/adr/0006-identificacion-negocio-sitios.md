@@ -7,7 +7,7 @@ fecha: 2026-10-06
 
 ## Contexto
 
-El backend es una única base PostgreSQL multi-tenant (ADR 0001): el catálogo de todos los negocios vive en las mismas tablas. Los sitios públicos son builds estáticos independientes, 1 app y 1 dominio por cliente (§13, §17, §19), y consultan el catálogo en runtime desde el navegador con la key publishable (§13).
+El backend es una única base PostgreSQL multi-tenant (ADR 0001): el catálogo de todos los negocios vive en las mismas tablas. Los sitios públicos son builds estáticos independientes, 1 app y 1 dominio por negocio (§13, §17, §19), y consultan el catálogo en runtime desde el navegador con la key publishable (§13).
 
 La RLS anon expone solo lo activo, pero **no filtra por negocio**: una consulta sin scope devolvería el catálogo activo de todos los negocios mezclado. Por lo tanto cada sitio debe indicar de qué negocio son los datos que lee.
 
@@ -45,7 +45,7 @@ Convenciones de nombres asociadas (infraestructura):
 - **Dominio → negocio (tabla `business_domains`)**: coincide con "el dominio identifica al negocio", pero exige tabla nueva (migración), lookup en runtime y sincronía deploy↔DB; se pospone hasta un eventual SSR.
 - **Slug en la URL (`/slug`, `?business=`)**: modelo de storefront genérico (una app para todos); ya descartado y eliminado al adoptar sitios a medida.
 - **Un proyecto Supabase por negocio**: descartado en ADR 0001 por costo de operación y multiplicación de límites.
-- **`business_id` horneado**: variante menor; se prefiere el slug por ser el identificador público legible y estable.
+- **`business_id` horneado**: alternativa menor; se prefiere el slug por ser el identificador público legible y estable.
 
 ## Criterios de revisita
 

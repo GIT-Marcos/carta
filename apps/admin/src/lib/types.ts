@@ -4,7 +4,7 @@ export type {
   Business,
   Category,
   Product,
-  Variant,
+  Presentation,
   Promotion,
   PromotionItem,
   OptionGroup,

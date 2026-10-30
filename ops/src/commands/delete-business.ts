@@ -8,7 +8,7 @@ import {
   getBusinessBySlug,
   listMembershipsByBusiness,
   listMembershipsByUser,
-} from '../lib/tenants.js';
+} from '../lib/businesses.js';
 import { isValidSlug } from '../lib/validate.js';
 
 export interface DeleteBusinessOptions {

@@ -80,9 +80,9 @@ function openDrawer(): void {
 
 function toCartItems(lines: ResolvedLine[]): CartItem[] {
   return lines.map((line) =>
-    line.kind === 'variant'
+    line.kind === 'presentation'
       ? {
-          kind: 'variant' as const,
+          kind: 'presentation' as const,
           id: line.id,
           quantity: line.quantity,
           options: line.options.map((option) => option.id),
@@ -114,9 +114,9 @@ function renderDrawer(catalog: Catalog, business: Business, notice: string | nul
   );
 }
 
-function addVariant(catalogProduct: CatalogProduct, imageUrl: RenderOptions['imageUrl']): void {
-  openProductDetail(catalogProduct, { imageUrl }, ({ variantId, quantity, optionIds }) => {
-    addItem({ kind: 'variant', id: variantId, quantity, options: optionIds });
+function addPresentation(catalogProduct: CatalogProduct, imageUrl: RenderOptions['imageUrl']): void {
+  openProductDetail(catalogProduct, { imageUrl }, ({ presentationId, quantity, optionIds }) => {
+    addItem({ kind: 'presentation', id: presentationId, quantity, options: optionIds });
     queueMicrotask(openDrawer);
   });
 }
@@ -147,7 +147,7 @@ export async function bootstrapStorefront(config: StorefrontConfig): Promise<voi
 
     const options: RenderOptions = {
       imageUrl,
-      onProductClick: (catalogProduct) => addVariant(catalogProduct, imageUrl),
+      onProductClick: (catalogProduct) => addPresentation(catalogProduct, imageUrl),
       onPromotionClick: (entry) => addPromotion(catalog, entry),
     };
     renderCatalog(catalogEl, catalog, options);
@@ -157,7 +157,7 @@ export async function bootstrapStorefront(config: StorefrontConfig): Promise<voi
     const initial = resolveCart(catalog, getItems());
     let pendingNotice: string | null = null;
     if (initial.dropped.length > 0) {
-      pendingNotice = `Quitamos ${initial.dropped.length} producto(s) que ya no están disponibles o cambiaron sus opciones.`;
+      pendingNotice = `Quitamos ${initial.dropped.length} ${initial.dropped.length === 1 ? 'artículo' : 'artículos'} que ya no están disponibles o cambiaron sus opciones.`;
       setItems(toCartItems(initial.lines));
     }
 

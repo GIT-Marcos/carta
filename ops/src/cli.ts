@@ -27,7 +27,7 @@ function wrap(action: Action) {
 }
 
 const program = new Command();
-program.name('ops').description('Gestión de negocios (tenants) — operación del desarrollador').version('0.0.1');
+program.name('ops').description('Gestión de negocios — operación del desarrollador').version('0.0.1');
 
 program
   .command('provision')

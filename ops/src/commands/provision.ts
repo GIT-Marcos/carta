@@ -1,7 +1,7 @@
 import { createAdminClient, createUser, getUserByEmail, inviteUser } from '../lib/auth.js';
 import { loadEnv } from '../lib/env.js';
 import { info, success } from '../lib/logger.js';
-import { createDataClient, addMembership, upsertBusiness } from '../lib/tenants.js';
+import { createDataClient, addMembership, upsertBusiness } from '../lib/businesses.js';
 import {
   isValidEmail,
   isValidInstagram,

@@ -2,7 +2,7 @@ Decisiones de arquitectura — Plataforma de catálogo para negocios gastronómi
 
 # 1. Objetivo del proyecto
 
-Plataforma web para negocios gastronómicos: publicar y administrar un catálogo. El cliente consulta qué y a cuánto vende el negocio.
+Plataforma web para negocios gastronómicos: publicar y administrar un catálogo. El cliente final consulta qué y a cuánto vende el negocio.
 
 Como agregado secundario las siguientes features:
 - Carrito con CTA para envío por whatsapp.
@@ -42,10 +42,10 @@ Row Level Security es la capa principal: un usuario autenticado solo accede a lo
 
 # 7. Quiénes usan el sistema
 
-- **Usuarios administradores**: personas del negocio (1-3 estimados), gestionados con Supabase Auth y una entidad de membresía usuario-negocio. Hoy un negocio por usuario; la multi-membresía queda abierta. Todos los miembros tienen los mismos permisos (ADR 0002).
-- **Clientes**: sin registro; solo acceden al sitio público y cierran por WhatsApp.
+- **Miembros**: personas del negocio (1-3 estimados), gestionados con Supabase Auth y una entidad de membresía usuario-negocio. Hoy un negocio por usuario; la multi-membresía queda abierta. Todos los miembros tienen los mismos permisos (ADR 0002).
+- **Clientes finales**: sin registro; solo acceden al sitio público y cierran por WhatsApp.
 
-Separación: un backend compartido, un panel central y un sitio a medida por cliente (1 app y 1 dominio), todos sobre el mismo modelo de datos.
+Separación: un backend compartido, un panel central y un sitio a medida por negocio (1 app y 1 dominio), todos sobre el mismo modelo de datos.
 
 # 8. Modelo de datos (resumido)
 
@@ -53,32 +53,32 @@ El esquema completo vive en `supabase/migrations/` (fuente de verdad); esta secc
 
 # 9. Catálogo
 
-El modelo separa el **producto** (el plato, sin precio) de la **variante** (presentación vendible, con precio). Un producto sin variantes no es vendible y no se muestra. Categorías opcionales. Comidas y bebidas son la misma entidad.
+El modelo separa el **producto** (sin precio; un plato es un ejemplo) de la **presentación** (forma vendible, con precio). Un producto sin presentaciones no es vendible y no se muestra. Categorías opcionales. Comidas y bebidas son la misma entidad.
 
-- **Grupos de opciones** por plato: `min_select` (0 opcional, ≥1 obligatorio) y `max_select` (`null` sin límite); opciones con `price_delta` (0/±) e `is_default`. No se reutilizan ni se anidan. El carrito calcula `variante + Σ price_delta` (§12). Decisión: ADR 0009.
-- **Etiquetas** predefinidas `dietary_tags` y `allergens` (badges en el sitio, §13). La lista vive en `packages/core/src/tags.ts` y en el check de la migración.
-- **Orden**: `categories.sort_order` por negocio y `products.sort_order` por categoría (`category_id` nulo = "Sin categoría"). Ascendente, sin unique; lo mantiene el panel con flechas vía RPC (`reorder_category`, `reorder_product`) y los ítems nuevos van al final. Orden denso (0..N-1): el hueco queda hasta el próximo movimiento. Al borrar una categoría, su catálogo pasa a "Sin categoría" ordenado alfabéticamente como bloque final (descarta el orden manual de ese scope).
+- **Grupos de opciones** por producto: `min_select` (0 opcional, ≥1 obligatorio) y `max_select` (`null` sin límite); opciones con `price_delta` (0/±) e `is_default`. No se reutilizan ni se anidan. El carrito calcula `presentación + Σ price_delta` (§12). Decisión: ADR 0009.
+- **Etiquetas** predefinidas `dietary_tags` y `allergens` (etiquetas en el sitio, §13). La lista vive en `packages/core/src/tags.ts` y en el check de la migración.
+- **Orden**: `categories.sort_order` por negocio y `products.sort_order` por categoría (`category_id` nulo = "Sin categoría"). Ascendente, sin unique; lo mantiene el panel con flechas vía RPC (`reorder_category`, `reorder_product`) y los ítems nuevos van al final. Orden denso (0..N-1): el hueco queda hasta el próximo movimiento. Al borrar una categoría, su catálogo pasa a "Sin categoría" ordenado alfabéticamente como bloque final (`normalize_product_order`; descarta el orden manual de ese scope).
 
 # 10. Promociones
 
-En la práctica, un **combo de precio fijo**: entidad propia con nombre, precio independiente de la suma de sus partes y composición de variantes específicas con cantidad; opcionalmente restringida a días de la semana (convención `JS Date.getDay()`: 0=domingo…6=sábado; `{}` = todos los días). Solo variantes del mismo negocio. `days[]` es la única programación: no hay fechas, horas ni zonas horarias.
+En la práctica, una **promoción de precio fijo**: entidad propia con nombre, precio independiente de la suma de sus partes y composición de presentaciones específicas con cantidad; opcionalmente restringida a días de la semana (convención `JS Date.getDay()`: 0=domingo…6=sábado; `{}` = todos los días). Solo presentaciones del mismo negocio. `days[]` es la única programación: no hay fechas, horas ni zonas horarias.
 
-La **referencia de ahorro** es `Σ quantity × variant.price` (la misma fórmula alimenta panel y sitio, `promotionReferencePrice` en core); el admin fija el precio libremente y el sitio muestra `Antes $Y · Ahora $Z` cuando la referencia es mayor a 0, sin bloquear ni advertir si el precio del combo es mayor.
+El **precio de referencia** es `Σ quantity × presentation.price` (la misma fórmula alimenta panel y sitio, `promotionReferencePrice` en core); el panel fija el precio libremente y el sitio muestra `Antes $Y · Ahora $Z` cuando la referencia es mayor a 0, sin bloquear ni advertir si el precio de la promoción es mayor.
 
-La promo solo se **publica** si todos sus componentes son visibles (variante, producto y categoría activos; categoría nula permitida). Un componente visible pero no disponible se muestra como `No disponible: Producto — Variante` y la promo no se vende.
+La promoción solo se **publica** si todos sus componentes son visibles (presentación, producto y categoría activos; categoría nula permitida). Un componente visible pero no disponible se muestra como `No disponible: Producto — Presentación` y la promoción no se vende.
 
 # 11. Estados de catálogo, disponibilidad y borrado
 
-- **Activo / inactivo** (`is_active`): visibilidad. Lo inactivo solo lo ve el negocio; RLS anon solo expone lo activo (con cadena de visibilidad por categoría, §13).
-- **Disponible / no disponible** (`is_available`): vendibilidad. Lo no disponible sigue visible con aviso. La RLS no filtra por disponibilidad; la interpreta el sitio (§13). Que un producto sin variantes activas no se muestre es regla del frontend.
-- **Promociones:** los items son visibles solo si la promo está activa, tiene al menos un item y todas sus variantes/productos/categorías están activos (categoría nula permitida); `is_available` no filtra RLS. Una promo con un componente inactivo no se publica, pero el admin la sigue viendo y puede corregirla. Una promo activa sin items no se publica y la DB impide activarla (trigger diferido y `save_promotion`).
+- **Activa / visible** (`is_active`): visibilidad. Lo no visible solo lo ve el negocio; RLS anon solo expone lo activo (con cadena de visibilidad por categoría, §13).
+- **Disponible / no disponible** (`is_available`): vendibilidad. Lo no disponible sigue visible con aviso. La RLS no filtra por disponibilidad; la interpreta el sitio (§13). Que un producto sin presentaciones activas no se muestre es regla del frontend.
+- **Promociones:** los items son visibles solo si la promoción está activa, tiene al menos un item y todas sus presentaciones/productos/categorías están activos (categoría nula permitida); `is_available` no filtra RLS. Una promoción con un componente inactivo no se publica, pero el panel la sigue viendo y puede corregirla. Una promoción activa sin items no se publica y la DB impide activarla (trigger diferido y `save_promotion`).
 - Los grupos de opciones y sus opciones son la excepción: solo `is_active`.
 
-**Borrado**: físico, definitivo e irreversible, garantizado por la DB. Categoría: conserva sus productos (sin categoría). Producto: arrastra variantes; no se puede borrar si una variante está en una promoción. Promoción: arrastra sus items. Imagen: §18.
+**Borrado**: físico, definitivo e irreversible, garantizado por la DB. Categoría: conserva sus productos (sin categoría). Producto: arrastra presentaciones; no se puede borrar si una presentación está en una promoción. Promoción: arrastra sus items. Imagen: §18.
 
 # 12. Pedidos y carrito
 
-No se almacenan pedidos. Flujo: catálogo → carrito → mensaje generado → WhatsApp → negocio. Sin pasarela ni gestión de pagos. El carrito (referencias a producto/variante/cantidad) es temporal y del navegador; el catálogo de Supabase es la referencia vigente de precios.
+No se almacenan pedidos. Flujo: catálogo → carrito → mensaje generado → WhatsApp → negocio. Sin pasarela ni gestión de pagos. El carrito (referencias a producto/presentación/cantidad) es temporal y del navegador; el catálogo de Supabase es la referencia vigente de precios.
 
 # 13. Renderizado de los sitios: SSG + catálogo en vivo
 
@@ -86,7 +86,7 @@ No se almacenan pedidos. Flujo: catálogo → carrito → mensaje generado → W
 
 Cada sitio a medida es un build estático: el build produce el **shell** (HTML/CSS, branding, metadata, SEO base) y el **catálogo no se congela**: se consulta en **runtime desde el navegador** contra Supabase con la publishable key, scopeado por `business_id`. La RLS anon es la frontera de visibilidad; la disponibilidad la interpreta el sitio (§11). Los cambios del panel se reflejan al instante. Los grupos de opciones se renderizan con validación min/max en el cliente (§9).
 
-El tenant se identifica con `businessSlug` horneado en el build (`src/data/site.ts`, ADR 0006). No hay copias del catálogo que sincronizar: sitio y admin leen/escriben la misma fuente.
+El negocio se identifica con `businessSlug` horneado en el build (`src/data/site.ts`, ADR 0006). No hay copias del catálogo que sincronizar: sitio y admin leen/escriben la misma fuente.
 
 # 14. Estilos
 
@@ -94,11 +94,11 @@ CSS nativo (sin frameworks, CSS-in-JS ni preprocesadores), BEM (`.card__title`, 
 
 **Accesibilidad (mínimo)**: teclado completo, foco visible, `alt`, labels y semántica correcta; verificación manual en cada feature (skill `web-design-guidelines`). Sin WCAG AA formal por ahora.
 
-# 15. Panel administrativo
+# 15. Panel
 
-CRUD orientado al negocio: productos, categorías, variantes y promociones (listar, crear, editar, borrar, activar/desactivar, disponibilidad, precios, días).
+CRUD orientado al negocio: productos, categorías, presentaciones y promociones (listar, crear, editar, borrar, activar/desactivar, disponibilidad, precios, días).
 
-En promociones, el selector de variantes se agrupa por producto con label `Producto — Variante · precio` y estado (`(inactiva)`, `(no disponible)`, `(producto inactivo)`, `(producto no disponible)`); las variantes inactivas ya seleccionadas siguen visibles y editables. El formulario muestra `Suma de partes: $X` de forma informativa (misma fórmula que el sitio) y no bloquea ni advierte por el precio. Una promo activa sin items no se guarda, y las variantes repetidas se agregan en una sola fila con la cantidad sumada. Si falla la carga inicial de items o variantes, el modal no se abre y la composición existente queda intacta.
+En promociones, el selector de presentaciones se agrupa por producto con label `Producto — Presentación · precio` y estado (`(inactiva)`, `(no disponible)`, `(producto inactivo)`, `(producto no disponible)`); las presentaciones inactivas ya seleccionadas siguen visibles y editables. El formulario muestra `Suma de partes: $X` de forma informativa (misma fórmula que el sitio) y no bloquea ni advierte por el precio. Una promoción activa sin items no se guarda, y las presentaciones repetidas se agregan en una sola fila con la cantidad sumada. Si falla la carga inicial de items o presentaciones, el modal no se abre y la composición existente queda intacta.
 
 # 16. Validaciones
 
@@ -127,7 +127,7 @@ Supabase Storage (plan gratuito), bucket único, tenencia derivada de la ruta (`
                ┌───────────────┴───────────────┐
                ▼                               ▼
      ADMIN CENTRAL (1)                SITIOS A MEDIDA (N)
-     1 app, 1 dominio                 1 app y 1 dominio por cliente
+     1 app, 1 dominio                 1 app y 1 dominio por negocio
      CRUD catálogo                    shell + catálogo en vivo (§13)
 
                   Negocio                    Cliente
@@ -137,14 +137,14 @@ Supabase Storage (plan gratuito), bucket único, tenencia derivada de la ruta (`
 
 # 20. Modelo de negocio
 
-- **Producto**: sitios a medida (diseño y desarrollo como servicio). El operador gestiona los negocios; no hay autoservicio.
+- **Servicio**: sitios a medida (diseño y desarrollo como servicio). El operador gestiona los negocios; no hay autoservicio.
 - **Suscripción**: no existen planes ni tiers. El acceso al panel se cobra aparte como servicio recurrente (plazo negociado, mínimo 6 meses; medio de pago acordado). Sin cobro automático: `businesses.panel_access_until` es un recordatorio; `ops list --panel-due` incluye el negocio desde el día de vencimiento y el corte lo ejecuta el operador con `ops suspend-panel`. Al suspender, el panel no se monta y muestra un aviso con WhatsApp y email de soporte; el sitio público no se afecta.
 - **Dominios**: gestionados y costeados por el operador.
 - **Infraestructura**: Supabase free tier sin migrar a pago; límites **globales** (500 MB DB, 5 GB egress, 1 GB storage) con política de uso razonable y escalera de umbrales (<60 % normal; 60–79 observar; 80–89 actuar; ≥90 avisar y optimizar). Revisión mensual manual (`ops/README.md`).
 
 # 21. Entorno y despliegue
 
-Builds estáticos (SSG) portables; deploy local del operador (`npm run deploy -- <target>`; `scripts/deploy.mjs` + `deploy.config.mjs`): build + Direct Upload a Cloudflare Pages, sin CI. **Un solo ambiente de producción**; el desarrollo corre contra el Supabase remoto. `demo-site` es un sitio de pruebas y demostración, no de cliente.
+Builds estáticos (SSG) portables; deploy local del operador (`npm run deploy -- <target>`; `scripts/deploy.mjs` + `deploy.config.mjs`): build + Direct Upload a Cloudflare Pages, sin CI. **Un solo ambiente de producción**; el desarrollo corre contra el Supabase remoto. `demo-site` es un sitio de pruebas y demostración, no de negocio.
 
 # 22. Respaldo y recuperación
 
@@ -152,19 +152,19 @@ Free tier: sin backups automáticos ni PITR. Respaldo manual **mensual** con `np
 
 # 23. Privacidad de datos
 
-La plataforma almacena solo datos del negocio (catálogo, membresías, contacto, imágenes) y de sus usuarios administrativos. **No almacena datos de clientes finales**: no hay sesiones de clientes (§7) ni pedidos (§12). La relación con consumidores ocurre fuera de la plataforma (WhatsApp).
+La plataforma almacena solo datos del negocio (catálogo, membresías, contacto, imágenes) y de sus miembros. **No almacena datos de clientes finales**: no hay sesiones de clientes finales (§7) ni pedidos (§12). La relación con consumidores ocurre fuera de la plataforma (WhatsApp).
 
 # 24. Decisiones centrales
 
 1. **Astro** como tecnología principal.
 2. **Supabase/PostgreSQL** como backend y fuente de verdad.
 3. **Multi-negocio** en una única base; aislamiento por **RLS**.
-4. **Supabase Auth** para usuarios administrativos; membresía usuario-negocio; un solo rol (ADR 0002).
+4. **Supabase Auth** para miembros; membresía usuario-negocio; un solo rol (ADR 0002).
 5. **Panel central único**; sitios públicos multi-negocio desde el diseño.
 6. **Sin API propia**; el cliente Supabase se usa directo desde Astro.
 7. **React no es requisito**; solo si una UI lo justifica.
 8. **Carrito temporal en el cliente; pedidos no almacenados; cierre por WhatsApp; sin pagos.**
-9. **Promociones** como entidad con precio propio, variantes con cantidad y días opcionales.
+9. **Promociones** como entidad con precio propio, presentaciones con cantidad y días opcionales.
 10. **Sin soft-delete**: activo/disponible controlan visibilidad y venta; el borrado es físico, irreversible y validado por la DB.
 11. **Validaciones de negocio respaldadas por la DB**; relaciones que impiden referencias entre negocios.
 12. **Imágenes** en Storage con tenencia por ruta `business_id`, RLS de escritura, optimización al subir, borrado referencia-primero y limpieza de huérfanos.
@@ -173,7 +173,7 @@ La plataforma almacena solo datos del negocio (catálogo, membresías, contacto,
 15. **Builds estáticos** desplegados por script a Cloudflare Pages; un solo ambiente (§21).
 16. **Sin backups automáticos en free**; respaldo manual del operador (§22).
 17. **Sin datos de clientes finales**; solo datos del negocio y sus usuarios (§23).
-18. **Grupos de opciones y etiquetas** (ADR 0009): la variante aporta el precio base; las opciones lo ajustan.
+18. **Grupos de opciones y etiquetas** (ADR 0009): la presentación aporta el precio base; las opciones lo ajustan.
 
 # 25. Pendiente
 

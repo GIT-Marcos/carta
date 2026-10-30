@@ -35,10 +35,10 @@ export interface AppError {
 
 const CONSTRAINTS = {
   productName: 'products_business_name_key',
-  presentationName: 'variants_business_product_name_key',
-  promotionItem: 'promotion_items_variant_fk',
+  presentationName: 'presentations_business_product_name_key',
+  promotionItem: 'promotion_items_presentation_fk',
   productState: 'products_state_check',
-  presentationState: 'variants_state_check',
+  presentationState: 'presentations_state_check',
 } as const;
 
 const MESSAGES: Record<
@@ -57,7 +57,7 @@ const MESSAGES: Record<
   'duplicate-presentation-name': 'Ya existe una presentación con ese nombre en este producto.',
   'inactive-not-available': 'Un producto o presentación inactiva no puede marcarse como disponible.',
   'promotion-save':
-    'No se pudo guardar la promoción. Revisá las variantes y cantidades; si el problema sigue, recargá la página.',
+    'No se pudo guardar la promoción. Revisá las presentaciones y cantidades; si el problema sigue, recargá la página.',
   'category-reorder': 'No se pudo reordenar la categoría. Recargá la página y volvé a intentar.',
   'product-reorder': 'No se pudo reordenar el producto. Recargá la página y volvé a intentar.',
   domain: 'No se pudo completar la operación. Recargá la página y volvé a intentar.',

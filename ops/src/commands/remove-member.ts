@@ -1,7 +1,7 @@
 import { createAdminClient, getUserByEmail } from '../lib/auth.js';
 import { loadEnv } from '../lib/env.js';
 import { info, success, warn } from '../lib/logger.js';
-import { createDataClient, getBusinessBySlug, getMembership, removeMembership } from '../lib/tenants.js';
+import { createDataClient, getBusinessBySlug, getMembership, removeMembership } from '../lib/businesses.js';
 import { isValidEmail, isValidSlug } from '../lib/validate.js';
 
 export interface RemoveMemberOptions {

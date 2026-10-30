@@ -1,5 +1,5 @@
 import { allergenLabel, dietaryTagLabel, formatPrice } from '@pedidos/core';
-import type { CatalogOptionGroup, CatalogProduct, Variant } from '@pedidos/core';
+import type { CatalogOptionGroup, CatalogProduct, Presentation } from '@pedidos/core';
 import { h } from './dom';
 
 export interface ProductDetailOptions {
@@ -7,7 +7,7 @@ export interface ProductDetailOptions {
 }
 
 export interface ProductSelection {
-  variantId: number;
+  presentationId: number;
   quantity: number;
   optionIds: number[];
 }
@@ -27,8 +27,8 @@ export function openProductDetail(
   options: ProductDetailOptions,
   onAdd: (selection: ProductSelection) => void,
 ): void {
-  const { product, variants, optionGroups } = catalogProduct;
-  let selected: Variant | null = variants.find((variant) => variant.is_available) ?? variants[0] ?? null;
+  const { product, presentations, optionGroups } = catalogProduct;
+  let selected: Presentation | null = presentations.find((presentation) => presentation.is_available) ?? presentations[0] ?? null;
   let quantity = 1;
 
   const selectedOptions = new Set<number>();
@@ -87,12 +87,12 @@ export function openProductDetail(
   }
 
   const chips = h('div', { class: 'chips' });
-  for (const variant of variants) {
-    const chip = h('button', { class: 'chip', type: 'button' }, variant.name);
-    if (variant === selected) chip.classList.add('chip--active');
-    if (!variant.is_available) chip.disabled = true;
+  for (const presentation of presentations) {
+    const chip = h('button', { class: 'chip', type: 'button' }, presentation.name);
+    if (presentation === selected) chip.classList.add('chip--active');
+    if (!presentation.is_available) chip.disabled = true;
     chip.addEventListener('click', () => {
-      selected = variant;
+      selected = presentation;
       Array.from(chips.children).forEach((child) => {
         child.classList.toggle('chip--active', child === chip);
       });
@@ -101,7 +101,7 @@ export function openProductDetail(
     });
     chips.append(chip);
   }
-  if (variants.length > 1) content.append(chips);
+  if (presentations.length > 1) content.append(chips);
 
   for (const optionGroup of optionGroups) {
     const single = optionGroup.group.max_select === 1;
@@ -189,7 +189,7 @@ export function openProductDetail(
   addButton.addEventListener('click', () => {
     if (!selected) return;
     onAdd({
-      variantId: selected.id,
+      presentationId: selected.id,
       quantity,
       optionIds: Array.from(selectedOptions).sort((a, b) => a - b),
     });

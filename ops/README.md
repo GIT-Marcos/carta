@@ -1,6 +1,6 @@
 # Runbook operativo — @pedidos/ops
 
-Operación del desarrollador sobre el proyecto Supabase remoto (workflow remote-only, sin stack local): respaldo, ciclo de vida de tenants, higiene de imágenes y deploy.
+Operación del desarrollador sobre el proyecto Supabase remoto (workflow remote-only, sin stack local): respaldo, ciclo de vida de negocios, higiene de imágenes y deploy.
 
 ## Prerrequisitos
 
@@ -43,7 +43,7 @@ npm run ops -- backup --out "<carpeta-fuera-del-repo>"
 
 **Artefactos y alcance:**
 
-- `data.sql`: dump data-only de `public` (`businesses`, `business_memberships`, `categories`, `products`, `variants`, `promotions`, `promotion_items`, `option_groups`, `options`). Sin schema, sin `auth`, sin `storage`.
+- `data.sql`: dump data-only de `public` (`businesses`, `business_memberships`, `categories`, `products`, `presentations`, `promotions`, `promotion_items`, `option_groups`, `options`). Sin schema, sin `auth`, sin `storage`.
 - `users.json`: todos los usuarios Auth con `id`, `email`, `created_at` y `last_sign_in_at`, y todas las membresías con `user_id`, `email`, `business_id` y `business_slug`. Sin passwords ni metadata.
 - `manifest.json`: `created_at`, `project_ref`, `supabase_cli_version`, bytes/SHA-256 de `data.sql` y `users.json`, y `row_counts` de las 9 tablas.
 
@@ -63,7 +63,7 @@ Solo se puede volver a un backup manual. Para el remoto se necesita `psql` (o ej
 2. **Preparar la base:** el data-only inserta IDs explícitos y no borra datos. Restaurar solo sobre un proyecto nuevo con las 9 tablas vacías; si ya hay filas, hay conflictos de PK/unique y `--single-transaction` revierte todo. Para reemplazar datos existentes, respaldar y vaciar las 9 tablas antes de cargar (el dump incluye los `setval` de secuencias):
 
    ```sql
-   truncate table public.businesses, public.business_memberships, public.categories, public.products, public.variants, public.promotions, public.promotion_items, public.option_groups, public.options restart identity cascade;
+   truncate table public.businesses, public.business_memberships, public.categories, public.products, public.presentations, public.promotions, public.promotion_items, public.option_groups, public.options restart identity cascade;
    ```
 3. **Recrear/remappear usuarios** desde `users.json`:
    - **Opción A (recomendada):** crear las cuentas con el **mismo UUID** vía Admin API (`admin.auth.admin.createUser({ id, email })`; el Dashboard y `ops add-member` no permiten fijar el UUID). Así `business_memberships.user_id` sigue válido sin remapeo.
@@ -145,14 +145,14 @@ Límites free (globales, compartidos): **500 MB de base** (límite duro: read-on
 1. Tamaño de base: `select pg_size_pretty(sum(pg_total_relation_size(c.oid))) from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public';` — umbral read-only: 500 MB.
 2. Egress y storage: Dashboard de Supabase → Usage (no hay API pública de egress en free).
 
-Escalera de acción: <60 % normal; 60–79 % observar; 80–89 % actuar (GC de huérfanos, re-compresión, avisar al tenant más pesado); ≥90 % avisar y optimizar (sin pausar altas ni subidas); si persiste, evaluar migrar de plan como último recurso (README §20).
+Escalera de acción: <60 % normal; 60–79 % observar; 80–89 % actuar (GC de huérfanos, re-compresión, avisar al negocio más pesado); ≥90 % avisar y optimizar (sin pausar altas ni subidas); si persiste, evaluar migrar de plan como último recurso (README §20).
 
 ### 9. Negocio de desarrollo (demo)
 
 Sin seed SQL: el negocio y su usuario se crean con `ops provision`, y el catálogo se carga desde el panel.
 
 ```bash
-npm run ops -- provision --slug cliente-demo --name "Cliente Demo" --email demo@pedidos.tests --password '<dev-password>' --whatsapp +5491122334455 --instagram clientedemo
+npm run ops -- provision --slug negocio-demo --name "Cliente Demo" --email demo@pedidos.tests --password '<dev-password>' --whatsapp +5491122334455 --instagram clientedemo
 ```
 
 - `--password` (dev-only) evita los rate limits de invitación por email.
@@ -195,18 +195,18 @@ supabase stop       # apagar al terminar
 
 Corre contra el **stack local**, nunca contra el remoto. Al cambiar esquema/policies: repetir `db reset` + `test:db`.
 
-### 12. Onboarding de un sitio de cliente (manual)
+### 12. Onboarding de un sitio de negocio (manual)
 
 Se crea **a mano tomando `apps/demo-site` como referencia** (ADR 0007); no hay scaffold.
 
 1. Alta: `npm run ops -- provision --slug <slug> --name "<nombre>" --email <email> --whatsapp <wa> --instagram <ig>`.
 2. Copiar `apps/demo-site` → `apps/site-<slug>`: `package.json` (`@pedidos/site-<slug>`, deps `@pedidos/core`/`@pedidos/ui`/`@supabase/supabase-js`, `prebuild: node ../../scripts/check-site-slug.mjs`), `astro.config.mjs` (`site` + `envDir: '../../'`), `tsconfig.json`, `src/data/site.ts`, `src/styles/theme.css`, `src/lib/{supabase,app}.ts`, `src/layouts/layout.astro`, `src/pages/index.astro`, `public/favicon.svg`.
-3. `src/data/site.ts`: `businessSlug` y `domain` (provisional `pedidos-<slug>.pages.dev`).
+3. `src/data/site.ts`: solo `businessSlug`; el dominio de deploy se deriva de `deploy.config.mjs`/convención (`pedidos-<slug>.pages.dev`), no de `site.ts`.
 4. Personalizar `theme.css` (tokens) y markup; `app.ts` usa `bootstrapStorefront` (`@pedidos/ui`).
 5. `npm install`; `npm run check -w @pedidos/site-<slug>`; `npm run build -w @pedidos/site-<slug>`.
 6. Dominio y deploy: `npm run deploy -- site-<slug>`.
 
-Los `apps/site-*` se descubren por convención (workspace, proyecto `pedidos-<slug>`, dominio de `site.ts`).
+Los `apps/site-*` se descubren por convención (workspace, proyecto `pedidos-<slug>`, dominio derivado de `deploy.config.mjs`/convención).
 
 ### 13. Operación continua (mensual)
 

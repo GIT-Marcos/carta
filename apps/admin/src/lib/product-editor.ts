@@ -25,8 +25,8 @@ import { mountProductPresentations } from './product-presentations';
 import { getProductStatus, hasActivePresentation } from './product-status';
 import { supabase } from './supabase';
 import { h, clear, imageField } from './ui';
-import { listVariants } from './variants';
-import type { AppContext, Category, Product, Variant } from './types';
+import { listPresentations } from './presentations';
+import type { AppContext, Category, Product, Presentation } from './types';
 
 const PRODUCT_SELECT =
   'id, business_id, category_id, name, description, image_path, dietary_tags, allergens, sort_order, is_active, is_available';
@@ -41,7 +41,7 @@ export async function mountProductEditor(
   const businessId = ctx.business.id;
   let current = product;
   let categories: Category[] = [];
-  let productVariants: Variant[] = [];
+  let productPresentations: Presentation[] = [];
   let notice: string | null = null;
   let actionError: string | null = null;
 
@@ -71,7 +71,7 @@ export async function mountProductEditor(
   function paintStatus(): void {
     if (!current || !statusBadgeEl || !statusReasonsEl) return;
     const category = categories.find((entry) => entry.id === current?.category_id) ?? null;
-    const status = getProductStatus(current, productVariants, category);
+    const status = getProductStatus(current, productPresentations, category);
     statusBadgeEl.className = `state-badge state-badge--${status.kind}`;
     statusBadgeEl.textContent = status.label;
     statusReasonsEl.textContent = status.reasons.join(' · ');
@@ -83,7 +83,7 @@ export async function mountProductEditor(
     availabilityInput.checked = current.is_available;
     availabilityInput.disabled = !current.is_active;
     if (!current.is_active) {
-      availabilityHintEl.textContent = 'Publicá el producto para poder marcarlo disponible.';
+      availabilityHintEl.textContent = 'Activá el producto para poder marcarlo disponible.';
     } else if (current.is_available) {
       availabilityHintEl.textContent =
         'Desmarcá para marcar el producto como no disponible; seguirá visible en el sitio.';
@@ -96,7 +96,7 @@ export async function mountProductEditor(
   function applyProductRow(row: Product): void {
     current = row;
     if (titleEl) titleEl.textContent = row.name;
-    if (publishButton) publishButton.textContent = row.is_active ? 'Despublicar' : 'Publicar';
+    if (publishButton) publishButton.textContent = row.is_active ? 'Desactivar' : 'Activar';
     paintStatus();
     updateAvailability();
   }
@@ -121,7 +121,7 @@ export async function mountProductEditor(
 
     if (current.is_active) {
       const confirmed = window.confirm(
-        `¿Despublicar "${current.name}"? Dejará de verse en el sitio. Las presentaciones, opciones e imagen se conservan.`,
+        `¿Desactivar "${current.name}"? Dejará de verse en el sitio. Las presentaciones, opciones e imagen se conservan.`,
       );
       if (!confirmed) return;
       try {
@@ -134,7 +134,7 @@ export async function mountProductEditor(
           .single();
         if (error) throw error;
         applyProductRow(data as Product);
-        setNotice('Producto despublicado.');
+        setNotice('Producto desactivado.');
         setActionError(null);
       } catch (error) {
         console.error('[admin:product-save]', error);
@@ -143,24 +143,24 @@ export async function mountProductEditor(
       return;
     }
 
-    if (!(await loadProductVariants())) return;
+    if (!(await loadProductPresentations())) return;
 
-    if (!hasActivePresentation(productVariants)) {
-      setActionError('Agregá al menos una presentación activa antes de publicar.');
+    if (!hasActivePresentation(productPresentations)) {
+      setActionError('Agregá al menos una presentación activa antes de activar.');
       return;
     }
 
     try {
       const { data, error } = await supabase
         .from('products')
-        .update({ is_active: true, is_available: true })
+        .update({ is_active: true })
         .eq('id', current.id)
         .eq('business_id', businessId)
         .select(PRODUCT_SELECT)
         .single();
       if (error) throw error;
       applyProductRow(data as Product);
-      setNotice('Producto publicado y disponible. Si el estado no es Publicado, revisá los motivos.');
+      setNotice('Producto activado. Marcá Disponible para venderlo.');
       setActionError(null);
     } catch (error) {
       console.error('[admin:product-save]', error);
@@ -168,15 +168,15 @@ export async function mountProductEditor(
     }
   }
 
-  async function loadProductVariants(): Promise<boolean> {
+  async function loadProductPresentations(): Promise<boolean> {
     if (!current) return false;
     try {
-      const variants = await listVariants(businessId);
-      productVariants = variants.filter((variant) => variant.product_id === current?.id);
+      const presentations = await listPresentations(businessId);
+      productPresentations = presentations.filter((presentation) => presentation.product_id === current?.id);
       paintStatus();
       return true;
     } catch (error) {
-      console.error('[admin:product-variants]', error);
+      console.error('[admin:product-presentations]', error);
       setActionError(formatError(error));
       return false;
     }
@@ -184,7 +184,7 @@ export async function mountProductEditor(
 
   async function refreshStatus(): Promise<void> {
     if (!current) return;
-    if (await loadProductVariants()) setActionError(null);
+    if (await loadProductPresentations()) setActionError(null);
   }
 
   async function render(): Promise<void> {
@@ -200,15 +200,15 @@ export async function mountProductEditor(
 
     if (current) {
       try {
-        const variants = await listVariants(businessId);
-        productVariants = variants.filter((variant) => variant.product_id === current?.id);
+        const presentations = await listPresentations(businessId);
+        productPresentations = presentations.filter((presentation) => presentation.product_id === current?.id);
       } catch (error) {
         console.error('[admin:product-load]', error);
         renderFatal(formatError(error));
         return;
       }
     } else {
-      productVariants = [];
+      productPresentations = [];
     }
 
     const view = h('div', { class: 'product-view', tabindex: '-1' });
@@ -245,7 +245,7 @@ export async function mountProductEditor(
 
     if (current) {
       titleEl.textContent = current.name;
-      publishButton!.textContent = current.is_active ? 'Despublicar' : 'Publicar';
+      publishButton!.textContent = current.is_active ? 'Desactivar' : 'Activar';
       paintStatus();
     } else {
       titleEl.textContent = 'Nuevo producto';
@@ -300,7 +300,7 @@ export async function mountProductEditor(
       updateAvailability();
     } else {
       if (availabilityInput) availabilityInput.disabled = true;
-      availabilityHintEl.textContent = 'Se habilita al publicar.';
+      availabilityHintEl.textContent = 'Se habilita al activar.';
     }
 
     form.addEventListener('submit', async (event) => {

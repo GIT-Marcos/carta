@@ -32,7 +32,7 @@ function productImage(
 interface PromotionItemView {
   quantity: number;
   productName: string;
-  variantName: string;
+  presentationName: string;
   imagePath: string | null;
   lineTotal: number;
 }
@@ -43,14 +43,14 @@ function promotionItemsView(
 ): PromotionItemView[] {
   const items: PromotionItemView[] = [];
   for (const item of catalogPromotion.items) {
-    const variant = index.variants.get(item.variant_id);
-    const catalogProduct = variant ? index.products.get(variant.product_id) : undefined;
-    if (!variant || !catalogProduct) continue;
-    const lineTotal = item.quantity * Number(variant.price);
+    const presentation = index.presentations.get(item.presentation_id);
+    const catalogProduct = presentation ? index.products.get(presentation.product_id) : undefined;
+    if (!presentation || !catalogProduct) continue;
+    const lineTotal = item.quantity * Number(presentation.price);
     items.push({
       quantity: item.quantity,
       productName: catalogProduct.product.name,
-      variantName: variant.name,
+      presentationName: presentation.name,
       imagePath: catalogProduct.product.image_path,
       lineTotal: Number.isFinite(lineTotal) ? lineTotal : 0,
     });
@@ -59,12 +59,12 @@ function promotionItemsView(
     (a, b) =>
       b.lineTotal - a.lineTotal ||
       a.productName.localeCompare(b.productName, 'es') ||
-      a.variantName.localeCompare(b.variantName, 'es'),
+      a.presentationName.localeCompare(b.presentationName, 'es'),
   );
 }
 
 function productCard(catalogProduct: CatalogProduct, options: RenderOptions): HTMLElement {
-  const { product, variants } = catalogProduct;
+  const { product, presentations } = catalogProduct;
   const card = h('button', { class: 'card', type: 'button' });
 
   const url = productImage(catalogProduct, options.imageUrl);
@@ -91,19 +91,19 @@ function productCard(catalogProduct: CatalogProduct, options: RenderOptions): HT
     card.append(tags);
   }
 
-  const minPrice = Math.min(...variants.map((variant) => Number(variant.price)));
+  const minPrice = Math.min(...presentations.map((presentation) => Number(presentation.price)));
   card.append(h('span', { class: 'card__price' }, `desde ${formatPrice(minPrice)}`));
 
-  const list = h('ul', { class: 'variants' });
-  for (const variant of variants) {
-    const item = h('li', { class: 'variants__item' });
-    item.append(h('span', { class: 'variants__label' }, variant.name));
-    item.append(h('span', { class: 'card__price' }, formatPrice(variant.price)));
+  const list = h('ul', { class: 'presentations' });
+  for (const presentation of presentations) {
+    const item = h('li', { class: 'presentations__item' });
+    item.append(h('span', { class: 'presentations__label' }, presentation.name));
+    item.append(h('span', { class: 'card__price' }, formatPrice(presentation.price)));
     list.append(item);
   }
   card.append(list);
 
-  const unavailable = !product.is_available || variants.every((variant) => !variant.is_available);
+  const unavailable = !product.is_available || presentations.every((presentation) => !presentation.is_available);
   if (unavailable) {
     card.append(h('span', { class: 'card__badge' }, 'No disponible por ahora'));
   }
@@ -147,7 +147,7 @@ function promotionCard(
         h(
           'span',
           { class: 'promotion-items__name' },
-          `${item.productName} — ${item.variantName}`,
+          `${item.productName} — ${item.presentationName}`,
         ),
       );
       list.append(row);

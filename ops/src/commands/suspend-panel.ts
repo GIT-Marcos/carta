@@ -1,6 +1,6 @@
 import { loadEnv } from '../lib/env.js';
 import { success } from '../lib/logger.js';
-import { createDataClient, getBusinessBySlug, setPanelEnabled } from '../lib/tenants.js';
+import { createDataClient, getBusinessBySlug, setPanelEnabled } from '../lib/businesses.js';
 import { isValidSlug } from '../lib/validate.js';
 
 export interface SuspendPanelOptions {

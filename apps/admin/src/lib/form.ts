@@ -77,7 +77,7 @@ export function checkboxGroup(
 export interface SelectOption {
   value: string;
   label: string;
-  group?: string;
+  productGroup?: string;
 }
 
 export function selectField(
@@ -90,11 +90,11 @@ export function selectField(
   let currentOptgroup: HTMLOptGroupElement | null = null;
   for (const option of options) {
     const element = h('option', { value: option.value }, option.label);
-    if (option.group) {
-      if (option.group !== currentGroup || !currentOptgroup) {
-        currentOptgroup = h('optgroup', { label: option.group });
+    if (option.productGroup) {
+      if (option.productGroup !== currentGroup || !currentOptgroup) {
+        currentOptgroup = h('optgroup', { label: option.productGroup });
         select.append(currentOptgroup);
-        currentGroup = option.group;
+        currentGroup = option.productGroup;
       }
       currentOptgroup.append(element);
     } else {

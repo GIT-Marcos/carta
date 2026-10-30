@@ -91,7 +91,7 @@ comment on column public.categories.sort_order is
 comment on column public.products.sort_order is
   'Orden dentro de la categoría (category_id nulo = "Sin categoría"). Ascendente, denso. Lo mantiene el panel vía reorder_product.';
 
-create table public.variants (
+create table public.presentations (
   id bigint generated always as identity primary key,
   business_id bigint not null references public.businesses(id) on delete cascade,
   product_id bigint not null,
@@ -99,14 +99,14 @@ create table public.variants (
   price numeric(10,2) not null,
   is_available boolean not null default true,
   is_active boolean not null default true,
-  constraint variants_business_product_name_key unique (business_id, product_id, name),
-  constraint variants_id_business_key unique (id, business_id),
-  constraint variants_product_business_fk
+  constraint presentations_business_product_name_key unique (business_id, product_id, name),
+  constraint presentations_id_business_key unique (id, business_id),
+  constraint presentations_product_business_fk
     foreign key (product_id, business_id)
     references public.products (id, business_id)
     on delete cascade,
-  constraint variants_price_check check (price >= 0),
-  constraint variants_state_check check (is_active or not is_available)
+  constraint presentations_price_check check (price >= 0),
+  constraint presentations_state_check check (is_active or not is_available)
 );
 
 create table public.promotions (
@@ -130,24 +130,24 @@ comment on column public.promotions.days is
 
 create table public.promotion_items (
   promotion_id bigint not null,
-  variant_id bigint not null,
+  presentation_id bigint not null,
   quantity integer not null,
   business_id bigint not null,
-  constraint promotion_items_pkey primary key (promotion_id, variant_id),
+  constraint promotion_items_pkey primary key (promotion_id, presentation_id),
   constraint promotion_items_promotion_fk
     foreign key (promotion_id, business_id)
     references public.promotions (id, business_id)
     on delete cascade,
-  constraint promotion_items_variant_fk
-    foreign key (variant_id, business_id)
-    references public.variants (id, business_id)
+  constraint promotion_items_presentation_fk
+    foreign key (presentation_id, business_id)
+    references public.presentations (id, business_id)
     on delete restrict,
   constraint promotion_items_quantity_check check (quantity > 0)
 );
 
 -- ── Opciones de producto (personalización de la carta) ─
--- Grupos por plato con reglas min/max; las opciones suman/restan al precio de la
--- variante. Quitar ingredientes = opción con price_delta 0. is_default = "viene con".
+-- Grupos por producto con reglas min/max; las opciones suman/restan al precio de la
+-- presentación. Quitar ingredientes = opción con price_delta 0. is_default = "viene con".
 create table public.option_groups (
   id bigint generated always as identity primary key,
   business_id bigint not null references public.businesses(id) on delete cascade,
@@ -173,16 +173,16 @@ comment on column public.option_groups.max_select is
 create table public.options (
   id bigint generated always as identity primary key,
   business_id bigint not null references public.businesses(id) on delete cascade,
-  group_id bigint not null,
+  option_group_id bigint not null,
   name citext not null,
   price_delta numeric(10,2) not null default 0,
   is_default boolean not null default false,
   sort_order integer not null default 0,
   is_active boolean not null default true,
   constraint options_id_business_key unique (id, business_id),
-  constraint options_group_name_key unique (business_id, group_id, name),
-  constraint options_group_business_fk
-    foreign key (group_id, business_id)
+  constraint options_option_group_name_key unique (business_id, option_group_id, name),
+  constraint options_option_group_business_fk
+    foreign key (option_group_id, business_id)
     references public.option_groups (id, business_id)
     on delete cascade,
   constraint options_price_check check (price_delta >= -9999999.99)
@@ -229,7 +229,7 @@ grant execute on function private.can_manage(bigint) to authenticated;
 
 -- Visibilidad pública de una promoción (solo un booleano; no expone datos).
 -- La promo es pública si está activa, tiene al menos un item y todos sus items
--- cuelgan de variante/producto/categoría activos (categoría nula permitida).
+-- cuelgan de presentación/producto/categoría activos (categoría nula permitida).
 -- No evalúa is_available: la disponibilidad la interpreta el sitio.
 create or replace function private.promotion_is_public(p_promotion_id bigint)
 returns boolean
@@ -252,16 +252,16 @@ as $$
       and not exists (
         select 1
         from public.promotion_items pi
-        join public.variants v
-          on v.id = pi.variant_id and v.business_id = pi.business_id
+        join public.presentations pn
+          on pn.id = pi.presentation_id and pn.business_id = pi.business_id
         join public.products pr
-          on pr.id = v.product_id and pr.business_id = v.business_id
+          on pr.id = pn.product_id and pr.business_id = pn.business_id
         left join public.categories c
           on c.id = pr.category_id and c.business_id = pr.business_id
         where pi.promotion_id = p.id
           and pi.business_id = p.business_id
           and (
-            not v.is_active
+            not pn.is_active
             or not pr.is_active
             or (pr.category_id is not null and (c.id is null or not c.is_active))
           )
@@ -299,7 +299,7 @@ begin
       where promotion_id = new.id
         and business_id = new.business_id
     ) then
-      raise exception 'Una promoción activa debe incluir al menos una variante.';
+      raise exception 'Una promoción activa debe incluir al menos una presentación.';
     end if;
     return null;
   end if;
@@ -317,7 +317,7 @@ begin
       where promotion_id = old.promotion_id
         and business_id = old.business_id
     ) then
-      raise exception 'Una promoción activa debe incluir al menos una variante.';
+      raise exception 'Una promoción activa debe incluir al menos una presentación.';
     end if;
     return null;
   end if;
@@ -334,7 +334,7 @@ begin
     where promotion_id = old.promotion_id
       and business_id = old.business_id
   ) then
-    raise exception 'Una promoción activa debe incluir al menos una variante.';
+    raise exception 'Una promoción activa debe incluir al menos una presentación.';
   end if;
 
   if new.promotion_id is distinct from old.promotion_id
@@ -352,7 +352,7 @@ begin
         and business_id = new.business_id
     )
   then
-    raise exception 'Una promoción activa debe incluir al menos una variante.';
+    raise exception 'Una promoción activa debe incluir al menos una presentación.';
   end if;
 
   return null;
@@ -413,7 +413,7 @@ alter table public.businesses enable row level security;
 alter table public.business_memberships enable row level security;
 alter table public.categories enable row level security;
 alter table public.products enable row level security;
-alter table public.variants enable row level security;
+alter table public.presentations enable row level security;
 alter table public.promotions enable row level security;
 alter table public.promotion_items enable row level security;
 alter table public.option_groups enable row level security;
@@ -458,7 +458,7 @@ create policy "catalog public read active" on public.products
       select 1 from public.categories c where c.id = category_id and c.is_active
     ))
   );
-create policy "catalog public read active" on public.variants
+create policy "catalog public read active" on public.presentations
   for select to anon
   using (
     is_active
@@ -495,7 +495,7 @@ create policy "catalog public read active" on public.options
     and exists (
       select 1 from public.option_groups g
       join public.products p on p.id = g.product_id
-      where g.id = group_id and g.is_active and p.is_active
+      where g.id = option_group_id and g.is_active and p.is_active
         and (p.category_id is null or exists (
           select 1 from public.categories c where c.id = p.category_id and c.is_active
         ))
@@ -513,7 +513,7 @@ create policy "members manage own products" on public.products
   using (private.can_manage(business_id))
   with check (private.can_manage(business_id));
 
-create policy "members manage own variants" on public.variants
+create policy "members manage own presentations" on public.presentations
   for all to authenticated
   using (private.can_manage(business_id))
   with check (private.can_manage(business_id));
@@ -572,11 +572,11 @@ create index business_memberships_business_id_idx on public.business_memberships
 create index categories_business_sort_order_idx on public.categories (business_id, sort_order);
 create index products_business_category_sort_order_idx on public.products (business_id, category_id, sort_order);
 create index products_category_id_idx on public.products (category_id);
-create index variants_product_id_idx on public.variants (product_id);
+create index presentations_product_id_idx on public.presentations (product_id);
 create index promotion_items_business_id_idx on public.promotion_items (business_id);
-create index promotion_items_variant_id_idx on public.promotion_items (variant_id);
+create index promotion_items_presentation_id_idx on public.promotion_items (presentation_id);
 create index option_groups_product_id_idx on public.option_groups (product_id);
-create index options_group_id_idx on public.options (group_id);
+create index options_option_group_id_idx on public.options (option_group_id);
 create index products_dietary_tags_idx on public.products using gin (dietary_tags);
 create index products_allergens_idx on public.products using gin (allergens);
 
@@ -611,7 +611,7 @@ as $$
   delete from public.promotions where business_id = p_business_id;
   delete from public.options where business_id = p_business_id;
   delete from public.option_groups where business_id = p_business_id;
-  delete from public.variants where business_id = p_business_id;
+  delete from public.presentations where business_id = p_business_id;
   delete from public.products where business_id = p_business_id;
   delete from public.categories where business_id = p_business_id;
   delete from public.businesses where id = p_business_id;
@@ -641,19 +641,19 @@ declare
   v_id bigint;
 begin
   if p_is_active and jsonb_array_length(coalesce(p_items, '[]'::jsonb)) = 0 then
-    raise exception 'Una promoción activa debe incluir al menos una variante.';
+    raise exception 'Una promoción activa debe incluir al menos una presentación.';
   end if;
 
   if exists (
     select 1
     from jsonb_array_elements(coalesce(p_items, '[]'::jsonb)) as item
-    where jsonb_typeof(item->'variant_id') is distinct from 'number'
+    where jsonb_typeof(item->'presentation_id') is distinct from 'number'
        or jsonb_typeof(item->'quantity') is distinct from 'number'
        or case
-            when jsonb_typeof(item->'variant_id') = 'number'
-              then (item->>'variant_id')::numeric <= 0
-                or (item->>'variant_id')::numeric <> trunc((item->>'variant_id')::numeric)
-                or (item->>'variant_id')::numeric > 9223372036854775807
+            when jsonb_typeof(item->'presentation_id') = 'number'
+              then (item->>'presentation_id')::numeric <= 0
+                or (item->>'presentation_id')::numeric <> trunc((item->>'presentation_id')::numeric)
+                or (item->>'presentation_id')::numeric > 9223372036854775807
             else false
           end
        or case
@@ -664,7 +664,7 @@ begin
             else false
           end
   ) then
-    raise exception 'Cada item debe incluir variant_id y una cantidad entera mayor a 0.';
+    raise exception 'Cada item debe incluir presentation_id y una cantidad entera mayor a 0.';
   end if;
 
   if exists (
@@ -672,11 +672,11 @@ begin
     from (
       select sum((item->>'quantity')::numeric) as total
       from jsonb_array_elements(coalesce(p_items, '[]'::jsonb)) as item
-      group by (item->>'variant_id')::numeric
+      group by (item->>'presentation_id')::numeric
     ) grouped
     where grouped.total > 2147483647
   ) then
-    raise exception 'Cada item debe incluir variant_id y una cantidad entera mayor a 0.';
+    raise exception 'Cada item debe incluir presentation_id y una cantidad entera mayor a 0.';
   end if;
 
   if p_promotion_id is null then
@@ -701,14 +701,14 @@ begin
   delete from public.promotion_items
   where promotion_id = v_id and business_id = p_business_id;
 
-  insert into public.promotion_items (promotion_id, variant_id, quantity, business_id)
-  select v_id, variant_id, sum(quantity)::int, p_business_id
+  insert into public.promotion_items (promotion_id, presentation_id, quantity, business_id)
+  select v_id, presentation_id, sum(quantity)::int, p_business_id
   from (
-    select (item->>'variant_id')::bigint as variant_id,
+    select (item->>'presentation_id')::bigint as presentation_id,
            (item->>'quantity')::int as quantity
     from jsonb_array_elements(coalesce(p_items, '[]'::jsonb)) as item
   ) s
-  group by variant_id;
+  group by presentation_id;
 
   return v_id;
 end;
@@ -720,11 +720,11 @@ grant execute on function public.save_promotion(bigint, bigint, text, text, inte
 -- ── Orden del catálogo: RPCs ───────────────────────────
 -- Reordenan/densifican el scope completo (0..N-1) en una transacción. El cliente
 -- manda solo el ítem y su índice destino; nunca manda el array completo.
--- reindex_products densifica por el orden actual (p_by_name false) o reordena
+-- normalize_product_order densifica por el orden actual (p_by_name false) o reordena
 -- alfabéticamente (true; se usa tras borrar una categoría).
 create or replace function public.reorder_category(
   p_category_id bigint,
-  p_new_index integer
+  p_target_index integer
 )
 returns void
 language plpgsql
@@ -751,7 +751,7 @@ begin
 
   v_ids := array_remove(v_ids, p_category_id);
   v_len := coalesce(array_length(v_ids, 1), 0);
-  v_index := greatest(0, least(p_new_index, v_len));
+  v_index := greatest(0, least(p_target_index, v_len));
   v_ids := v_ids[1:v_index] || p_category_id || v_ids[(v_index + 1):v_len];
 
   update public.categories c
@@ -763,7 +763,7 @@ $$;
 
 create or replace function public.reorder_product(
   p_product_id bigint,
-  p_new_index integer
+  p_target_index integer
 )
 returns void
 language plpgsql
@@ -796,7 +796,7 @@ begin
 
   v_ids := array_remove(v_ids, p_product_id);
   v_len := coalesce(array_length(v_ids, 1), 0);
-  v_index := greatest(0, least(p_new_index, v_len));
+  v_index := greatest(0, least(p_target_index, v_len));
   v_ids := v_ids[1:v_index] || p_product_id || v_ids[(v_index + 1):v_len];
 
   update public.products p
@@ -806,7 +806,7 @@ begin
 end;
 $$;
 
-create or replace function public.reindex_products(
+create or replace function public.normalize_product_order(
   p_business_id bigint,
   p_category_id bigint,
   p_by_name boolean default false
@@ -853,10 +853,10 @@ $$;
 
 revoke all on function public.reorder_category(bigint, integer) from public, anon;
 revoke all on function public.reorder_product(bigint, integer) from public, anon;
-revoke all on function public.reindex_products(bigint, bigint, boolean) from public, anon;
+revoke all on function public.normalize_product_order(bigint, bigint, boolean) from public, anon;
 grant execute on function public.reorder_category(bigint, integer) to authenticated;
 grant execute on function public.reorder_product(bigint, integer) to authenticated;
-grant execute on function public.reindex_products(bigint, bigint, boolean) to authenticated;
+grant execute on function public.normalize_product_order(bigint, bigint, boolean) to authenticated;
 
 -- ── Imágenes (Storage) ─────────────────────────────
 -- Bucket público. Límites del bucket = frontera real

@@ -6,7 +6,7 @@ import {
   listAllMemberships,
   listBusinesses,
   type BusinessRow,
-} from '../lib/tenants.js';
+} from '../lib/businesses.js';
 
 export interface ListOptions {
   slug?: string;

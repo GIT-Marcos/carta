@@ -1,4 +1,4 @@
-import type { Category, Product, Variant } from './types';
+import type { Category, Product, Presentation } from './types';
 
 export type ProductStatusKind = 'published' | 'draft' | 'unavailable';
 
@@ -11,12 +11,12 @@ export interface ProductStatus {
 
 export function getProductStatus(
   product: Product,
-  variants: Variant[],
+  presentations: Presentation[],
   category: Category | null,
 ): ProductStatus {
-  const activeVariants = variants.filter((variant) => variant.is_active);
+  const activePresentations = presentations.filter((presentation) => presentation.is_active);
   const categoryOk = product.category_id == null || category?.is_active === true;
-  const visible = product.is_active && categoryOk && activeVariants.length > 0;
+  const visible = product.is_active && categoryOk && activePresentations.length > 0;
 
   if (!visible) {
     const reasons: string[] = [];
@@ -25,8 +25,8 @@ export function getProductStatus(
     if (category != null && !category.is_active) {
       reasons.push(`Categoría "${category.name}" inactiva`);
     }
-    if (variants.length === 0) reasons.push('Sin presentaciones');
-    if (variants.length > 0 && activeVariants.length === 0) {
+    if (presentations.length === 0) reasons.push('Sin presentaciones');
+    if (presentations.length > 0 && activePresentations.length === 0) {
       reasons.push('Sin presentaciones activas');
     }
     return { kind: 'draft', label: 'Borrador', visible: false, reasons };
@@ -41,7 +41,7 @@ export function getProductStatus(
     };
   }
 
-  if (activeVariants.every((variant) => !variant.is_available)) {
+  if (activePresentations.every((presentation) => !presentation.is_available)) {
     return {
       kind: 'unavailable',
       label: 'No disponible',
@@ -53,6 +53,6 @@ export function getProductStatus(
   return { kind: 'published', label: 'Publicado', visible: true, reasons: [] };
 }
 
-export function hasActivePresentation(variants: Variant[]): boolean {
-  return variants.some((variant) => variant.is_active);
+export function hasActivePresentation(presentations: Presentation[]): boolean {
+  return presentations.some((presentation) => presentation.is_active);
 }

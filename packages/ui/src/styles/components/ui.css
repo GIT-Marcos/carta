@@ -189,7 +189,7 @@
     opacity: 0.5;
   }
 
-  .variants {
+  .presentations {
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
@@ -198,7 +198,7 @@
     list-style: none;
   }
 
-  .variants__item {
+  .presentations__item {
     display: flex;
     align-items: baseline;
     justify-content: space-between;

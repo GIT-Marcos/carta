@@ -7,14 +7,14 @@ fecha: 2026-09-30
 
 ## Contexto
 
-Los sitios son **builds estáticos (SSG)** portables a cualquier static host: el admin central único y los sitios personalizados (1 sitio a medida por cliente, §20). No hay API propia ni servidor; la operación la hace el desarrollador con scripts (§21). Los dominios son por sitio (pizzeriamaria.com). Se necesita un proveedor con plan gratuito, custom domains y deploy por CLI, sin descartar un futuro SSR ("pospuesto, no descartado").
+Los sitios son **builds estáticos (SSG)** portables a cualquier static host: el admin central único y los sitios personalizados (1 sitio a medida por negocio, §20). No hay API propia ni servidor; la operación la hace el desarrollador con scripts (§21). Los dominios son por sitio (pizzeriamaria.com). Se necesita un proveedor con plan gratuito, custom domains y deploy por CLI, sin descartar un futuro SSR ("pospuesto, no descartado").
 
 ## Decisión
 
 **Cloudflare Pages** es el proveedor de hosting de toda la plataforma:
 
 - **Admin**: 1 proyecto Pages para el panel central.
-- **Sitios a medida**: mismo proveedor, **1 proyecto Pages por cliente**, cuando existan clientes reales (hoy `apps/demo-site` es un sitio de pruebas/demostración).
+- **Sitios a medida**: mismo proveedor, **1 proyecto Pages por negocio**, cuando existan negocios reales (hoy `apps/demo-site` es un sitio de pruebas/demostración).
 
 El deploy se hace con **script local del operador vía wrangler** (no CI por ahora).
 
@@ -42,4 +42,4 @@ El deploy se hace con **script local del operador vía wrangler** (no CI por aho
 
 - Si los builds o el bandwidth del free tier se acercan al límite con más sitios.
 - Si SSR se vuelve crítico (evaluar adapter de Cloudflare antes que cambiar de proveedor).
-- Cuando haya clientes a medida reales, confirmar el flujo de 1 proyecto por cliente.
+- Cuando haya negocios a medida reales, confirmar el flujo de 1 proyecto por negocio.

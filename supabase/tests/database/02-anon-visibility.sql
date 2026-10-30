@@ -21,7 +21,7 @@ values (1, 1, 1, 'P1 activo / cat activa', true, true),
        (4, 1, 1, 'P4 inactivo', false, false),
        (5, 1, 3, 'P5 activo / cat activa no disponible', true, true);
 
-insert into public.variants (id, business_id, product_id, name, price, is_active, is_available) overriding system value
+insert into public.presentations (id, business_id, product_id, name, price, is_active, is_available) overriding system value
 values (1, 1, 1, 'V1', 100, true, true),
        (2, 1, 2, 'V2', 100, true, true),
        (3, 1, 4, 'V3', 100, true, true),
@@ -35,16 +35,16 @@ values (1, 1, 'Promo activa', '{}', 250, true, true),
        (2, 1, 'Promo inactiva', '{}', 250, false, false),
        (3, 1, 'Promo con producto en categoria inactiva', '{}', 250, true, true),
        (4, 1, 'Promo con producto inactivo', '{}', 250, true, true),
-       (5, 1, 'Promo con variante inactiva', '{}', 250, true, true),
-       (6, 1, 'Promo con variante no disponible', '{}', 250, true, true),
+       (5, 1, 'Promo con presentación inactiva', '{}', 250, true, true),
+       (6, 1, 'Promo con presentación no disponible', '{}', 250, true, true),
        (7, 1, 'Promo activa vacia', '{}', 250, true, true),
        (8, 1, 'Promo con categoria activa no disponible', '{}', 250, true, true),
-       (9, 1, 'Promo mixta con variante inactiva', '{}', 250, true, true),
+       (9, 1, 'Promo mixta con presentación inactiva', '{}', 250, true, true),
        (10, 1, 'Promo con producto sin categoria', '{}', 250, true, true);
 
 -- La Promo 7 activa vacía simula datos existentes: el trigger diferido no se
 -- ejecuta porque el archivo termina en rollback (sin set constraints all immediate).
-insert into public.promotion_items (promotion_id, variant_id, quantity, business_id)
+insert into public.promotion_items (promotion_id, presentation_id, quantity, business_id)
 values (1, 1, 2, 1),
        (2, 1, 2, 1),
        (3, 2, 1, 1),
@@ -72,11 +72,11 @@ select is(
   'anon ve solo productos activos con categoría activa o sin categoría'
 );
 
--- Variante activa + producto activo + categoría del producto activa o nula: V1, V5, V6 y V7.
+-- Presentación activa + producto activo + categoría del producto activa o nula: V1, V5, V6 y V7.
 select is(
-  (select count(*)::int from public.variants),
+  (select count(*)::int from public.presentations),
   4,
-  'anon ve solo variantes visibles por la cadena completa'
+  'anon ve solo presentaciones visibles por la cadena completa'
 );
 
 -- Visibles: Promo 1 (V1), Promo 6 (V5 no disponible pero visible),

@@ -1,6 +1,6 @@
 import { loadEnv } from '../lib/env.js';
 import { info, success, warn } from '../lib/logger.js';
-import { createDataClient, getBusinessBySlug, setPanelAccess } from '../lib/tenants.js';
+import { createDataClient, getBusinessBySlug, setPanelAccess } from '../lib/businesses.js';
 import { isValidSlug } from '../lib/validate.js';
 
 export interface SetPanelAccessOptions {

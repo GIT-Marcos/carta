@@ -84,18 +84,18 @@ export async function mountProductOptions(
     if (groups.length > 0) {
       const { data: optionRows, error: optionError } = await supabase
         .from('options')
-        .select('id, business_id, group_id, name, price_delta, is_default, sort_order, is_active')
+        .select('id, business_id, option_group_id, name, price_delta, is_default, sort_order, is_active')
         .in(
-          'group_id',
+          'option_group_id',
           groups.map((group) => group.id),
         )
         .order('sort_order')
         .order('name');
       if (optionError) throw optionError;
       for (const option of (optionRows ?? []) as Option[]) {
-        const list = optionsByGroup.get(option.group_id) ?? [];
+        const list = optionsByGroup.get(option.option_group_id) ?? [];
         list.push(option);
-        optionsByGroup.set(option.group_id, list);
+        optionsByGroup.set(option.option_group_id, list);
       }
     }
   }
@@ -301,7 +301,7 @@ export async function mountProductOptions(
       }
       const payload = {
         business_id: businessId,
-        group_id: group.id,
+        option_group_id: group.id,
         name: nameValue,
         price_delta: readNumber(form, 'price_delta') || 0,
         is_default: readBoolean(form, 'is_default'),

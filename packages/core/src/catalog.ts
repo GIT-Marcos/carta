@@ -8,7 +8,7 @@ import type {
   Option,
   OptionGroup,
   Product,
-  Variant,
+  Presentation,
   Promotion,
   PromotionItem,
 } from './types';
@@ -21,7 +21,7 @@ export interface CatalogOptionGroup {
 
 export interface CatalogProduct {
   product: Product;
-  variants: Variant[];
+  presentations: Presentation[];
   optionGroups: CatalogOptionGroup[];
 }
 
@@ -61,7 +61,7 @@ export async function loadCatalog(
   const [
     categoriesRes,
     productsRes,
-    variantsRes,
+    presentationsRes,
     promotionsRes,
     itemsRes,
     groupsRes,
@@ -82,7 +82,7 @@ export async function loadCatalog(
       .order('sort_order')
       .order('name'),
     supabase
-      .from('variants')
+      .from('presentations')
       .select('id, business_id, product_id, name, price, is_active, is_available')
       .eq('business_id', businessId)
       .order('id'),
@@ -93,7 +93,7 @@ export async function loadCatalog(
       .order('name'),
     supabase
       .from('promotion_items')
-      .select('promotion_id, variant_id, quantity, business_id')
+      .select('promotion_id, presentation_id, quantity, business_id')
       .eq('business_id', businessId),
     supabase
       .from('option_groups')
@@ -102,18 +102,18 @@ export async function loadCatalog(
       .order('sort_order'),
     supabase
       .from('options')
-      .select('id, business_id, group_id, name, price_delta, is_default, sort_order, is_active')
+      .select('id, business_id, option_group_id, name, price_delta, is_default, sort_order, is_active')
       .eq('business_id', businessId)
       .order('sort_order'),
   ]);
 
-  for (const res of [categoriesRes, productsRes, variantsRes, promotionsRes, itemsRes, groupsRes, optionsRes]) {
+  for (const res of [categoriesRes, productsRes, presentationsRes, promotionsRes, itemsRes, groupsRes, optionsRes]) {
     if (res.error) throw res.error;
   }
 
   const categories = (categoriesRes.data ?? []) as Category[];
   const products = (productsRes.data ?? []) as Product[];
-  const variants = (variantsRes.data ?? []) as Variant[];
+  const presentations = (presentationsRes.data ?? []) as Presentation[];
   const promotions = (promotionsRes.data ?? []) as Promotion[];
   const items = (itemsRes.data ?? []) as PromotionItem[];
   const groups = (groupsRes.data ?? []) as OptionGroup[];
@@ -121,9 +121,9 @@ export async function loadCatalog(
 
   const optionsByGroup = new Map<number, Option[]>();
   for (const option of options) {
-    const list = optionsByGroup.get(option.group_id) ?? [];
+    const list = optionsByGroup.get(option.option_group_id) ?? [];
     list.push(option);
-    optionsByGroup.set(option.group_id, list);
+    optionsByGroup.set(option.option_group_id, list);
   }
 
   const groupsByProduct = new Map<number, CatalogOptionGroup[]>();
@@ -135,21 +135,21 @@ export async function loadCatalog(
     groupsByProduct.set(group.product_id, list);
   }
 
-  const variantsByProduct = new Map<number, Variant[]>();
-  for (const variant of variants) {
-    const list = variantsByProduct.get(variant.product_id) ?? [];
-    list.push(variant);
-    variantsByProduct.set(variant.product_id, list);
+  const presentationsByProduct = new Map<number, Presentation[]>();
+  for (const presentation of presentations) {
+    const list = presentationsByProduct.get(presentation.product_id) ?? [];
+    list.push(presentation);
+    presentationsByProduct.set(presentation.product_id, list);
   }
 
   const productsByCategory = new Map<number, CatalogProduct[]>();
   const uncategorized: CatalogProduct[] = [];
   for (const product of products) {
-    const ownVariants = variantsByProduct.get(product.id) ?? [];
-    if (ownVariants.length === 0) continue;
+    const ownPresentations = presentationsByProduct.get(product.id) ?? [];
+    if (ownPresentations.length === 0) continue;
     const catalogProduct: CatalogProduct = {
       product,
-      variants: ownVariants,
+      presentations: ownPresentations,
       optionGroups: groupsByProduct.get(product.id) ?? [],
     };
     if (product.category_id == null) {
@@ -184,7 +184,7 @@ export async function loadCatalog(
 
 export interface CatalogIndex {
   products: Map<number, CatalogProduct>;
-  variants: Map<number, Variant>;
+  presentations: Map<number, Presentation>;
   options: Map<number, Option>;
 }
 
@@ -195,12 +195,12 @@ export interface PromotionEvaluation {
   hiddenComponent: boolean;
 }
 
-export type PromotionReferenceItem = Pick<PromotionItem, 'variant_id' | 'quantity'>;
+export type PromotionReferenceItem = Pick<PromotionItem, 'presentation_id' | 'quantity'>;
 
 export function indexCatalog(catalog: Catalog): CatalogIndex {
   const index: CatalogIndex = {
     products: new Map(),
-    variants: new Map(),
+    presentations: new Map(),
     options: new Map(),
   };
   for (const entry of [
@@ -208,7 +208,7 @@ export function indexCatalog(catalog: Catalog): CatalogIndex {
     ...catalog.uncategorized,
   ]) {
     index.products.set(entry.product.id, entry);
-    for (const variant of entry.variants) index.variants.set(variant.id, variant);
+    for (const presentation of entry.presentations) index.presentations.set(presentation.id, presentation);
     for (const optionGroup of entry.optionGroups) {
       for (const option of optionGroup.options) index.options.set(option.id, option);
     }
@@ -216,13 +216,15 @@ export function indexCatalog(catalog: Catalog): CatalogIndex {
   return index;
 }
 
+// Precio de referencia: Σ quantity × presentation.price. Alimenta el panel
+// («Suma de partes») y el sitio («Antes/Ahora»).
 export function promotionReferencePrice(
   items: readonly PromotionReferenceItem[],
-  priceOf: (variantId: number) => number | undefined,
+  priceOf: (presentationId: number) => number | undefined,
 ): number {
   let total = 0;
   for (const item of items) {
-    const price = priceOf(item.variant_id);
+    const price = priceOf(item.presentation_id);
     if (price === undefined || !Number.isFinite(price)) continue;
     total += item.quantity * price;
   }
@@ -239,21 +241,21 @@ export function evaluatePromotion(
   let hiddenComponent = false;
 
   for (const item of items) {
-    const variant = index.variants.get(item.variant_id);
-    const catalogProduct = variant ? index.products.get(variant.product_id) : undefined;
-    if (!variant || !catalogProduct || !variant.is_active || !catalogProduct.product.is_active) {
+    const presentation = index.presentations.get(item.presentation_id);
+    const catalogProduct = presentation ? index.products.get(presentation.product_id) : undefined;
+    if (!presentation || !catalogProduct || !presentation.is_active || !catalogProduct.product.is_active) {
       hiddenComponent = true;
       continue;
     }
     visibleItems.push(item);
-    if (!variant.is_available || !catalogProduct.product.is_available) {
-      unavailableComponents.push(`${catalogProduct.product.name} — ${variant.name}`);
+    if (!presentation.is_available || !catalogProduct.product.is_available) {
+      unavailableComponents.push(`${catalogProduct.product.name} — ${presentation.name}`);
     }
   }
 
-  const referencePrice = promotionReferencePrice(visibleItems, (variantId) => {
-    const variant = index.variants.get(variantId);
-    return variant ? Number(variant.price) : undefined;
+  const referencePrice = promotionReferencePrice(visibleItems, (presentationId) => {
+    const presentation = index.presentations.get(presentationId);
+    return presentation ? Number(presentation.price) : undefined;
   });
 
   const isSellable =

@@ -1,6 +1,6 @@
 import { loadEnv } from '../lib/env.js';
 import { success, warn } from '../lib/logger.js';
-import { createDataClient, getBusinessBySlug, updateBusiness } from '../lib/tenants.js';
+import { createDataClient, getBusinessBySlug, updateBusiness } from '../lib/businesses.js';
 import { isValidInstagram, isValidSiteUrl, isValidSlug, isValidWhatsapp } from '../lib/validate.js';
 
 export interface UpdateBusinessOptions {

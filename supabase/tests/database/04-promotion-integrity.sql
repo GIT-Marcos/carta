@@ -24,7 +24,7 @@ insert into public.products (id, business_id, category_id, name, is_active, is_a
 values (1000, 10, 100, 'Prod Promos', true, true),
        (1100, 11, 110, 'Prod Borrar', true, true);
 
-insert into public.variants (id, business_id, product_id, name, price, is_active, is_available) overriding system value
+insert into public.presentations (id, business_id, product_id, name, price, is_active, is_available) overriding system value
 values (10000, 10, 1000, 'Chica', 100, true, true),
        (10001, 10, 1000, 'Grande', 150, true, true),
        (10002, 10, 1000, 'Especial', 200, true, true),
@@ -41,7 +41,7 @@ values (1, 10, 'Borrador activo vacio', '{}', 100, false, false),
 select setval(pg_get_serial_sequence('public.promotions', 'id'),
               (select max(id) from public.promotions));
 
-insert into public.promotion_items (promotion_id, variant_id, quantity, business_id)
+insert into public.promotion_items (promotion_id, presentation_id, quantity, business_id)
 values (2, 10000, 2, 10),
        (3, 10001, 1, 10),
        (4, 10002, 1, 10),
@@ -99,28 +99,28 @@ select throws_ok(
   $$ insert into public.promotions (business_id, name, days, price, is_active, is_available)
      values (10, 'Activa vacia insert', '{}', 100, true, true) $$,
   'P0001',
-  'Una promoción activa debe incluir al menos una variante.',
+  'Una promoción activa debe incluir al menos una presentación.',
   'insertar una promo activa vacía falla'
 );
 
 select throws_ok(
   $$ update public.promotions set is_active = true where id = 1 $$,
   'P0001',
-  'Una promoción activa debe incluir al menos una variante.',
+  'Una promoción activa debe incluir al menos una presentación.',
   'activar una promo vacía falla'
 );
 
 select throws_ok(
   $$ delete from public.promotion_items where promotion_id = 2 $$,
   'P0001',
-  'Una promoción activa debe incluir al menos una variante.',
+  'Una promoción activa debe incluir al menos una presentación.',
   'borrar el último item de una promo activa falla'
 );
 
 select throws_ok(
   $$ update public.promotion_items set promotion_id = 4 where promotion_id = 3 $$,
   'P0001',
-  'Una promoción activa debe incluir al menos una variante.',
+  'Una promoción activa debe incluir al menos una presentación.',
   'mover el último item de una promo activa falla'
 );
 
@@ -153,64 +153,64 @@ select throws_ok(
        null, 10, 'RPC activa vacia', null, '{}'::integer[], 100, true, true, '[]'::jsonb
      ) $$,
   'P0001',
-  'Una promoción activa debe incluir al menos una variante.',
+  'Una promoción activa debe incluir al menos una presentación.',
   'el RPC rechaza una promo activa vacía'
 );
 
 select throws_ok(
   $$ select public.save_promotion(
        null, 10, 'RPC cantidad cero', null, '{}'::integer[], 100, true, true,
-       '[{"variant_id":10000,"quantity":0}]'::jsonb
+       '[{"presentation_id":10000,"quantity":0}]'::jsonb
      ) $$,
   'P0001',
-  'Cada item debe incluir variant_id y una cantidad entera mayor a 0.',
+  'Cada item debe incluir presentation_id y una cantidad entera mayor a 0.',
   'el RPC rechaza cantidad 0'
 );
 
 select throws_ok(
   $$ select public.save_promotion(
        null, 10, 'RPC cantidad negativa', null, '{}'::integer[], 100, true, true,
-       '[{"variant_id":10000,"quantity":-1}]'::jsonb
+       '[{"presentation_id":10000,"quantity":-1}]'::jsonb
      ) $$,
   'P0001',
-  'Cada item debe incluir variant_id y una cantidad entera mayor a 0.',
+  'Cada item debe incluir presentation_id y una cantidad entera mayor a 0.',
   'el RPC rechaza cantidad negativa'
 );
 
 select throws_ok(
   $$ select public.save_promotion(
        null, 10, 'RPC cantidad fraccionaria', null, '{}'::integer[], 100, true, true,
-       '[{"variant_id":10000,"quantity":1.5}]'::jsonb
+       '[{"presentation_id":10000,"quantity":1.5}]'::jsonb
      ) $$,
   'P0001',
-  'Cada item debe incluir variant_id y una cantidad entera mayor a 0.',
+  'Cada item debe incluir presentation_id y una cantidad entera mayor a 0.',
   'el RPC rechaza cantidad fraccionaria'
 );
 
 select throws_ok(
   $$ select public.save_promotion(
        null, 10, 'RPC cantidad nula', null, '{}'::integer[], 100, true, true,
-       '[{"variant_id":10000,"quantity":null}]'::jsonb
+       '[{"presentation_id":10000,"quantity":null}]'::jsonb
      ) $$,
   'P0001',
-  'Cada item debe incluir variant_id y una cantidad entera mayor a 0.',
+  'Cada item debe incluir presentation_id y una cantidad entera mayor a 0.',
   'el RPC rechaza cantidad nula'
 );
 
 select throws_ok(
   $$ select public.save_promotion(
-       null, 10, 'RPC variante nula', null, '{}'::integer[], 100, true, true,
-       '[{"variant_id":null,"quantity":1}]'::jsonb
+       null, 10, 'RPC presentación nula', null, '{}'::integer[], 100, true, true,
+       '[{"presentation_id":null,"quantity":1}]'::jsonb
      ) $$,
   'P0001',
-  'Cada item debe incluir variant_id y una cantidad entera mayor a 0.',
-  'el RPC rechaza variant_id nulo'
+  'Cada item debe incluir presentation_id y una cantidad entera mayor a 0.',
+  'el RPC rechaza presentation_id nulo'
 );
 
 select lives_ok(
   $$ select public.save_promotion(
        null, 10, 'Promo duplicados', null, '{}'::integer[], 100, true, true,
-       '[{"variant_id":10000,"quantity":2},{"variant_id":10000,"quantity":3}]'::jsonb
+       '[{"presentation_id":10000,"quantity":2},{"presentation_id":10000,"quantity":3}]'::jsonb
      ) $$,
   'el RPC guarda duplicados sin error de PK'
 );
@@ -233,7 +233,7 @@ select lives_ok(
   $$ select public.save_promotion(
        (select id from public.promotions where business_id = 10 and name = 'Promo duplicados'),
        10, 'Promo duplicados', null, '{}'::integer[], 100, true, true,
-       '[{"variant_id":10001,"quantity":2}]'::jsonb
+       '[{"presentation_id":10001,"quantity":2}]'::jsonb
      ) $$,
   'el RPC edita una promo existente con items'
 );

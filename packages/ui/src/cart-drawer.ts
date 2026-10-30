@@ -28,14 +28,14 @@ export function setCartCount(count: number): void {
     const status = document.getElementById('cart-status');
     if (status) {
       status.textContent =
-        count === 0 ? 'Carrito vacío' : `${count} ${count === 1 ? 'producto' : 'productos'} en el carrito`;
+        count === 0 ? 'Carrito vacío' : `${count} ${count === 1 ? 'artículo' : 'artículos'} en el carrito`;
     }
   }
   lastCount = count;
 }
 
 function lineKey(line: ResolvedLine): string {
-  return line.kind === 'variant'
+  return line.kind === 'presentation'
     ? `v:${line.id}:${line.options.map((option) => option.id).join(',')}`
     : `p:${line.id}`;
 }
@@ -114,7 +114,7 @@ export function renderCartDrawer(
 
     const info = h('div', {});
     info.append(h('div', { class: 'cart-item__name' }, line.label));
-    if (line.kind === 'variant' && line.options.length > 0) {
+    if (line.kind === 'presentation' && line.options.length > 0) {
       info.append(
         h('div', { class: 'cart-item__options' }, line.options.map((option) => option.name).join(', ')),
       );

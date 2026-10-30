@@ -58,7 +58,7 @@ export type Allergen =
   | 'apio'
   | 'sulfitos';
 
-export interface Variant {
+export interface Presentation {
   id: number;
   business_id: number;
   product_id: number;
@@ -81,7 +81,7 @@ export interface Promotion {
 
 export interface PromotionItem {
   promotion_id: number;
-  variant_id: number;
+  presentation_id: number;
   quantity: number;
   business_id: number;
 }
@@ -100,7 +100,7 @@ export interface OptionGroup {
 export interface Option {
   id: number;
   business_id: number;
-  group_id: number;
+  option_group_id: number;
   name: string;
   price_delta: number;
   is_default: boolean;

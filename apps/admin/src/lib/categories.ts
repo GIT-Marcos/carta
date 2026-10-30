@@ -63,7 +63,7 @@ export async function mountCategories(root: HTMLElement, ctx: AppContext): Promi
     try {
       const { error } = await supabase.rpc('reorder_category', {
         p_category_id: category.id,
-        p_new_index: newIndex,
+        p_target_index: newIndex,
       });
       if (error) throw error;
     } catch (error) {
@@ -109,7 +109,7 @@ export async function mountCategories(root: HTMLElement, ctx: AppContext): Promi
       is_available: readBoolean(form, 'is_available'),
     }),
     afterDelete: async (_category, deletedBusinessId) => {
-      const { error } = await supabase.rpc('reindex_products', {
+      const { error } = await supabase.rpc('normalize_product_order', {
         p_business_id: deletedBusinessId,
         p_category_id: null,
         p_by_name: true,

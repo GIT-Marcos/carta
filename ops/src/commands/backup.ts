@@ -14,7 +14,7 @@ import {
   listBusinesses,
   type BusinessRow,
   type MembershipRow,
-} from '../lib/tenants.js';
+} from '../lib/businesses.js';
 
 export interface BackupOptions {
   out: string;
@@ -25,7 +25,7 @@ const COUNTED_TABLES = [
   'business_memberships',
   'categories',
   'products',
-  'variants',
+  'presentations',
   'promotions',
   'promotion_items',
   'option_groups',

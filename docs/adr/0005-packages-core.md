@@ -11,7 +11,7 @@ El admin definía los tipos del catálogo localmente (`apps/admin/src/lib/types.
 
 ## Decisión
 
-Extraer `@pedidos/core` (workspace `packages/core`) con: tipos de entidades (`Business`, `Category`, `Product`, `Variant`, `Promotion`, `PromotionItem`, `VariantUnit`), `formatPrice` (es-AR sin decimales), `buildWhatsAppMessage`/`whatsappUrl`, `DAY_LABELS`/`daysSummary`/`isAvailableToday`, y `storagePublicUrl`.
+Extraer `@pedidos/core` (workspace `packages/core`) con: tipos de entidades (`Business`, `Category`, `Product`, `Presentation`, `Promotion`, `PromotionItem`), `formatPrice` (es-AR sin decimales), `buildWhatsAppMessage`/`whatsappUrl`, `DAY_LABELS`/`daysSummary`/`isAvailableToday`, y `storagePublicUrl`.
 
 Se consume como **fuente TypeScript directa**: el `exports` del package apunta a `src/index.ts` y cada app lo transpila con su bundler (Vite/Astro); no hay paso de build propio del package. El admin se refactoriza para consumirlo.
 

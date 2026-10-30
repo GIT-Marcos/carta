@@ -7,7 +7,7 @@
 |               |      X     |            |            |
 
 - **Un solo desarrollador** (el operador). Sin equipo, sin reviewers humanos, sin CI, sin guardias.
-- Hoy opera **un negocio de prueba** (`cliente-demo`) y `demo-site`. Escala objetivo: **4 - 12 negocios**, no miles de usuarios ni tráfico masivo.
+- Hoy opera **un negocio de prueba** (`negocio-demo`) y `demo-site`. Escala objetivo: **4 - 12 negocios**, no miles de usuarios ni tráfico masivo.
 - Infraestructura: **Supabase plan gratuito** (límite global compartido) y **Cloudflare Pages** estático. **Un solo ambiente**: se desarrolla contra el remoto; no hay staging.
 - Fuera de alcance por decisión (README §25): planes/tiers, pagos, analytics, error tracking, uptime tools, UI tests/E2E, backups automáticos.
 
@@ -23,7 +23,7 @@ npm run dev:demo-site                # sitio de prueba
 npm run build                        # build:admin + build:demo-site
 npm run check -w @pedidos/admin      # typecheck de un workspace (idem demo-site, core, ui, ops)
 npm run deploy -- admin              # build + Direct Upload a Cloudflare Pages
-npm run ops -- <cmd>                 # CLI de tenants (procedimientos en ops/README.md)
+npm run ops -- <cmd>                 # CLI de negocios (procedimientos en ops/README.md)
 npm run test:db                      # pgTAP RLS (requiere stack local Docker)
 ```
 
@@ -33,7 +33,7 @@ npm run test:db                      # pgTAP RLS (requiere stack local Docker)
 apps/
   admin/          @pedidos/admin — panel central (CRUD del catálogo; RLS aísla por negocio)
   demo-site/      @pedidos/demo-site — sitio público de prueba/demostración
-  site-<slug>/    @pedidos/site-<slug> — sitios de cliente (se crean a mano desde demo-site, ADR 0007)
+  site-<slug>/    @pedidos/site-<slug> — sitios de negocio (se crean a mano desde demo-site, ADR 0007)
 packages/
   core/           @pedidos/core — lógica y tipos compartidos (tipos, precios, tags, carrito)
   ui/             @pedidos/ui — estilos y bootstrap de storefront (`bootstrapStorefront`)
@@ -59,7 +59,7 @@ supabase/         migraciones (fuente de verdad del esquema) y tests de RLS
 - **Imports:** `@/*` → `src/*` dentro de cada app (para cruzar directorios en `src`); `./` mismo directorio; lo compartido por paquete (`@pedidos/core`, `@pedidos/ui`), nunca alias hacia `packages/*`; `ops/` es Node ESM con relativos `.js`. La dirección es solo apps→packages (`packages/*` nunca importa de `apps/*` ni de `ops/*`); se verifica en `check` con `rootDir` en `packages/*/tsconfig.json`.
 - **Estilos:** CSS nativo, BEM, tokens (`--color-*`, `--space-*`), `@layer base, tokens, components, utilities`; `<style>` scoped en `.astro` (README §14). Sin frameworks de estilos.
 - **React/Svelte/Vue** solo si una UI concreta lo justifica.
-- **Sitios públicos:** el tenant es una constante de build (`businessSlug` en `src/data/site.ts`); el catálogo se lee en runtime desde el navegador con la publishable key y RLS (README §13, ADR 0006). El slug no se renombra.
+- **Sitios públicos:** el negocio es una constante de build (`businessSlug` en `src/data/site.ts`); el catálogo se lee en runtime desde el navegador con la publishable key y RLS (README §13, ADR 0006). El slug no se renombra; excepción: el demo `negocio-demo`, que no tiene URLs públicas que preservar.
 - **Migraciones:** existe **una sola** migración (`supabase/migrations/20260925173317_init.sql`); los cambios de esquema se agregan a ese archivo, no se crean migraciones nuevas. Solo el desarrollador aplica (`supabase db push`).
 
 ## Proceso de trabajo
@@ -134,7 +134,7 @@ Solo para features riesgosas. El **brief** de `docs/plans/` absorbe la spec: **1
 - **Accesibilidad:** mínimo manual (teclado, foco visible, alt, labels, semántica); skill `web-design-guidelines` como checklist.
 - **Medición:** sin analytics; salud vía `ops/README.md` y dashboard de Cloudflare.
 
-## Tenant Management (ops)
+## Gestión de negocios (ops)
 
 CLI en `ops/`, desde la raíz: `provision`, `add-member`, `remove-member`, `update-business`, `delete-business`, `list`, `reset-password`, `gc-images`, `backup`, `set-panel-access`, `suspend-panel`, `resume-panel`. Requiere `SUPABASE_URL` + `SUPABASE_SECRET_KEY` en el `.env` raíz (secret key **solo** para `ops`). Procedimientos completos: `ops/README.md`.
 
@@ -143,7 +143,7 @@ CLI en `ops/`, desde la raíz: `provision`, `add-member`, `remove-member`, `upda
 - `README.md` — estado actual y decisiones de arquitectura.
 - `docs/adr/` — decisiones con contexto, consecuencias y alternativas.
 - `docs/plans/` — briefs y planes de features riesgosas (se borran al cerrar).
-- `ops/README.md` — runbook operativo (backups, tenants, GC, límites, deploy).
+- `ops/README.md` — runbook operativo (backups, negocios, GC, límites, deploy).
 - `supabase/migrations/` — fuente de verdad del esquema.
 - `.opencode/agent/` — agentes: `project-planner`, `plan-writer`, `reviewer`, `committer`, `supabase`.
 - `.opencode/command/` — comandos slash (`/commit`, `/db-reset`).
