@@ -16,13 +16,8 @@ export async function mountQr(root: HTMLElement, ctx: AppContext): Promise<void>
       h(
         'p',
         { class: 'empty' },
-        'Tu negocio todavía no tiene URL de sitio configurada. Pedile al operador que la fije con:',
-      ),
-      h(
-        'code',
-        { class: 'qr__cmd' },
-        `npm run ops -- update-business --slug ${ctx.business.slug} --site-url https://tu-dominio`,
-      ),
+        'Tu negocio todavía no tiene URL de sitio configurada. Contacta al operador.',
+      )
     );
     root.append(header, empty);
     return;
