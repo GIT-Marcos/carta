@@ -1,4 +1,4 @@
-import { allergenLabel, dietaryTagLabel, formatPrice } from '@pedidos/core';
+import { allergenLabel, dietaryTagLabel, formatPrice, isCategoryUnavailable } from '@pedidos/core';
 import type { CatalogOptionGroup, CatalogProduct, Presentation } from '@pedidos/core';
 import { h } from './dom';
 
@@ -28,6 +28,7 @@ export function openProductDetail(
   onAdd: (selection: ProductSelection) => void,
 ): void {
   const { product, presentations, optionGroups } = catalogProduct;
+  const categoryUnavailable = isCategoryUnavailable(catalogProduct);
   let selected: Presentation | null = presentations.find((presentation) => presentation.is_available) ?? presentations[0] ?? null;
   let quantity = 1;
 
@@ -175,6 +176,15 @@ export function openProductDetail(
   if (unavailable) {
     content.append(h('p', { class: 'card__badge' }, 'No disponible por ahora'));
   }
+  if (categoryUnavailable && catalogProduct.category) {
+    content.append(
+      h(
+        'p',
+        { class: 'card__badge' },
+        `La categoría "${catalogProduct.category.name}" no está disponible por ahora.`,
+      ),
+    );
+  }
 
   function refreshValidation(): void {
     let groupsOk = true;
@@ -183,7 +193,7 @@ export function openProductDetail(
       const { min_select: min, max_select: max } = optionGroup.group;
       if (count < min || (max != null && count > max)) groupsOk = false;
     }
-    addButton.disabled = unavailable || !groupsOk;
+    addButton.disabled = unavailable || categoryUnavailable || !groupsOk;
   }
 
   addButton.addEventListener('click', () => {

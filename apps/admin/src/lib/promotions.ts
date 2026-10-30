@@ -1,5 +1,6 @@
 import { createCrudSection } from './crud';
 import { supabase } from './supabase';
+import { statusContent } from './table-cells';
 import { h } from './ui';
 import {
   showFormError,
@@ -15,10 +16,25 @@ import {
   readString,
   readOptionalString,
   readNumber,
-  readBoolean,
+  readState,
   type SelectOption,
 } from './form';
-import { DAY_LABELS, daysSummary, formatPrice, promotionReferencePrice } from '@pedidos/core';
+import {
+  DAY_LABELS,
+  daysSummary,
+  evaluatePromotion,
+  formatPrice,
+  getPromotionStatus,
+  promotionReferencePrice,
+} from '@pedidos/core';
+import type {
+  CatalogIndex,
+  CatalogProduct,
+  CatalogPromotion,
+  PromotionItem,
+  PromotionStatus,
+} from '@pedidos/core';
+import { listCategories } from './categories';
 import { listProducts } from './products';
 import { listPresentations } from './presentations';
 import type { AppContext, Product, Promotion, Presentation } from './types';
@@ -45,14 +61,78 @@ interface PresentationOptionSets {
   priceByPresentation: Map<number, number>;
 }
 
-async function listPromotions(businessId: number): Promise<Promotion[]> {
-  const { data, error } = await supabase
-    .from(TABLE)
-    .select('id, business_id, name, description, days, price, is_active, is_available')
-    .eq('business_id', businessId)
-    .order('name');
-  if (error) throw error;
-  return (data ?? []) as Promotion[];
+interface PromotionRow extends Promotion {
+  itemCount: number;
+  referencePrice: number;
+  status: PromotionStatus;
+}
+
+async function listPromotions(businessId: number): Promise<PromotionRow[]> {
+  const [promotionsRes, itemsRes, categories, products, presentations] = await Promise.all([
+    supabase
+      .from(TABLE)
+      .select('id, business_id, name, description, days, price, is_active, is_available')
+      .eq('business_id', businessId)
+      .order('name'),
+    supabase
+      .from('promotion_items')
+      .select('promotion_id, presentation_id, quantity, business_id')
+      .eq('business_id', businessId),
+    listCategories(businessId),
+    listProducts(businessId),
+    listPresentations(businessId),
+  ]);
+  if (promotionsRes.error) throw promotionsRes.error;
+  if (itemsRes.error) throw itemsRes.error;
+
+  const promotions = (promotionsRes.data ?? []) as Promotion[];
+  const items = (itemsRes.data ?? []) as PromotionItem[];
+  const categoryById = new Map(categories.map((category) => [category.id, category]));
+  const presentationsByProduct = new Map<number, Presentation[]>();
+  for (const presentation of presentations) {
+    const list = presentationsByProduct.get(presentation.product_id) ?? [];
+    list.push(presentation);
+    presentationsByProduct.set(presentation.product_id, list);
+  }
+
+  const index: CatalogIndex = {
+    products: new Map(),
+    presentations: new Map(),
+    options: new Map(),
+  };
+  for (const product of products) {
+    const ownPresentations = presentationsByProduct.get(product.id) ?? [];
+    const catalogProduct: CatalogProduct = {
+      product,
+      category: product.category_id == null ? null : categoryById.get(product.category_id) ?? null,
+      presentations: ownPresentations,
+      optionGroups: [],
+    };
+    index.products.set(product.id, catalogProduct);
+    for (const presentation of ownPresentations) {
+      index.presentations.set(presentation.id, presentation);
+    }
+  }
+
+  const itemsByPromotion = new Map<number, PromotionItem[]>();
+  for (const item of items) {
+    const list = itemsByPromotion.get(item.promotion_id) ?? [];
+    list.push(item);
+    itemsByPromotion.set(item.promotion_id, list);
+  }
+
+  return promotions.map((promotion) => {
+    const entry: CatalogPromotion = {
+      promotion,
+      items: itemsByPromotion.get(promotion.id) ?? [],
+    };
+    return {
+      ...promotion,
+      itemCount: entry.items.length,
+      referencePrice: evaluatePromotion(entry, index).referencePrice,
+      status: getPromotionStatus(entry, index),
+    };
+  });
 }
 
 function daysEditor(selected: number[]): HTMLElement {
@@ -256,21 +336,46 @@ function buildForm(
 export async function mountPromotions(root: HTMLElement, ctx: AppContext): Promise<void> {
   const businessId = ctx.business.id;
 
-  await createCrudSection<Promotion, PromotionPayload>({
+  await createCrudSection<PromotionRow, PromotionPayload>({
     title: 'Promociones',
     addLabel: 'Nueva promoción',
     editLabel: 'Editar promoción',
     emptyLabel: 'No hay promociones todavía.',
+    entityLabel: 'promoción',
+    entityPlural: 'promociones',
     table: TABLE,
-    columns: ['Nombre', 'Precio', 'Días', 'Activa', 'Disponible', 'Acciones'],
-    list: (id) => listPromotions(id),
-    cells: (promotion) => [
-      h('td', {}, promotion.name),
-      h('td', {}, formatPrice(promotion.price)),
-      h('td', {}, daysSummary(promotion.days)),
-      h('td', {}, promotion.is_active ? 'Sí' : 'No'),
-      h('td', {}, promotion.is_available ? 'Sí' : 'No'),
+    columns: [
+      { label: 'Nombre' },
+      { label: 'Precio', align: 'end' },
+      { label: 'Días' },
+      { label: 'Estado' },
+      { label: 'Acciones' },
     ],
+    list: (id) => listPromotions(id),
+    cells: (promotion) => {
+      const nameCell = h(
+        'div',
+        {},
+        h('span', { class: 'table__primary' }, promotion.name),
+        h(
+          'span',
+          { class: 'table__meta' },
+          `${promotion.itemCount} ${promotion.itemCount === 1 ? 'ítem' : 'ítems'}`,
+        ),
+      );
+      const priceCell = h('div', {}, h('span', {}, formatPrice(promotion.price)));
+      if (promotion.referencePrice > 0) {
+        priceCell.append(
+          h('span', { class: 'table__meta' }, `Antes ${formatPrice(promotion.referencePrice)}`),
+        );
+      }
+      return [
+        { content: nameCell },
+        { content: priceCell },
+        { content: daysSummary(promotion.days) },
+        { content: statusContent(promotion.status) },
+      ];
+    },
     buildForm: async (promotion) => {
       const initialItems = promotion ? await loadInitialItems(promotion, businessId) : [];
       const presentationOptions = await loadPresentationOptions(
@@ -284,9 +389,10 @@ export async function mountPromotions(root: HTMLElement, ctx: AppContext): Promi
       description: readOptionalString(form, 'description'),
       days: readDays(form),
       price: readNumber(form, 'price'),
-      is_active: readBoolean(form, 'is_active'),
-      is_available: readBoolean(form, 'is_available'),
+      ...readState(form),
     }),
+    canActivate: (promotion) =>
+      promotion.itemCount === 0 ? 'Agregá al menos un ítem para activar.' : null,
     errorContext: 'promotion-save',
     save: async ({ form, entity, businessId: bid, payload }) => {
       const items = readPromotionItems(form).map((item) => ({

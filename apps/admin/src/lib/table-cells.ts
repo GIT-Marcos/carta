@@ -1,0 +1,82 @@
+import { h } from './ui';
+
+export interface StatusDisplay {
+  kind: 'published' | 'draft' | 'unavailable';
+  label: string;
+  reasons: string[];
+  warnings?: string[];
+}
+
+export function statusContent(status: StatusDisplay): HTMLElement {
+  const wrap = h('div', { class: 'table__status' });
+  wrap.append(h('span', { class: `state-badge state-badge--${status.kind}` }, status.label));
+  const notes = [...status.reasons, ...(status.warnings ?? [])];
+  if (notes.length > 0) {
+    wrap.append(h('span', { class: 'table__meta' }, notes.join(' · ')));
+  }
+  return wrap;
+}
+
+export interface TableActionItem {
+  label: string;
+  ariaLabel: string;
+  danger?: boolean;
+  onSelect: () => void;
+}
+
+export function tableActions(options: {
+  entityName: string;
+  onEdit: () => void;
+  items: TableActionItem[];
+}): HTMLElement {
+  const wrap = h('div', { class: 'table__actions' });
+  const edit = h(
+    'button',
+    { class: 'btn btn--link', type: 'button', 'aria-label': `Editar ${options.entityName}` },
+    'Editar',
+  );
+  edit.addEventListener('click', options.onEdit);
+  wrap.append(edit);
+
+  if (options.items.length === 0) return wrap;
+
+  const details = h('details', { class: 'row-menu' });
+  const summary = h(
+    'summary',
+    { class: 'row-menu__trigger', 'aria-label': `Más acciones para ${options.entityName}` },
+    '⋯',
+  );
+  const list = h('div', { class: 'row-menu__list' });
+  for (const item of options.items) {
+    const button = h(
+      'button',
+      {
+        class: `row-menu__item${item.danger ? ' row-menu__item--danger' : ''}`,
+        type: 'button',
+        'aria-label': item.ariaLabel,
+      },
+      item.label,
+    );
+    button.addEventListener('click', () => {
+      details.open = false;
+      item.onSelect();
+    });
+    list.append(button);
+  }
+  details.append(summary, list);
+  wrap.append(details);
+  return wrap;
+}
+
+export function emptyState(
+  message: string,
+  actionLabel: string,
+  onAction: () => void,
+): HTMLElement {
+  const wrap = h('div', { class: 'empty-state' });
+  wrap.append(h('p', { class: 'empty' }, message));
+  const action = h('button', { class: 'btn btn--primary', type: 'button' }, actionLabel);
+  action.addEventListener('click', onAction);
+  wrap.append(action);
+  return wrap;
+}

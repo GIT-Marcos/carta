@@ -28,20 +28,75 @@ export function confirmDelete(message: string): boolean {
   return window.confirm(message);
 }
 
-export function createTable(headers: string[], rows: HTMLElement[][]): HTMLTableElement {
+export interface TableColumn {
+  label: string;
+  className?: string;
+  align?: 'start' | 'end';
+}
+
+export interface TableCell {
+  content: Node | string;
+  className?: string;
+}
+
+export interface TableOptions {
+  caption: string;
+  columns: TableColumn[];
+  rows: TableCell[][];
+  rowHeader?: boolean;
+}
+
+function cellClass(column: TableColumn | undefined, cell?: TableCell): string | undefined {
+  const classes = [
+    column?.className,
+    cell?.className,
+    column?.align === 'end' ? 'table__cell--numeric' : undefined,
+  ].filter((value): value is string => Boolean(value));
+  return classes.length > 0 ? classes.join(' ') : undefined;
+}
+
+export function createTable(options: TableOptions): HTMLTableElement;
+export function createTable(headers: string[], rows: HTMLElement[][]): HTMLTableElement;
+export function createTable(
+  optionsOrHeaders: TableOptions | string[],
+  legacyRows?: HTMLElement[][],
+): HTMLTableElement {
   const table = h('table', { class: 'table' });
 
   const thead = h('thead');
   const headRow = h('tr');
-  for (const label of headers) {
-    headRow.append(h('th', { scope: 'col' }, label));
-  }
-  thead.append(headRow);
-
   const tbody = h('tbody');
+
+  if (Array.isArray(optionsOrHeaders)) {
+    for (const label of optionsOrHeaders) {
+      headRow.append(h('th', { scope: 'col' }, label));
+    }
+    for (const cells of legacyRows ?? []) {
+      const tr = h('tr');
+      for (const cell of cells) tr.append(cell);
+      tbody.append(tr);
+    }
+    table.append(thead, tbody);
+    return table;
+  }
+
+  const { caption, columns, rows, rowHeader } = optionsOrHeaders;
+  table.append(h('caption', { class: 'visually-hidden' }, caption));
+  for (const column of columns) {
+    headRow.append(h('th', { scope: 'col', class: cellClass(column) }, column.label));
+  }
   for (const cells of rows) {
     const tr = h('tr');
-    for (const cell of cells) tr.append(cell);
+    cells.forEach((cell, index) => {
+      const isRowHeader = rowHeader === true && index === 0;
+      tr.append(
+        h(
+          isRowHeader ? 'th' : 'td',
+          { scope: isRowHeader ? 'row' : undefined, class: cellClass(columns[index], cell) },
+          cell.content,
+        ),
+      );
+    });
     tbody.append(tr);
   }
 

@@ -21,6 +21,7 @@ export interface CatalogOptionGroup {
 
 export interface CatalogProduct {
   product: Product;
+  category: Category | null;
   presentations: Presentation[];
   optionGroups: CatalogOptionGroup[];
 }
@@ -119,6 +120,9 @@ export async function loadCatalog(
   const groups = (groupsRes.data ?? []) as OptionGroup[];
   const options = (optionsRes.data ?? []) as Option[];
 
+  const categoryById = new Map<number, Category>();
+  for (const category of categories) categoryById.set(category.id, category);
+
   const optionsByGroup = new Map<number, Option[]>();
   for (const option of options) {
     const list = optionsByGroup.get(option.option_group_id) ?? [];
@@ -137,6 +141,7 @@ export async function loadCatalog(
 
   const presentationsByProduct = new Map<number, Presentation[]>();
   for (const presentation of presentations) {
+    if (!presentation.is_active) continue;
     const list = presentationsByProduct.get(presentation.product_id) ?? [];
     list.push(presentation);
     presentationsByProduct.set(presentation.product_id, list);
@@ -149,6 +154,7 @@ export async function loadCatalog(
     if (ownPresentations.length === 0) continue;
     const catalogProduct: CatalogProduct = {
       product,
+      category: product.category_id == null ? null : categoryById.get(product.category_id) ?? null,
       presentations: ownPresentations,
       optionGroups: groupsByProduct.get(product.id) ?? [],
     };
@@ -231,6 +237,14 @@ export function promotionReferencePrice(
   return total;
 }
 
+export function isCategoryUnavailable(catalogProduct: CatalogProduct): boolean {
+  return (
+    catalogProduct.category !== null &&
+    catalogProduct.category.is_active &&
+    !catalogProduct.category.is_available
+  );
+}
+
 export function evaluatePromotion(
   entry: CatalogPromotion,
   index: CatalogIndex,
@@ -238,6 +252,7 @@ export function evaluatePromotion(
   const { promotion, items } = entry;
   const visibleItems: PromotionReferenceItem[] = [];
   const unavailableComponents: string[] = [];
+  const unavailableCategories = new Set<string>();
   let hiddenComponent = false;
 
   for (const item of items) {
@@ -246,6 +261,17 @@ export function evaluatePromotion(
     if (!presentation || !catalogProduct || !presentation.is_active || !catalogProduct.product.is_active) {
       hiddenComponent = true;
       continue;
+    }
+    if (catalogProduct.product.category_id != null) {
+      const category = catalogProduct.category;
+      if (!category || !category.is_active) {
+        hiddenComponent = true;
+        continue;
+      }
+      if (!category.is_available && !unavailableCategories.has(category.name)) {
+        unavailableCategories.add(category.name);
+        unavailableComponents.push(`Categoría "${category.name}" no disponible`);
+      }
     }
     visibleItems.push(item);
     if (!presentation.is_available || !catalogProduct.product.is_available) {
@@ -267,4 +293,41 @@ export function evaluatePromotion(
     unavailableComponents.length === 0;
 
   return { isSellable, referencePrice, unavailableComponents, hiddenComponent };
+}
+
+export type PromotionStatusKind = 'published' | 'draft' | 'unavailable';
+
+export interface PromotionStatus {
+  kind: PromotionStatusKind;
+  label: 'Publicada' | 'Borrador' | 'No disponible';
+  visible: boolean;
+  reasons: string[];
+}
+
+export function getPromotionStatus(
+  entry: CatalogPromotion,
+  index: CatalogIndex,
+  date: Date = new Date(),
+): PromotionStatus {
+  const { promotion, items } = entry;
+  const evaluation = evaluatePromotion(entry, index);
+  const visible = promotion.is_active && items.length > 0 && !evaluation.hiddenComponent;
+
+  if (!visible) {
+    const reasons: string[] = [];
+    if (!promotion.is_active) reasons.push('Promoción inactiva');
+    if (items.length === 0) reasons.push('Sin ítems');
+    if (evaluation.hiddenComponent) reasons.push('Componentes ocultos');
+    return { kind: 'draft', label: 'Borrador', visible: false, reasons };
+  }
+
+  if (!evaluation.isSellable) {
+    const reasons: string[] = [];
+    if (!promotion.is_available) reasons.push('Promoción no disponible');
+    reasons.push(...evaluation.unavailableComponents);
+    if (!isAvailableToday(promotion.days, date)) reasons.push('No disponible hoy');
+    return { kind: 'unavailable', label: 'No disponible', visible: true, reasons };
+  }
+
+  return { kind: 'published', label: 'Publicada', visible: true, reasons: [] };
 }

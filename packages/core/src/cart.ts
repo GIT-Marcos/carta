@@ -2,7 +2,7 @@
 // Precio, label y estado se resuelven del catálogo vigente vía resolveCart;
 // nunca se persisten precios (README §12).
 import type { Catalog, CatalogPromotion } from './catalog';
-import { evaluatePromotion, indexCatalog } from './catalog';
+import { evaluatePromotion, indexCatalog, isCategoryUnavailable } from './catalog';
 import type { OptionGroup, Presentation } from './types';
 import type { WhatsAppLine } from './whatsapp';
 
@@ -263,6 +263,7 @@ export function resolveCart(catalog: Catalog, list: CartItem[]): ResolvedCart {
         presentation.is_available &&
         catalogProduct.product.is_active &&
         catalogProduct.product.is_available &&
+        !isCategoryUnavailable(catalogProduct) &&
         optionsValid;
       if (!valid || !presentation || !catalogProduct) {
         dropped.push(item);

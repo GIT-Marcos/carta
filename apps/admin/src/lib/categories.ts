@@ -1,6 +1,8 @@
+import { getCategoryStatus } from './category-status';
 import { createCrudSection } from './crud';
 import { formatError } from './errors';
 import { supabase } from './supabase';
+import { statusContent } from './table-cells';
 import { h, reorderCell } from './ui';
 import {
   labeledField,
@@ -11,7 +13,7 @@ import {
   formErrorMessage,
   readString,
   readOptionalString,
-  readBoolean,
+  readState,
 } from './form';
 import type { AppContext, Category } from './types';
 
@@ -24,15 +26,33 @@ interface CategoryPayload {
   is_available: boolean;
 }
 
-export async function listCategories(businessId: number): Promise<Category[]> {
-  const { data, error } = await supabase
-    .from(TABLE)
-    .select('id, business_id, name, description, sort_order, is_active, is_available')
-    .eq('business_id', businessId)
-    .order('sort_order')
-    .order('name');
-  if (error) throw error;
-  return (data ?? []) as Category[];
+export interface CategoryRow extends Category {
+  productCount: number;
+}
+
+export async function listCategories(businessId: number): Promise<CategoryRow[]> {
+  const [categoriesRes, productsRes] = await Promise.all([
+    supabase
+      .from(TABLE)
+      .select('id, business_id, name, description, sort_order, is_active, is_available')
+      .eq('business_id', businessId)
+      .order('sort_order')
+      .order('name'),
+    supabase.from('products').select('category_id').eq('business_id', businessId),
+  ]);
+  if (categoriesRes.error) throw categoriesRes.error;
+  if (productsRes.error) throw productsRes.error;
+
+  const counts = new Map<number, number>();
+  for (const row of (productsRes.data ?? []) as { category_id: number | null }[]) {
+    if (row.category_id == null) continue;
+    counts.set(row.category_id, (counts.get(row.category_id) ?? 0) + 1);
+  }
+
+  return ((categoriesRes.data ?? []) as Category[]).map((category) => ({
+    ...category,
+    productCount: counts.get(category.id) ?? 0,
+  }));
 }
 
 function buildForm(category: Category | null): HTMLFormElement {
@@ -75,39 +95,58 @@ export async function mountCategories(root: HTMLElement, ctx: AppContext): Promi
     }
   }
 
-  await createCrudSection<Category, CategoryPayload>({
+  await createCrudSection<CategoryRow, CategoryPayload>({
     title: 'Categorías',
     addLabel: 'Nueva categoría',
     editLabel: 'Editar categoría',
     emptyLabel: 'No hay categorías todavía.',
+    entityLabel: 'categoría',
+    entityPlural: 'categorías',
     table: TABLE,
-    columns: ['Nombre', 'Orden', 'Activa', 'Disponible', 'Acciones'],
+    columns: [
+      { label: 'Nombre' },
+      { label: 'Orden' },
+      { label: 'Estado' },
+      { label: 'Acciones' },
+    ],
     list: (id) => listCategories(id),
     cells: (category, { rows, reload }) => {
       const index = rows.findIndex((row) => row.id === category.id);
-      return [
-        h('td', {}, category.name),
+      const nameCell = h(
+        'div',
+        {},
+        h('span', { class: 'table__primary' }, category.name),
         h(
-          'td',
-          {},
-          reorderCell({
-            label: category.name,
-            isFirst: index <= 0,
-            isLast: index === rows.length - 1,
-            onMove: (delta) => void moveCategory(category, index + delta, reload),
-          }),
+          'span',
+          { class: 'table__meta' },
+          `${category.productCount} ${category.productCount === 1 ? 'producto' : 'productos'}`,
         ),
-        h('td', {}, category.is_active ? 'Sí' : 'No'),
-        h('td', {}, category.is_available ? 'Sí' : 'No'),
+      );
+      const orderCell = h(
+        'div',
+        {},
+        h('span', { class: 'table__meta' }, `${index + 1}/${rows.length}`),
+        reorderCell({
+          label: category.name,
+          isFirst: index <= 0,
+          isLast: index === rows.length - 1,
+          onMove: (delta) => void moveCategory(category, index + delta, reload),
+        }),
+      );
+      return [
+        { content: nameCell },
+        { content: orderCell },
+        { content: statusContent(getCategoryStatus(category)) },
       ];
     },
     buildForm: (category) => buildForm(category),
     readPayload: (form) => ({
       name: readString(form, 'name'),
       description: readOptionalString(form, 'description'),
-      is_active: readBoolean(form, 'is_active'),
-      is_available: readBoolean(form, 'is_available'),
+      ...readState(form),
     }),
+    confirmDeactivate: (category) =>
+      `¿Desactivar la categoría "${category.name}"? Dejará de verse en el sitio junto con sus productos.`,
     afterDelete: async (_category, deletedBusinessId) => {
       const { error } = await supabase.rpc('normalize_product_order', {
         p_business_id: deletedBusinessId,

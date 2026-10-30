@@ -1,12 +1,16 @@
 import { supabase } from './supabase';
 import { formatError } from './errors';
 import type { AppErrorContext } from './errors';
-import { clearFormError, showFormError } from './form';
+import { bindActiveAvailability, clearFormError, showFormError } from './form';
+import { emptyState, tableActions } from './table-cells';
+import type { TableActionItem } from './table-cells';
 import { h, clear, confirmDelete, createTable, showFormDialog } from './ui';
+import type { TableCell, TableColumn } from './ui';
 import type { AppContext } from './types';
 
 export interface CrudEntity {
   id: number;
+  name: string;
   is_active: boolean;
   is_available: boolean;
 }
@@ -23,19 +27,23 @@ export interface CrudConfig<TEntity extends CrudEntity, TPayload> {
   addLabel: string;
   editLabel: string;
   emptyLabel: string;
+  entityLabel: string;
+  entityPlural: string;
   table: string;
-  columns: string[];
+  columns: TableColumn[];
   list(businessId: number): Promise<TEntity[]>;
   cells(
     entity: TEntity,
     helpers: { rows: TEntity[]; reload: () => Promise<void> },
-  ): HTMLElement[];
+  ): TableCell[];
   buildForm(
     entity: TEntity | null,
     businessId: number,
   ): HTMLFormElement | Promise<HTMLFormElement>;
   readPayload(form: HTMLFormElement): TPayload;
   deleteMessage(entity: TEntity): string;
+  canActivate?(entity: TEntity): string | null;
+  confirmDeactivate?(entity: TEntity): string;
   save?(args: CrudSaveArgs<TEntity, TPayload>): Promise<boolean | void>;
   errorContext?: AppErrorContext;
   afterDelete?(entity: TEntity, businessId: number): Promise<void>;
@@ -46,11 +54,36 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
 ): (root: HTMLElement, ctx: AppContext) => Promise<void> {
   return async (root, ctx) => {
     const businessId = ctx.business.id;
+    let errorBox: HTMLParagraphElement | null = null;
+    let busy = false;
 
-    function linkButton(label: string, onClick: () => void, extra = ''): HTMLButtonElement {
-      const button = h('button', { class: `btn btn--link ${extra}`, type: 'button' }, label);
-      button.addEventListener('click', onClick);
-      return button;
+    function showError(message: string): void {
+      if (!errorBox) return;
+      errorBox.textContent = message;
+      errorBox.hidden = false;
+    }
+
+    async function perform(action: () => Promise<void>): Promise<void> {
+      if (busy) return;
+      busy = true;
+      if (errorBox) {
+        errorBox.textContent = '';
+        errorBox.hidden = true;
+      }
+      const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('button'));
+      const disabledStates = buttons.map((button) => [button, button.disabled] as const);
+      for (const button of buttons) button.disabled = true;
+      try {
+        await action();
+      } catch (error) {
+        console.error('[admin:crud-action]', error);
+        showError(formatError(error, config.errorContext));
+        for (const [button, disabled] of disabledStates) button.disabled = disabled;
+        busy = false;
+        return;
+      }
+      busy = false;
+      await reload();
     }
 
     function renderHeader(): HTMLElement {
@@ -62,23 +95,90 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
     }
 
     function rowActions(entity: TEntity): HTMLElement {
-      const wrap = h('div', { class: 'table__actions' });
-      wrap.append(
-        linkButton('Editar', () => void openForm(entity)),
-        linkButton(entity.is_active ? 'Desactivar' : 'Activar', () =>
-          void toggle(entity, 'is_active'),
-        ),
-        linkButton(entity.is_available ? 'No disponible' : 'Disponible', () =>
-          void toggle(entity, 'is_available'),
-        ),
-        linkButton('Borrar', () => void remove(entity), 'btn--danger'),
-      );
-      return wrap;
+      const entityName = `${config.entityLabel} ${entity.name}`;
+      const items: TableActionItem[] = [];
+
+      if (entity.is_active) {
+        items.push(
+          {
+            label: 'Desactivar',
+            ariaLabel: `Desactivar ${entityName}`,
+            onSelect: () => void deactivate(entity),
+          },
+          {
+            label: entity.is_available ? 'Marcar no disponible' : 'Marcar disponible',
+            ariaLabel: entity.is_available
+              ? `Marcar no disponible la ${entityName}`
+              : `Marcar disponible la ${entityName}`,
+            onSelect: () => void setAvailability(entity, !entity.is_available),
+          },
+        );
+      } else if (config.canActivate?.(entity) == null) {
+        items.push({
+          label: 'Activar',
+          ariaLabel: `Activar ${entityName}`,
+          onSelect: () => void activate(entity),
+        });
+      }
+
+      items.push({
+        label: 'Borrar',
+        ariaLabel: `Borrar ${entityName}`,
+        danger: true,
+        onSelect: () => void remove(entity),
+      });
+
+      return tableActions({
+        entityName,
+        onEdit: () => void openForm(entity),
+        items,
+      });
+    }
+
+    async function deactivate(entity: TEntity): Promise<void> {
+      const message = config.confirmDeactivate?.(entity);
+      if (message && !window.confirm(message)) return;
+      await perform(async () => {
+        const { error } = await supabase
+          .from(config.table)
+          .update({ is_active: false, is_available: false })
+          .eq('id', entity.id)
+          .eq('business_id', businessId);
+        if (error) throw error;
+      });
+    }
+
+    async function activate(entity: TEntity): Promise<void> {
+      const blocked = config.canActivate?.(entity) ?? null;
+      if (blocked) {
+        showError(blocked);
+        return;
+      }
+      await perform(async () => {
+        const { error } = await supabase
+          .from(config.table)
+          .update({ is_active: true, is_available: false })
+          .eq('id', entity.id)
+          .eq('business_id', businessId);
+        if (error) throw error;
+      });
+    }
+
+    async function setAvailability(entity: TEntity, available: boolean): Promise<void> {
+      if (!entity.is_active) return;
+      await perform(async () => {
+        const { error } = await supabase
+          .from(config.table)
+          .update({ is_available: available })
+          .eq('id', entity.id)
+          .eq('business_id', businessId);
+        if (error) throw error;
+      });
     }
 
     async function reload(): Promise<void> {
       clear(root);
-      const errorBox = h('p', { class: 'form__error', role: 'alert' });
+      errorBox = h('p', { class: 'form__error', role: 'alert' });
       errorBox.hidden = true;
 
       let rows: TEntity[];
@@ -92,9 +192,15 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
         return;
       }
 
+      const count = h(
+        'p',
+        { class: 'toolbar__count', role: 'status' },
+        `${rows.length} ${rows.length === 1 ? config.entityLabel : config.entityPlural}`,
+      );
+
       const body =
         rows.length === 0
-          ? h('p', { class: 'empty' }, config.emptyLabel)
+          ? emptyState(config.emptyLabel, config.addLabel, () => void openForm(null))
           : h(
               'div',
               {
@@ -103,16 +209,18 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
                 'aria-label': config.title,
                 tabindex: '0',
               },
-              createTable(
-                config.columns,
-                rows.map((row) => [
+              createTable({
+                caption: config.title,
+                columns: config.columns,
+                rows: rows.map((row) => [
                   ...config.cells(row, { rows, reload }),
-                  h('td', {}, rowActions(row)),
+                  { content: rowActions(row) },
                 ]),
-              ),
+                rowHeader: true,
+              }),
             );
 
-      root.append(renderHeader(), errorBox, body);
+      root.append(renderHeader(), errorBox, count, body);
     }
 
     async function openForm(entity: TEntity | null): Promise<void> {
@@ -124,17 +232,27 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
         window.alert(formatError(error));
         return;
       }
+      bindActiveAvailability(form);
       const dialog = showFormDialog(entity ? config.editLabel : config.addLabel, form);
       form.querySelector('[data-cancel]')?.addEventListener('click', () => dialog.close());
 
+      let submitting = false;
       form.addEventListener('submit', async (event) => {
         event.preventDefault();
+        if (submitting) return;
         clearFormError(form);
+        const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+        submitting = true;
+        if (submit) submit.disabled = true;
         const payload = { business_id: businessId, ...config.readPayload(form) };
         try {
           if (config.save) {
             const handled = await config.save({ form, entity, businessId, payload });
-            if (handled === false) return;
+            if (handled === false) {
+              submitting = false;
+              if (submit) submit.disabled = false;
+              return;
+            }
           } else if (entity) {
             const { error } = await supabase
               .from(config.table)
@@ -151,53 +269,34 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
         } catch (error) {
           console.error('[admin:crud-save]', error);
           showFormError(form, formatError(error, config.errorContext));
+          submitting = false;
+          if (submit) submit.disabled = false;
         }
       });
-    }
-
-    async function toggle(entity: TEntity, field: 'is_active' | 'is_available'): Promise<void> {
-      try {
-        const { error } = await supabase
-          .from(config.table)
-          .update({ [field]: !entity[field] })
-          .eq('id', entity.id)
-          .eq('business_id', businessId);
-        if (error) throw error;
-      } catch (error) {
-        console.error('[admin:crud-toggle]', error);
-        window.alert(formatError(error, config.errorContext));
-      }
-      await reload();
     }
 
     async function remove(entity: TEntity): Promise<void> {
       if (!confirmDelete(config.deleteMessage(entity))) {
         return;
       }
-      try {
+      let afterDeleteError: string | null = null;
+      await perform(async () => {
         const { error } = await supabase
           .from(config.table)
           .delete()
           .eq('id', entity.id)
           .eq('business_id', businessId);
         if (error) throw error;
-      } catch (error) {
-        console.error('[admin:crud-delete]', error);
-        window.alert(formatError(error));
-        await reload();
-        return;
-      }
-      if (config.afterDelete) {
-        try {
-          await config.afterDelete(entity, businessId);
-        } catch (error) {
-          console.error('[admin:crud-reorder]', error);
-          window.alert(
-            `El borrado se completó, pero falló el reordenamiento: ${formatError(error)}`,
-          );
+        if (config.afterDelete) {
+          try {
+            await config.afterDelete(entity, businessId);
+          } catch (error) {
+            console.error('[admin:crud-reorder]', error);
+            afterDeleteError = `El borrado se completó, pero falló el reordenamiento: ${formatError(error)}`;
+          }
         }
-      }
-      await reload();
+      });
+      if (afterDeleteError) showError(afterDeleteError);
     }
 
     await reload();

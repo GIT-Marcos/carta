@@ -172,6 +172,33 @@ export function readBoolean(form: HTMLFormElement, name: string): boolean {
   return el instanceof HTMLInputElement ? el.checked : false;
 }
 
+export function readState(form: HTMLFormElement): { is_active: boolean; is_available: boolean } {
+  const isActive = readBoolean(form, 'is_active');
+  return {
+    is_active: isActive,
+    is_available: isActive ? readBoolean(form, 'is_available') : false,
+  };
+}
+
+export function bindActiveAvailability(form: HTMLFormElement): void {
+  const active = form.elements.namedItem('is_active');
+  const available = form.elements.namedItem('is_available');
+  if (!(active instanceof HTMLInputElement) || !(available instanceof HTMLInputElement)) return;
+
+  function sync(): void {
+    if (!(active instanceof HTMLInputElement) || !(available instanceof HTMLInputElement)) return;
+    if (active.checked) {
+      available.disabled = false;
+      return;
+    }
+    available.checked = false;
+    available.disabled = true;
+  }
+
+  active.addEventListener('change', sync);
+  sync();
+}
+
 export function readValues(form: HTMLFormElement, name: string): string[] {
   const inputs = form.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`);
   return Array.from(inputs)

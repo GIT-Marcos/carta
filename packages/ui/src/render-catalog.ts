@@ -6,6 +6,7 @@ import {
   formatPrice,
   indexCatalog,
   isAvailableToday,
+  isCategoryUnavailable,
 } from '@pedidos/core';
 import type {
   Catalog,
@@ -103,7 +104,10 @@ function productCard(catalogProduct: CatalogProduct, options: RenderOptions): HT
   }
   card.append(list);
 
-  const unavailable = !product.is_available || presentations.every((presentation) => !presentation.is_available);
+  const unavailable =
+    !product.is_available ||
+    presentations.every((presentation) => !presentation.is_available) ||
+    isCategoryUnavailable(catalogProduct);
   if (unavailable) {
     card.append(h('span', { class: 'card__badge' }, 'No disponible por ahora'));
   }

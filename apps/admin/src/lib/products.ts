@@ -1,3 +1,4 @@
+import { formatPrice } from '@pedidos/core';
 import { listCategories } from './categories';
 import { duplicateProduct } from './duplicate-product';
 import { formatError } from './errors';
@@ -24,7 +25,9 @@ import { mountProductEditor } from './product-editor';
 import { getProductStatus } from './product-status';
 import type { ProductStatus } from './product-status';
 import { supabase } from './supabase';
+import { emptyState, statusContent, tableActions } from './table-cells';
 import { h, clear, confirmDelete, createTable, reorderCell, showFormDialog } from './ui';
+import type { TableCell } from './ui';
 import { listPresentations } from './presentations';
 import type { AppContext, Category, Product, Presentation } from './types';
 
@@ -48,6 +51,8 @@ interface ProductRow extends FilterableProduct {
   status: ProductStatus;
   index: number;
   scopeLength: number;
+  activePresentationCount: number;
+  minimumPrice: number | null;
 }
 
 function readCategoryFilter(value: string): CategoryFilter {
@@ -242,9 +247,17 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
     }
 
     const rows = sorted.map((product): ProductRow => {
+      const productPresentations = presentationsByProduct.get(product.id) ?? [];
+      const activePresentations = productPresentations.filter(
+        (presentation) => presentation.is_active,
+      );
+      const minimumPrice =
+        activePresentations.length > 0
+          ? Math.min(...activePresentations.map((presentation) => Number(presentation.price)))
+          : null;
       const status = getProductStatus(
         product,
-        presentationsByProduct.get(product.id) ?? [],
+        productPresentations,
         categoryById.get(product.category_id ?? -1) ?? null,
       );
       return {
@@ -256,72 +269,64 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
         status,
         index: scopeIndexByProduct.get(product.id) ?? 0,
         scopeLength: scopeByCategory.get(product.category_id)?.length ?? 0,
+        activePresentationCount: activePresentations.length,
+        minimumPrice,
       };
     });
 
     return { rows, categories };
   }
 
-  function buildRowCells(row: ProductRow, filtersActive: boolean): HTMLElement[] {
-    const statusCell = h(
-      'td',
+  function buildRowCells(row: ProductRow, filtersActive: boolean): TableCell[] {
+    const metadata =
+      row.minimumPrice == null
+        ? 'Sin presentaciones activas'
+        : `Desde ${formatPrice(row.minimumPrice)} · ${row.activePresentationCount} ${
+            row.activePresentationCount === 1 ? 'presentación' : 'presentaciones'
+          }`;
+    const nameCell = h(
+      'div',
       {},
-      h('span', { class: `state-badge state-badge--${row.status.kind}` }, row.status.label),
+      h('span', { class: 'table__primary' }, row.product.name),
+      h('span', { class: 'table__meta' }, metadata),
     );
-    if (row.status.reasons.length > 0) {
-      statusCell.append(h('div', { class: 'form__status' }, row.status.reasons.join(' · ')));
-    }
 
-    const actionsCell = h('td', {});
-    const actions = h('div', { class: 'table__actions' });
-    const open = h(
-      'button',
-      {
-        class: 'btn btn--link',
-        type: 'button',
-        'aria-label': `Abrir producto ${row.product.name}`,
-      },
-      'Abrir',
+    const orderCell = h(
+      'div',
+      {},
+      h('span', { class: 'table__meta' }, `${row.index + 1}/${row.scopeLength}`),
+      reorderCell({
+        label: row.product.name,
+        isFirst: filtersActive || row.index <= 0,
+        isLast: filtersActive || row.index >= row.scopeLength - 1,
+        onMove: (delta) => void moveProduct(row.product, row.index + delta, renderList),
+      }),
     );
-    open.addEventListener('click', () => openEditor(row.product));
-    const duplicate = h(
-      'button',
-      {
-        class: 'btn btn--link',
-        type: 'button',
-        'aria-label': `Duplicar producto ${row.product.name}`,
-      },
-      'Duplicar',
-    );
-    duplicate.addEventListener('click', () => openDuplicateDialog(row.product));
-    const remove = h(
-      'button',
-      {
-        class: 'btn btn--link btn--danger',
-        type: 'button',
-        'aria-label': `Borrar producto ${row.product.name}`,
-      },
-      'Borrar',
-    );
-    remove.addEventListener('click', () => void removeProduct(row.product));
-    actions.append(open, duplicate, remove);
-    actionsCell.append(actions);
+
+    const actions = tableActions({
+      entityName: `producto ${row.product.name}`,
+      onEdit: () => openEditor(row.product),
+      items: [
+        {
+          label: 'Duplicar',
+          ariaLabel: `Duplicar producto ${row.product.name}`,
+          onSelect: () => openDuplicateDialog(row.product),
+        },
+        {
+          label: 'Borrar',
+          ariaLabel: `Borrar producto ${row.product.name}`,
+          danger: true,
+          onSelect: () => void removeProduct(row.product),
+        },
+      ],
+    });
 
     return [
-      h('td', {}, row.product.name),
-      h('td', {}, row.categoryName ?? '—'),
-      h(
-        'td',
-        {},
-        reorderCell({
-          label: row.product.name,
-          isFirst: filtersActive || row.index <= 0,
-          isLast: filtersActive || row.index >= row.scopeLength - 1,
-          onMove: (delta) => void moveProduct(row.product, row.index + delta, renderList),
-        }),
-      ),
-      statusCell,
-      actionsCell,
+      { content: nameCell },
+      { content: row.categoryName ?? 'Sin categoría' },
+      { content: orderCell },
+      { content: statusContent(row.status) },
+      { content: actions },
     ];
   }
 
@@ -351,10 +356,18 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
     }
 
     tableWrap.replaceChildren(
-      createTable(
-        ['Nombre', 'Categoría', 'Orden', 'Estado', 'Acciones'],
-        visible.map((row) => buildRowCells(row, filtersActive)),
-      ),
+      createTable({
+        caption: 'Productos',
+        columns: [
+          { label: 'Nombre' },
+          { label: 'Categoría' },
+          { label: 'Orden' },
+          { label: 'Estado' },
+          { label: 'Acciones' },
+        ],
+        rows: visible.map((row) => buildRowCells(row, filtersActive)),
+        rowHeader: true,
+      }),
     );
   }
 
@@ -408,7 +421,9 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
     }
 
     if (rows.length === 0) {
-      root.append(h('p', { class: 'empty' }, 'No hay productos todavía.'));
+      root.append(
+        emptyState('No hay productos todavía.', 'Nuevo producto', () => openEditor(null)),
+      );
       return;
     }
 
