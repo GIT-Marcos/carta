@@ -23,6 +23,7 @@ export interface BackupOptions {
 const COUNTED_TABLES = [
   'businesses',
   'business_memberships',
+  'business_hours',
   'categories',
   'products',
   'presentations',

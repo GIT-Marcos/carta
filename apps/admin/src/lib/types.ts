@@ -2,6 +2,8 @@ import type { Business } from '@pedidos/core';
 
 export type {
   Business,
+  BusinessHour,
+  BusinessHourInput,
   Category,
   Product,
   Presentation,

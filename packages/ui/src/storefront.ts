@@ -14,6 +14,7 @@ import {
   evaluatePromotion,
   getItems,
   indexCatalog,
+  loadBusinessHours,
   loadCatalog,
   removeItem,
   resolveBusiness,
@@ -40,6 +41,7 @@ import type { CartDrawerHandlers } from './cart-drawer';
 import { openProductDetail } from './product-detail';
 import { renderCatalog } from './render-catalog';
 import type { RenderOptions } from './render-catalog';
+import { renderHours } from './render-hours';
 import { renderShell } from './shell';
 import { storefrontErrorMessage } from './errors';
 import { clearStatus, setStatus } from './status';
@@ -141,6 +143,10 @@ export async function bootstrapStorefront(config: StorefrontConfig): Promise<voi
       return;
     }
     renderShell(business, { imageUrl });
+
+    void loadBusinessHours(supabase, business.id)
+      .then(renderHours)
+      .catch((error) => console.error('[storefront:hours]', error));
 
     const catalog = await loadCatalog(supabase, business.id);
     clearStatus();

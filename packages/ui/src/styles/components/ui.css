@@ -409,6 +409,29 @@
     text-align: center;
   }
 
+  .hours {
+    margin-top: var(--space-6);
+  }
+
+  .hours__title {
+    margin: 0 0 var(--space-2);
+    color: var(--color-text);
+    font-size: var(--font-size-md);
+    font-weight: 600;
+  }
+
+  .hours__list {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .hours__item {
+    margin: 0;
+  }
+
   .tags {
     display: flex;
     flex-wrap: wrap;

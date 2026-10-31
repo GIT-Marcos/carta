@@ -1,5 +1,7 @@
 export type {
   Business,
+  BusinessHour,
+  BusinessHourInput,
   Category,
   Product,
   Presentation,
@@ -11,7 +13,7 @@ export type {
   Allergen,
 } from './types';
 export { formatPrice } from './money';
-export { DAY_LABELS, daysSummary, isAvailableToday } from './days';
+export { DAY_LABELS, DAY_DISPLAY_ORDER, daysSummary, isAvailableToday } from './days';
 export { DIETARY_TAGS, ALLERGENS, dietaryTagLabel, allergenLabel } from './tags';
 export type { TagOption } from './tags';
 export { buildWhatsAppMessage, whatsappUrl } from './whatsapp';

@@ -2,6 +2,7 @@ import '@/components/ImageField';
 import { supabase } from './supabase';
 import { formatError } from './errors';
 import { h, clear, imageField } from './ui';
+import { mountBusinessHours } from './hours';
 import {
   labeledField,
   labeledBlock,
@@ -61,4 +62,5 @@ export async function mountBusiness(root: HTMLElement, ctx: AppContext): Promise
   });
 
   root.append(header, h('div', { class: 'card' }, form));
+  await mountBusinessHours(root, ctx);
 }

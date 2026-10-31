@@ -4,6 +4,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type {
   Business,
+  BusinessHour,
   Category,
   Option,
   OptionGroup,
@@ -331,4 +332,18 @@ export function getPromotionStatus(
   }
 
   return { kind: 'published', label: 'Publicada', visible: true, reasons: [] };
+}
+
+export async function loadBusinessHours(
+  supabase: SupabaseClient,
+  businessId: number,
+): Promise<BusinessHour[]> {
+  const { data, error } = await supabase
+    .from('business_hours')
+    .select('business_id, day_of_week, opens_at, closes_at')
+    .eq('business_id', businessId)
+    .order('day_of_week')
+    .order('opens_at');
+  if (error) throw error;
+  return (data ?? []) as BusinessHour[];
 }

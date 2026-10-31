@@ -51,6 +51,8 @@ Separación: un backend compartido, un panel central y un sitio a medida por neg
 
 El esquema completo vive en `supabase/migrations/` (fuente de verdad); esta sección resume las decisiones de diseño.
 
+- `business_hours` guarda intervalos semanales de atención por negocio (una fila = un turno; 0=domingo…6=sábado; `closes_at < opens_at` cruza medianoche; día sin filas = cerrado; negocio sin filas = sin horarios publicados); es informativo, sin timezone ni feriados.
+
 # 9. Catálogo
 
 El modelo separa el **producto** (sin precio; un plato es un ejemplo) de la **presentación** (forma vendible, con precio). Un producto sin presentaciones no es vendible y no se muestra. Categorías opcionales. Comidas y bebidas son la misma entidad.
@@ -86,6 +88,8 @@ No se almacenan pedidos. Flujo: catálogo → carrito → mensaje generado → W
 
 Cada sitio a medida es un build estático: el build produce el **shell** (HTML/CSS, branding, metadata, SEO base) y el **catálogo no se congela**: se consulta en **runtime desde el navegador** contra Supabase con la publishable key, scopeado por `business_id`. La RLS anon es la frontera de visibilidad; la disponibilidad la interpreta el sitio (§11). Los cambios del panel se reflejan al instante. Los grupos de opciones se renderizan con validación min/max en el cliente (§9).
 
+Los horarios (`business_hours`) también se leen en runtime desde el navegador con la publishable key y RLS, y se muestran en el footer; un fallo de esa query no impide el catálogo.
+
 El negocio se identifica con `businessSlug` horneado en el build (`src/data/site.ts`, ADR 0006). No hay copias del catálogo que sincronizar: sitio y admin leen/escriben la misma fuente.
 
 # 14. Estilos
@@ -97,6 +101,8 @@ CSS nativo (sin frameworks, CSS-in-JS ni preprocesadores), BEM (`.card__title`, 
 # 15. Panel
 
 CRUD orientado al negocio: productos, categorías, presentaciones y promociones (listar, crear, editar, borrar, activar/desactivar, disponibilidad, precios, días).
+
+La sección “Negocio” incluye un editor semanal de horarios: 7 días en orden lunes–domingo, varios turnos por día, guardado transaccional vía `save_business_hours`.
 
 En promociones, el selector de presentaciones se agrupa por producto con label `Producto — Presentación · precio` y estado (`(inactiva)`, `(no disponible)`, `(producto inactivo)`, `(producto no disponible)`); las presentaciones inactivas ya seleccionadas siguen visibles y editables. El formulario muestra `Suma de partes: $X` de forma informativa (misma fórmula que el sitio) y no bloquea ni advierte por el precio. Una promoción activa sin items no se guarda, y las presentaciones repetidas se agregan en una sola fila con la cantidad sumada. Si falla la carga inicial de items o presentaciones, el modal no se abre y la composición existente queda intacta.
 

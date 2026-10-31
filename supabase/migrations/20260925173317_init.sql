@@ -188,6 +188,21 @@ create table public.options (
   constraint options_price_check check (price_delta >= -9999999.99)
 );
 
+create table public.business_hours (
+  business_id bigint not null references public.businesses(id) on delete cascade,
+  day_of_week integer not null,
+  opens_at time not null,
+  closes_at time not null,
+  constraint business_hours_pkey primary key (business_id, day_of_week, opens_at),
+  constraint business_hours_day_check check (day_of_week between 0 and 6),
+  constraint business_hours_time_check check (opens_at <> closes_at)
+);
+
+comment on table public.business_hours is
+  'Intervalos semanales de atención: una fila = un turno. day_of_week 0=domingo … 6=sábado y es el día de inicio; closes_at < opens_at cruza medianoche. Horas locales del negocio (sin timezone). Día sin filas = cerrado; negocio sin filas = sin horarios publicados.';
+comment on column public.business_hours.day_of_week is
+  'Convención JS Date.getDay(): 0=domingo … 6=sábado, igual que promotions.days y packages/core/src/days.ts.';
+
 -- ── Helpers internos de autorización (schema NO expuesto al API) ──
 -- Fuente única del predicado de membresía y del gate panel_access_enabled.
 -- SECURITY DEFINER con chequeo explícito de auth.uid() adentro; solo authenticated
@@ -418,6 +433,7 @@ alter table public.promotions enable row level security;
 alter table public.promotion_items enable row level security;
 alter table public.option_groups enable row level security;
 alter table public.options enable row level security;
+alter table public.business_hours enable row level security;
 
 -- Tenants: lectura pública del negocio + solo miembros
 create policy "businesses public read" on public.businesses
@@ -538,6 +554,15 @@ create policy "members manage own options" on public.options
   using (private.can_manage(business_id))
   with check (private.can_manage(business_id));
 
+-- Horarios: lectura pública (igual que el catálogo) y gestión por miembros.
+create policy "hours public read" on public.business_hours
+  for select to anon using (true);
+
+create policy "members manage own hours" on public.business_hours
+  for all to authenticated
+  using (private.can_manage(business_id))
+  with check (private.can_manage(business_id));
+
 -- Integridad diferida: una promo activa no puede quedar sin items al commit.
 create constraint trigger promotions_require_items
   after insert or update of is_active on public.promotions
@@ -614,6 +639,7 @@ as $$
   delete from public.presentations where business_id = p_business_id;
   delete from public.products where business_id = p_business_id;
   delete from public.categories where business_id = p_business_id;
+  delete from public.business_hours where business_id = p_business_id;
   delete from public.businesses where id = p_business_id;
 $$;
 
@@ -716,6 +742,103 @@ $$;
 
 revoke all on function public.save_promotion(bigint, bigint, text, text, integer[], numeric, boolean, boolean, jsonb) from public, anon;
 grant execute on function public.save_promotion(bigint, bigint, text, text, integer[], numeric, boolean, boolean, jsonb) to authenticated;
+
+-- ── Guardado transaccional de horarios (admin) ────────
+-- Reemplaza la semana completa del negocio. Payload: array de
+-- { day_of_week, opens_at, closes_at }; null/'null'/[] borra todos.
+-- Los intervalos se comparan semiabiertos sobre la línea de tiempo semanal
+-- (desplazamientos ±10080 min cubren el cruce sábado→domingo).
+create or replace function public.save_business_hours(
+  p_business_id bigint,
+  p_hours jsonb
+)
+returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_hours jsonb;
+  v_item jsonb;
+begin
+  if not coalesce(private.can_manage(p_business_id), false) then
+    raise exception 'No tenés permiso para editar los horarios de este negocio.';
+  end if;
+
+  if p_hours is null or jsonb_typeof(p_hours) = 'null' then
+    v_hours := '[]'::jsonb;
+  elsif jsonb_typeof(p_hours) <> 'array' then
+    raise exception 'Los horarios deben ser una lista.';
+  else
+    v_hours := p_hours;
+  end if;
+
+  for v_item in select value from jsonb_array_elements(v_hours)
+  loop
+    if case
+         when jsonb_typeof(v_item->'day_of_week') = 'number' then
+           (v_item->>'day_of_week')::numeric between 0 and 6
+           and (v_item->>'day_of_week')::numeric = trunc((v_item->>'day_of_week')::numeric)
+         else false
+       end is not true then
+      raise exception 'Día inválido: usá valores de 0 (domingo) a 6 (sábado).';
+    end if;
+
+    if not coalesce(
+         jsonb_typeof(v_item->'opens_at') = 'string'
+         and (v_item->>'opens_at') ~ '^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$'
+         and jsonb_typeof(v_item->'closes_at') = 'string'
+         and (v_item->>'closes_at') ~ '^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$',
+         false
+       ) then
+      raise exception 'Horario inválido: usá el formato HH:MM.';
+    end if;
+
+    if (v_item->>'opens_at')::time = (v_item->>'closes_at')::time then
+      raise exception 'El inicio y el fin de un turno no pueden ser iguales.';
+    end if;
+  end loop;
+
+  if exists (
+    with spans as (
+      select
+        (item->>'day_of_week')::numeric::integer as day_of_week,
+        extract(epoch from (item->>'opens_at')::time) / 60 as opens_min,
+        extract(
+          epoch from ((item->>'closes_at')::time - (item->>'opens_at')::time)
+        ) / 60 as duration_min
+      from jsonb_array_elements(v_hours) as item
+    ), expanded as (
+      select
+        row_number() over () as idx,
+        day_of_week * 1440 + opens_min as start_min,
+        day_of_week * 1440 + opens_min + ((duration_min + 1440) % 1440) as end_min
+      from spans
+    )
+    select 1
+    from expanded a
+    join expanded b on a.idx < b.idx
+    cross join (values (-10080), (0), (10080)) as shifts(minutes)
+    where a.start_min < b.end_min + shifts.minutes
+      and b.start_min + shifts.minutes < a.end_min
+  ) then
+    raise exception 'Hay horarios superpuestos: revisá los turnos que cruzan medianoche.';
+  end if;
+
+  delete from public.business_hours where business_id = p_business_id;
+
+  insert into public.business_hours (business_id, day_of_week, opens_at, closes_at)
+  select
+    p_business_id,
+    (item->>'day_of_week')::numeric::integer,
+    (item->>'opens_at')::time,
+    (item->>'closes_at')::time
+  from jsonb_array_elements(v_hours) as item;
+end;
+$$;
+
+revoke all on function public.save_business_hours(bigint, jsonb) from public, anon;
+grant execute on function public.save_business_hours(bigint, jsonb) to authenticated;
 
 -- ── Orden del catálogo: RPCs ───────────────────────────
 -- Reordenan/densifican el scope completo (0..N-1) en una transacción. El cliente

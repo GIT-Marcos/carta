@@ -107,3 +107,16 @@ export interface Option {
   sort_order: number;
   is_active: boolean;
 }
+
+export interface BusinessHour {
+  business_id: number;
+  day_of_week: number;
+  opens_at: string; // HH:MM:SS (PostgREST)
+  closes_at: string;
+}
+
+export interface BusinessHourInput {
+  day_of_week: number;
+  opens_at: string; // HH:MM
+  closes_at: string;
+}

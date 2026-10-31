@@ -43,9 +43,9 @@ npm run ops -- backup --out "<carpeta-fuera-del-repo>"
 
 **Artefactos y alcance:**
 
-- `data.sql`: dump data-only de `public` (`businesses`, `business_memberships`, `categories`, `products`, `presentations`, `promotions`, `promotion_items`, `option_groups`, `options`). Sin schema, sin `auth`, sin `storage`.
+- `data.sql`: dump data-only de `public` (`businesses`, `business_memberships`, `business_hours`, `categories`, `products`, `presentations`, `promotions`, `promotion_items`, `option_groups`, `options`). Sin schema, sin `auth`, sin `storage`.
 - `users.json`: todos los usuarios Auth con `id`, `email`, `created_at` y `last_sign_in_at`, y todas las membresías con `user_id`, `email`, `business_id` y `business_slug`. Sin passwords ni metadata.
-- `manifest.json`: `created_at`, `project_ref`, `supabase_cli_version`, bytes/SHA-256 de `data.sql` y `users.json`, y `row_counts` de las 9 tablas.
+- `manifest.json`: `created_at`, `project_ref`, `supabase_cli_version`, bytes/SHA-256 de `data.sql` y `users.json`, y `row_counts` de las 10 tablas.
 
 **Frecuencia y retención:** mensual y antes de cambios de esquema o `delete-business`; RPO 30 días. Sin borrado automático: conservar como mínimo la última copia mensual; las anteriores quedan a criterio del operador.
 
@@ -60,10 +60,10 @@ npm run ops -- backup --out "<carpeta-fuera-del-repo>"
 Solo se puede volver a un backup manual. Para el remoto se necesita `psql` (o ejecutar `data.sql` desde un contenedor/entorno con PostgreSQL). Para probarlo localmente: levantar el stack (§11), aplicar la migración con `supabase db reset` y cargar el archivo con `docker exec` si no hay `psql`.
 
 1. **Aplicar el esquema** con las migraciones antes de cargar datos: `supabase link --project-ref <nuevo-ref>` y `supabase db push`.
-2. **Preparar la base:** el data-only inserta IDs explícitos y no borra datos. Restaurar solo sobre un proyecto nuevo con las 9 tablas vacías; si ya hay filas, hay conflictos de PK/unique y `--single-transaction` revierte todo. Para reemplazar datos existentes, respaldar y vaciar las 9 tablas antes de cargar (el dump incluye los `setval` de secuencias):
+2. **Preparar la base:** el data-only inserta IDs explícitos y no borra datos. Restaurar solo sobre un proyecto nuevo con las 10 tablas vacías; si ya hay filas, hay conflictos de PK/unique y `--single-transaction` revierte todo. Para reemplazar datos existentes, respaldar y vaciar las 10 tablas antes de cargar (el dump incluye los `setval` de secuencias):
 
    ```sql
-   truncate table public.businesses, public.business_memberships, public.categories, public.products, public.presentations, public.promotions, public.promotion_items, public.option_groups, public.options restart identity cascade;
+   truncate table public.businesses, public.business_memberships, public.business_hours, public.categories, public.products, public.presentations, public.promotions, public.promotion_items, public.option_groups, public.options restart identity cascade;
    ```
 3. **Recrear/remappear usuarios** desde `users.json`:
    - **Opción A (recomendada):** crear las cuentas con el **mismo UUID** vía Admin API (`admin.auth.admin.createUser({ id, email })`; el Dashboard y `ops add-member` no permiten fijar el UUID). Así `business_memberships.user_id` sigue válido sin remapeo.
@@ -86,7 +86,7 @@ Solo se puede volver a un backup manual. Para el remoto se necesita `psql` (o ej
    ```sql
    select m.user_id, m.business_id from public.business_memberships m left join auth.users u on u.id = m.user_id where u.id is null;
    ```
-7. **Verificar conteos y RLS:** comparar las 9 tablas contra `manifest.json` y confirmar que tengan RLS y las policies de la migración. `npm run test:db` asume base limpia e IDs fijos: correrlo sobre un `supabase db reset` limpio, no sobre una base restaurada con datos.
+7. **Verificar conteos y RLS:** comparar las 10 tablas contra `manifest.json` y confirmar que tengan RLS y las policies de la migración. `npm run test:db` asume base limpia e IDs fijos: correrlo sobre un `supabase db reset` limpio, no sobre una base restaurada con datos.
 
    ```sql
    select relname from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relrowsecurity order by relname;
