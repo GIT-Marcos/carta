@@ -775,12 +775,14 @@ begin
 
   for v_item in select value from jsonb_array_elements(v_hours)
   loop
-    if case
-         when jsonb_typeof(v_item->'day_of_week') = 'number' then
-           (v_item->>'day_of_week')::numeric between 0 and 6
-           and (v_item->>'day_of_week')::numeric = trunc((v_item->>'day_of_week')::numeric)
-         else false
-       end is not true then
+    if (
+      case
+        when jsonb_typeof(v_item->'day_of_week') = 'number' then
+          (v_item->>'day_of_week')::numeric between 0 and 6
+          and (v_item->>'day_of_week')::numeric = trunc((v_item->>'day_of_week')::numeric)
+        else false
+      end
+    ) is not true then
       raise exception 'Día inválido: usá valores de 0 (domingo) a 6 (sábado).';
     end if;
 
