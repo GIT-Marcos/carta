@@ -104,24 +104,39 @@ function renderPanelSuspended(root: HTMLElement, business: Business): void {
 
 function renderShell(root: HTMLElement, business: Business): void {
   const brand = h('div', { class: 'app-shell__brand' }, business.name);
+  let dirty = false;
+  let activeId: string | null = null;
   const ctx: AppContext = {
     business,
     updateBusinessName: (name) => {
       brand.textContent = name;
+    },
+    setDirty: (value) => {
+      dirty = value;
     },
   };
   const buttons = new Map<string, HTMLButtonElement>();
   const content = h('section', { class: 'section', id: 'section-root' });
 
   function activate(id: string): void {
+    if (activeId === id) return;
     const section = sections.find((s) => s.id === id);
     if (!section) return;
+    if (dirty && !window.confirm('Tenés cambios sin guardar en los horarios. ¿Salir igual?')) return;
+    dirty = false;
+    activeId = id;
     for (const [key, button] of buttons) {
       button.classList.toggle('nav__item--active', key === id);
     }
     content.replaceChildren(h('p', { class: 'empty' }, 'Cargando…'));
     void section.mount(content, ctx);
   }
+
+  window.addEventListener('beforeunload', (event) => {
+    if (!dirty) return;
+    event.preventDefault();
+    event.returnValue = '';
+  });
 
   const nav = h('nav', { class: 'nav' });
   for (const section of sections) {

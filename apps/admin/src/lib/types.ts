@@ -18,4 +18,5 @@ export type {
 export interface AppContext {
   business: Business;
   updateBusinessName: (name: string) => void;
+  setDirty: (dirty: boolean) => void;
 }

@@ -104,7 +104,7 @@ CSS nativo (sin frameworks, CSS-in-JS ni preprocesadores), BEM (`.card__title`, 
 
 CRUD orientado al negocio: productos, categorías, presentaciones y promociones (listar, crear, editar, borrar, activar/desactivar, disponibilidad, precios, días).
 
-La sección “Negocio” incluye un editor semanal de horarios: 7 días en orden lunes–domingo, varios turnos por día, guardado transaccional vía `save_business_hours`.
+La sección “Negocio” incluye un editor semanal de horarios: 7 días en orden lunes–domingo, varios turnos por día, copia de un día a otros, validación en cliente de superposiciones y guardado transaccional vía save_business_hours con aviso de cambios sin guardar.
 
 En promociones, el selector de presentaciones se agrupa por producto con label `Producto — Presentación · precio` y estado (`(inactiva)`, `(no disponible)`, `(producto inactivo)`, `(producto no disponible)`); las presentaciones inactivas ya seleccionadas siguen visibles y editables. El formulario muestra `Suma de partes: $X` de forma informativa (misma fórmula que el sitio) y no bloquea ni advierte por el precio. Una promoción activa sin items no se guarda, y las presentaciones repetidas se agregan en una sola fila con la cantidad sumada. Si falla la carga inicial de items o presentaciones, el modal no se abre y la composición existente queda intacta.
 
