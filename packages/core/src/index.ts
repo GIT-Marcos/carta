@@ -12,6 +12,7 @@ export type {
   DietaryTag,
   Allergen,
 } from './types';
+export { normalizeSearchText } from './text';
 export { formatPrice } from './money';
 export { DAY_LABELS, DAY_DISPLAY_ORDER, daysSummary, isAvailableToday } from './days';
 export { DIETARY_TAGS, ALLERGENS, dietaryTagLabel, allergenLabel } from './tags';
@@ -20,6 +21,7 @@ export { buildWhatsAppMessage, whatsappUrl } from './whatsapp';
 export type { WhatsAppLine } from './whatsapp';
 export { storagePublicUrl } from './storage';
 export * from './catalog';
+export * from './catalog-filter';
 export * from './cart';
 export { classifyBaseError } from './errors';
 export type { BaseError, BaseErrorKind } from './errors';

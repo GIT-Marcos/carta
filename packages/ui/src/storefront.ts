@@ -31,6 +31,7 @@ import type {
   Business,
   CartItem,
   Catalog,
+  CatalogFilterResult,
   CatalogProduct,
   CatalogPromotion,
   ResolvedLine,
@@ -38,6 +39,7 @@ import type {
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { renderCartDrawer, setCartCount } from './cart-drawer';
 import type { CartDrawerHandlers } from './cart-drawer';
+import { mountCatalogFilters, NO_MATCHES_MESSAGE } from './catalog-filters';
 import { openProductDetail } from './product-detail';
 import { renderCatalog } from './render-catalog';
 import type { RenderOptions } from './render-catalog';
@@ -156,7 +158,13 @@ export async function bootstrapStorefront(config: StorefrontConfig): Promise<voi
       onProductClick: (catalogProduct) => addPresentation(catalogProduct, imageUrl),
       onPromotionClick: (entry) => addPromotion(catalog, entry),
     };
-    renderCatalog(catalogEl, catalog, options);
+    const renderResults = (resultsEl: HTMLElement, result: CatalogFilterResult): void => {
+      renderCatalog(resultsEl, result, {
+        ...options,
+        emptyMessage: result.active ? NO_MATCHES_MESSAGE : undefined,
+      });
+    };
+    mountCatalogFilters(catalogEl, catalog, renderResults);
 
     // El catálogo es un snapshot de la página: después de esta limpieza no puede
     // haber nuevos descartes dentro del listener. Por eso setItems se llama una sola vez, acá.

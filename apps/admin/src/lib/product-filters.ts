@@ -1,3 +1,4 @@
+import { normalizeSearchText } from '@pedidos/core';
 import type { ProductStatusKind } from './product-status';
 
 export type CategoryFilter = 'all' | 'none' | number;
@@ -24,15 +25,11 @@ export function hasActiveFilters(filters: ProductFilters): boolean {
   return filters.query.trim() !== '' || filters.category !== 'all' || filters.status !== 'all';
 }
 
-function normalizeText(value: string): string {
-  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-}
-
 export function filterProducts<T extends FilterableProduct>(
   items: readonly T[],
   filters: ProductFilters,
 ): T[] {
-  const query = normalizeText(filters.query.trim());
+  const query = normalizeSearchText(filters.query.trim());
 
   return items.filter((item) => {
     if (filters.category === 'none' && item.categoryId != null) return false;
@@ -42,7 +39,8 @@ export function filterProducts<T extends FilterableProduct>(
 
     const categoryText = item.categoryName ?? (item.categoryId == null ? 'Sin categoría' : '');
     return (
-      normalizeText(item.name).includes(query) || normalizeText(categoryText).includes(query)
+      normalizeSearchText(item.name).includes(query) ||
+      normalizeSearchText(categoryText).includes(query)
     );
   });
 }

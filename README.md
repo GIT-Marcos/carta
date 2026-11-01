@@ -58,7 +58,7 @@ El esquema completo vive en `supabase/migrations/` (fuente de verdad); esta secc
 El modelo separa el **producto** (sin precio; un plato es un ejemplo) de la **presentación** (forma vendible, con precio). Un producto sin presentaciones no es vendible y no se muestra. Categorías opcionales. Comidas y bebidas son la misma entidad.
 
 - **Grupos de opciones** por producto: `min_select` (0 opcional, ≥1 obligatorio) y `max_select` (`null` sin límite); opciones con `price_delta` (0/±) e `is_default`. No se reutilizan ni se anidan. El carrito calcula `presentación + Σ price_delta` (§12). Decisión: ADR 0009.
-- **Etiquetas** predefinidas `dietary_tags` y `allergens` (etiquetas en el sitio, §13). La lista vive en `packages/core/src/tags.ts` y en el check de la migración.
+- **Etiquetas** predefinidas `dietary_tags` y `allergens` (etiquetas en el sitio, §13). La lista vive en `packages/core/src/tags.ts` y en el check de la migración. Además de mostrarse en las tarjetas, alimentan la **búsqueda y los filtros del sitio** (§13): las dietas se **incluyen** (AND) y los alérgenos se **excluyen**. Sin “puede contener” ni filtrado por componentes (mejora separada).
 - **Orden**: `categories.sort_order` por negocio y `products.sort_order` por categoría (`category_id` nulo = "Sin categoría"). Ascendente, sin unique; lo mantiene el panel con flechas vía RPC (`reorder_category`, `reorder_product`) y los ítems nuevos van al final. Orden denso (0..N-1): el hueco queda hasta el próximo movimiento. Al borrar una categoría, su catálogo pasa a "Sin categoría" ordenado alfabéticamente como bloque final (`normalize_product_order`; descarta el orden manual de ese scope).
 
 # 10. Promociones
@@ -89,6 +89,8 @@ No se almacenan pedidos. Flujo: catálogo → carrito → mensaje generado → W
 Cada sitio a medida es un build estático: el build produce el **shell** (HTML/CSS, branding, metadata, SEO base) y el **catálogo no se congela**: se consulta en **runtime desde el navegador** contra Supabase con la publishable key, scopeado por `business_id`. La RLS anon es la frontera de visibilidad; la disponibilidad la interpreta el sitio (§11). Los cambios del panel se reflejan al instante. Los grupos de opciones se renderizan con validación min/max en el cliente (§9).
 
 Los horarios (`business_hours`) también se leen en runtime desde el navegador con la publishable key y RLS, y se muestran en el footer; un fallo de esa query no impide el catálogo.
+
+En el catálogo, `@pedidos/ui` monta dentro de `#catalog` una barra de búsqueda (con “Limpiar” y chips de criterios activos) y un diálogo de filtros; el contrato DOM del sitio no cambia. El filtrado es **client-side sobre el snapshot** ya cargado (0 requests extra): búsqueda por tokens, sin distinguir acentos ni mayúsculas, sobre nombre de producto o categoría; coincidir con una categoría mantiene la sección completa. Las dietas **incluyen** (todas las seleccionadas) y los alérgenos **excluyen** si el producto declara cualquiera de los seleccionados (“filtra hacia ocultar”); el diálogo incluye un aviso de que las declaraciones son del negocio. Con cualquier criterio activo las promociones se ocultan (no tienen etiquetas) y vuelven al limpiar. Los filtros son efímeros: se resetean al recargar (sin URL ni localStorage).
 
 El negocio se identifica con `businessSlug` horneado en el build (`src/data/site.ts`, ADR 0006). No hay copias del catálogo que sincronizar: sitio y admin leen/escriben la misma fuente.
 

@@ -19,6 +19,7 @@ import { h, clear } from './dom';
 
 export interface RenderOptions {
   imageUrl: (path: string | null) => string | null;
+  emptyMessage?: string;
   onProductClick?: (product: CatalogProduct) => void;
   onPromotionClick?: (promotion: CatalogPromotion) => void;
 }
@@ -257,6 +258,8 @@ export function renderCatalog(root: HTMLElement, catalog: Catalog, options: Rend
     catalog.categories.length === 0 &&
     catalog.uncategorized.length === 0
   ) {
-    root.append(h('p', { class: 'status' }, 'No hay productos disponibles por ahora.'));
+    root.append(
+      h('p', { class: 'status' }, options.emptyMessage ?? 'No hay productos disponibles por ahora.'),
+    );
   }
 }
