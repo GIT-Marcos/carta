@@ -4,8 +4,8 @@ import { supabase } from './supabase';
 
 export const QR_RENDER_SIZE = 1024;
 const QR_QUIET_ZONE = 4;
-const LOGO_BADGE_RATIO = 0.2;
-const LOGO_BADGE_PADDING_RATIO = 0.12;
+const LOGO_BADGE_RATIO = 0.35;
+const LOGO_BADGE_PADDING_RATIO = 0.03;
 const LOGO_MAX_PIXELS = 256;
 
 export interface QrLogo {
@@ -48,17 +48,21 @@ export async function loadQrLogo(logoPath: string | null): Promise<QrLogo | null
   }
 }
 
-export function renderQrContent(siteUrl: string, logo: QrLogo | null): string {
+export function renderQrContent(
+  siteUrl: string,
+  logo: QrLogo | null,
+  quietZone = QR_QUIET_ZONE,
+): string {
   const qr = QRCode.create(siteUrl, { errorCorrectionLevel: 'H' });
   const size = qr.modules.size;
-  const total = size + QR_QUIET_ZONE * 2;
+  const total = size + quietZone * 2;
   const scale = QR_RENDER_SIZE / total;
 
   let modules = '';
   for (let row = 0; row < size; row += 1) {
     for (let col = 0; col < size; col += 1) {
       if (qr.modules.get(row, col)) {
-        modules += `M${col + QR_QUIET_ZONE} ${row + QR_QUIET_ZONE}h1v1h-1z`;
+        modules += `M${col + quietZone} ${row + quietZone}h1v1h-1z`;
       }
     }
   }

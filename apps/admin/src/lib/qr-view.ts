@@ -82,7 +82,7 @@ export async function mountQr(root: HTMLElement, ctx: AppContext): Promise<void>
 
   const picture = h('div', { class: 'qr__picture' });
   picture.setAttribute('role', 'img');
-  picture.setAttribute('aria-label', `Placa A6 con el QR del catálogo: ${siteUrl}`);
+  picture.setAttribute('aria-label', `Placa con el QR del catálogo: ${siteUrl}`);
   picture.innerHTML = placa.svg;
 
   const downloadButton = (
@@ -135,7 +135,7 @@ export async function mountQr(root: HTMLElement, ctx: AppContext): Promise<void>
     h(
       'div',
       { class: 'qr__group' },
-      h('h3', { class: 'qr__group-label' }, 'Placa A6'),
+      h('h3', { class: 'qr__group-label' }, 'Placa'),
       h('div', { class: 'qr__actions' }, placaSvgButton, placaPngButton),
       h('p', { class: 'qr__hint' }, 'SVG para imprenta · PNG para digital'),
     ),
