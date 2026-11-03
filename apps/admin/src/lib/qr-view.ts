@@ -105,21 +105,21 @@ export async function mountQr(root: HTMLElement, ctx: AppContext): Promise<void>
   };
 
   const placaSvgButton = downloadButton(
-    'Descargar placa SVG',
+    'Descargar placa formato SVG',
     `qr-${business.slug}-placa.svg`,
     () => svgBlob(placa.svg),
     true,
   );
   const placaPngButton = downloadButton(
-    'Descargar placa PNG',
+    'Descargar placa formato PNG',
     `qr-${business.slug}-placa.png`,
     async () => (await fetch(placa.pngDataUrl)).blob(),
   );
-  const qrSvgButton = downloadButton('Descargar QR SVG', `qr-${business.slug}.svg`, () =>
+  const qrSvgButton = downloadButton('Descargar QR formato SVG', `qr-${business.slug}.svg`, () =>
     svgBlob(qr.svg),
   );
   const qrPngButton = downloadButton(
-    'Descargar QR PNG',
+    'Descargar QR formato PNG',
     `qr-${business.slug}.png`,
     async () => (await fetch(qr.pngDataUrl)).blob(),
   );
@@ -135,14 +135,14 @@ export async function mountQr(root: HTMLElement, ctx: AppContext): Promise<void>
     h(
       'div',
       { class: 'qr__group' },
-      h('h3', { class: 'qr__group-label' }, 'Placa'),
+      h('h3', { class: 'qr__group-label' }, 'Placa completa'),
       h('div', { class: 'qr__actions' }, placaSvgButton, placaPngButton),
       h('p', { class: 'qr__hint' }, 'SVG para imprenta · PNG para digital'),
     ),
     h(
       'div',
       { class: 'qr__group' },
-      h('h3', { class: 'qr__group-label' }, 'QR solo'),
+      h('h3', { class: 'qr__group-label' }, 'Código QR solo'),
       h('div', { class: 'qr__actions' }, qrSvgButton, qrPngButton),
     ),
     status,
