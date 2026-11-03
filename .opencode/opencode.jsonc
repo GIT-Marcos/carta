@@ -35,6 +35,9 @@
     },
     "plan": {
       "permission": {
+        "edit": {
+          "*": "deny"
+        },
         "task": {
           "*": "deny",
           "explore": "allow",
@@ -49,7 +52,14 @@
           "*": "deny",
           "docs/plans/*-brief.md": "allow"
         },
-        "bash": "ask",
+        "bash": {
+          "*": "ask",
+          "git commit*": "deny",
+          "git push*": "deny",
+          "supabase db push*": "deny",
+          "supabase db reset*": "deny",
+          "supabase link*": "deny"
+        },
         "task": {
           "*": "deny",
           "explore": "allow"
