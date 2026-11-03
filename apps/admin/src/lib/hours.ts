@@ -131,8 +131,8 @@ function createDayEditor(day: number, existing: BusinessHour[]): DayEditor {
   error.hidden = true;
   const copyHint = h(
     'span',
-    { class: 'visually-hidden', id: `hours-${day}-copy-hint` },
-    'Completá los turnos del día para copiar el horario.',
+    { class: 'hours__copy-hint', id: `hours-${day}-copy-hint` },
+    'Corregí los turnos del día para copiar el horario.',
   );
   copyHint.hidden = true;
   const fieldset = h('fieldset', { class: 'hours__day' });
@@ -212,7 +212,7 @@ function formatDaySchedule(day: HoursDayInput): string {
 
 function formatDayState(day: HoursDayInput): string {
   if (day.rows.length === 0) return 'Cerrado';
-  if (!isCopyableDay(day)) return 'Turnos incompletos';
+  if (!isCopyableDay(day)) return 'Turnos con errores';
   return formatDaySchedule(day);
 }
 
@@ -352,10 +352,8 @@ export async function mountBusinessHours(root: HTMLElement, ctx: AppContext): Pr
       editor.copy.disabled = busy || !copyable;
       editor.copyHint.hidden = !showCopyHint;
       if (showCopyHint) {
-        editor.copy.setAttribute('title', 'Completá los turnos del día para copiar el horario.');
         editor.copy.setAttribute('aria-describedby', `hours-${editor.day}-copy-hint`);
       } else {
-        editor.copy.removeAttribute('title');
         editor.copy.removeAttribute('aria-describedby');
       }
       for (const row of editor.rows) {

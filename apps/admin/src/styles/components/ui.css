@@ -514,6 +514,19 @@
     padding: var(--space-2) var(--space-3);
   }
 
+  .hours__copy-hint {
+    display: block;
+    margin: var(--space-2) 0 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .hours__copy:disabled {
+    color: var(--color-text-muted);
+    cursor: not-allowed;
+    text-decoration: none;
+  }
+
   .hours__copy-form {
     display: grid;
     gap: var(--space-3);

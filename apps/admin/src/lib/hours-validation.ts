@@ -59,14 +59,7 @@ function hasErrors(row: HoursRowValidation): boolean {
 }
 
 export function isCopyableDay(day: HoursDayInput): boolean {
-  if (day.rows.length === 0) return false;
-  const starts = new Set<string>();
-  for (const row of day.rows) {
-    if (row.opens_at === '' || row.closes_at === '') return false;
-    if (row.opens_at === row.closes_at) return false;
-    starts.add(row.opens_at);
-  }
-  return starts.size === day.rows.length;
+  return day.rows.length > 0 && validateHours([day]).valid;
 }
 
 interface Span {
