@@ -7,11 +7,8 @@ export interface HoursRowInput {
 
 export interface HoursDayInput {
   day: number; // 0=domingo … 6=sábado
-  open: boolean;
   rows: HoursRowInput[];
 }
-
-// open: false conserva filas en el modelo pero no se validan ni se envían al payload.
 
 export interface HoursRowValidation {
   index: number;
@@ -27,8 +24,8 @@ export interface HoursDayValidation {
 
 export interface HoursValidationFocus {
   day: number;
-  row: number | null; // null = día abierto sin turnos
-  field: 'opens_at' | 'closes_at' | null;
+  row: number;
+  field: 'opens_at' | 'closes_at';
 }
 
 export interface HoursValidationResult {
@@ -62,7 +59,7 @@ function hasErrors(row: HoursRowValidation): boolean {
 }
 
 export function isCopyableDay(day: HoursDayInput): boolean {
-  if (day.open !== true || day.rows.length === 0) return false;
+  if (day.rows.length === 0) return false;
   const starts = new Set<string>();
   for (const row of day.rows) {
     if (row.opens_at === '' || row.closes_at === '') return false;
@@ -87,24 +84,16 @@ export function validateHours(days: readonly HoursDayInput[]): HoursValidationRe
   const results: HoursDayValidation[] = days.map((day) => ({
     day: day.day,
     messages: [],
-    rows: day.open
-      ? day.rows.map((_, index) => ({
-          index,
-          messages: [],
-          invalidFields: [],
-        }))
-      : [],
+    rows: day.rows.map((_, index) => ({
+      index,
+      messages: [],
+      invalidFields: [],
+    })),
   }));
 
   days.forEach((day, dayIndex) => {
-    if (!day.open) return;
     const result = results[dayIndex];
     const label = dayLabel(day.day);
-
-    if (day.rows.length === 0) {
-      result.messages.push(`El día ${label} está abierto: agregá al menos un horario.`);
-      return;
-    }
 
     day.rows.forEach((row, rowIndex) => {
       const rowResult = result.rows[rowIndex];
@@ -156,7 +145,6 @@ export function validateHours(days: readonly HoursDayInput[]): HoursValidationRe
 
   const spans: Span[] = [];
   days.forEach((day, dayIndex) => {
-    if (!day.open) return;
     day.rows.forEach((row, rowIndex) => {
       if (row.opens_at === '' || row.closes_at === '') return;
       const opensMin = toMinutes(row.opens_at);
@@ -205,13 +193,6 @@ export function validateHours(days: readonly HoursDayInput[]): HoursValidationRe
 
   let firstInvalid: HoursValidationFocus | null = null;
   for (const result of results) {
-    if (result.rows.length === 0) {
-      if (result.messages.length > 0) {
-        firstInvalid = { day: result.day, row: null, field: null };
-        break;
-      }
-      continue;
-    }
     const row = result.rows.find(hasErrors);
     if (row) {
       firstInvalid = { day: result.day, row: row.index, field: row.invalidFields[0] ?? 'opens_at' };

@@ -474,11 +474,7 @@
     gap: var(--space-3);
   }
 
-  .hours__toggle {
-    margin-bottom: 0;
-  }
-
-  .hours__toggle-state {
+  .hours__state {
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
   }

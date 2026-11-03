@@ -21,11 +21,11 @@ interface HourRow {
 interface DayEditor {
   day: number;
   fieldset: HTMLFieldSetElement;
-  open: HTMLInputElement;
-  toggleState: HTMLSpanElement;
+  state: HTMLSpanElement;
   intervals: HTMLDivElement;
   add: HTMLButtonElement;
   copy: HTMLButtonElement;
+  copyHint: HTMLSpanElement;
   error: HTMLParagraphElement;
   rows: HourRow[];
 }
@@ -85,19 +85,14 @@ function appendRow(
   editor.rows.push(row);
   reindex(editor);
   updateOvernight(row);
+  syncDay(editor);
   return row;
 }
 
-function syncOpen(editor: DayEditor): void {
-  const isOpen = editor.open.checked;
-  editor.intervals.hidden = !isOpen;
-  editor.add.disabled = !isOpen;
-  editor.toggleState.textContent = isOpen ? 'Abierto' : 'Cerrado';
-  for (const row of editor.rows) {
-    row.start.disabled = !isOpen;
-    row.end.disabled = !isOpen;
-    row.remove.disabled = !isOpen;
-  }
+function syncDay(editor: DayEditor): void {
+  const hasRows = editor.rows.length > 0;
+  editor.state.textContent = hasRows ? 'Abierto' : 'Cerrado';
+  editor.copy.hidden = !hasRows;
 }
 
 function removeRow(editor: DayEditor, row: HourRow): void {
@@ -107,14 +102,12 @@ function removeRow(editor: DayEditor, row: HourRow): void {
   reindex(editor);
   const next = editor.rows[index];
   (next ? next.start : editor.add).focus();
+  syncDay(editor);
 }
 
 function createDayEditor(day: number, existing: BusinessHour[]): DayEditor {
   const dayName = DAY_LABELS[day];
-  const openId = `hours-${day}-open`;
-  const open = h('input', { type: 'checkbox', id: openId });
-  open.checked = existing.length > 0;
-  const toggleState = h('span', { class: 'hours__toggle-state' }, open.checked ? 'Abierto' : 'Cerrado');
+  const stateLabel = h('span', { class: 'hours__state' });
   const intervals = h('div', { class: 'hours__intervals' });
   const copy = h(
     'button',
@@ -136,6 +129,12 @@ function createDayEditor(day: number, existing: BusinessHour[]): DayEditor {
   );
   const error = h('p', { class: 'hours__day-error', id: `hours-${day}-error` });
   error.hidden = true;
+  const copyHint = h(
+    'span',
+    { class: 'visually-hidden', id: `hours-${day}-copy-hint` },
+    'Completá los turnos del día para copiar el horario.',
+  );
+  copyHint.hidden = true;
   const fieldset = h('fieldset', { class: 'hours__day' });
   fieldset.dataset.day = String(day);
   fieldset.append(
@@ -143,31 +142,34 @@ function createDayEditor(day: number, existing: BusinessHour[]): DayEditor {
     h(
       'div',
       { class: 'hours__day-header' },
-      h(
-        'div',
-        { class: 'checkbox-field hours__toggle' },
-        open,
-        h('label', { for: openId }, 'Abierto'),
-      ),
-      toggleState,
+      stateLabel,
       h('div', { class: 'hours__day-actions' }, copy, add),
     ),
     error,
     intervals,
+    copyHint,
   );
 
-  const state: DayEditor = { day, fieldset, open, toggleState, intervals, add, copy, error, rows: [] };
+  const state: DayEditor = {
+    day,
+    fieldset,
+    state: stateLabel,
+    intervals,
+    add,
+    copy,
+    copyHint,
+    error,
+    rows: [],
+  };
 
-  open.addEventListener('change', () => syncOpen(state));
   add.addEventListener('click', () => {
-    if (!state.open.checked) return;
     appendRow(state).start.focus();
   });
 
   for (const hour of existing) {
     appendRow(state, { opens_at: hour.opens_at, closes_at: hour.closes_at });
   }
-  syncOpen(state);
+  syncDay(state);
 
   return state;
 }
@@ -175,7 +177,6 @@ function createDayEditor(day: number, existing: BusinessHour[]): DayEditor {
 function readDay(editor: DayEditor): HoursDayInput {
   return {
     day: editor.day,
-    open: editor.open.checked,
     rows: editor.rows.map((row) => ({
       opens_at: row.start.value,
       closes_at: row.end.value,
@@ -186,7 +187,6 @@ function readDay(editor: DayEditor): HoursDayInput {
 function cloneModel(model: HoursDayInput[]): HoursDayInput[] {
   return model.map((day) => ({
     day: day.day,
-    open: day.open,
     rows: day.rows.map((row) => ({ opens_at: row.opens_at, closes_at: row.closes_at })),
   }));
 }
@@ -195,7 +195,6 @@ function serializeModel(model: HoursDayInput[]): string {
   return JSON.stringify(
     model.map((day) => ({
       day: day.day,
-      open: day.open,
       rows: day.rows.map((row) => [row.opens_at, row.closes_at]),
     })),
   );
@@ -204,6 +203,7 @@ function serializeModel(model: HoursDayInput[]): string {
 function clearRows(editor: DayEditor): void {
   for (const row of editor.rows) row.el.remove();
   editor.rows = [];
+  syncDay(editor);
 }
 
 function formatDaySchedule(day: HoursDayInput): string {
@@ -211,9 +211,8 @@ function formatDaySchedule(day: HoursDayInput): string {
 }
 
 function formatDayState(day: HoursDayInput): string {
-  if (!day.open) return 'Cerrado';
-  if (day.rows.length === 0) return 'Abierto, sin turnos';
-  if (!isCopyableDay(day)) return 'Abierto, turnos incompletos';
+  if (day.rows.length === 0) return 'Cerrado';
+  if (!isCopyableDay(day)) return 'Turnos incompletos';
   return formatDaySchedule(day);
 }
 
@@ -276,7 +275,7 @@ export async function mountBusinessHours(root: HTMLElement, ctx: AppContext): Pr
   const startHint = h(
     'p',
     { class: 'hours__hint hours__hint--start' },
-    'Marcá los días que abrís y agregá al menos un turno.',
+    'Agregá al menos un turno en los días que abrís.',
   );
   const allClosedNotice = h(
     'p',
@@ -285,7 +284,7 @@ export async function mountBusinessHours(root: HTMLElement, ctx: AppContext): Pr
   );
 
   function updateNotices(): void {
-    const allClosed = editors.every((editor) => !editor.open.checked);
+    const allClosed = editors.every((editor) => editor.rows.length === 0);
     allClosedNotice.hidden = !allClosed;
     startHint.hidden = !(startedEmpty && allClosed);
   }
@@ -332,36 +331,37 @@ export async function mountBusinessHours(root: HTMLElement, ctx: AppContext): Pr
     syncControls();
   }
 
-  function normalizeClosedDays(): void {
-    for (const editor of editors) {
-      if (!editor.open.checked) clearRows(editor);
-    }
-  }
-
   function applyModel(model: HoursDayInput[]): void {
     for (const editor of editors) {
       const day = model.find((current) => current.day === editor.day);
       if (!day) continue;
-      editor.open.checked = day.open;
       clearRows(editor);
       for (const row of day.rows) {
         appendRow(editor, { opens_at: row.opens_at, closes_at: row.closes_at });
       }
-      syncOpen(editor);
+      syncDay(editor);
     }
     updateNotices();
   }
 
   function syncControls(): void {
     for (const editor of editors) {
-      const isOpen = editor.open.checked;
-      editor.open.disabled = busy;
-      editor.add.disabled = busy || !isOpen;
-      editor.copy.disabled = busy || !(isOpen && isCopyableDay(readDay(editor)));
+      const copyable = isCopyableDay(readDay(editor));
+      const showCopyHint = editor.rows.length > 0 && !copyable;
+      editor.add.disabled = busy;
+      editor.copy.disabled = busy || !copyable;
+      editor.copyHint.hidden = !showCopyHint;
+      if (showCopyHint) {
+        editor.copy.setAttribute('title', 'Completá los turnos del día para copiar el horario.');
+        editor.copy.setAttribute('aria-describedby', `hours-${editor.day}-copy-hint`);
+      } else {
+        editor.copy.removeAttribute('title');
+        editor.copy.removeAttribute('aria-describedby');
+      }
       for (const row of editor.rows) {
-        row.start.disabled = busy || !isOpen;
-        row.end.disabled = busy || !isOpen;
-        row.remove.disabled = busy || !isOpen;
+        row.start.disabled = busy;
+        row.end.disabled = busy;
+        row.remove.disabled = busy;
       }
     }
     save.disabled = busy || !isDirty();
@@ -422,10 +422,6 @@ export async function mountBusinessHours(root: HTMLElement, ctx: AppContext): Pr
     if (!focus || !result.firstInvalid) return;
     const editor = editorByDay.get(result.firstInvalid.day);
     if (!editor) return;
-    if (result.firstInvalid.row === null) {
-      editor.add.focus();
-      return;
-    }
     const row = editor.rows[result.firstInvalid.row];
     if (!row) return;
     (result.firstInvalid.field === 'closes_at' ? row.end : row.start).focus();
@@ -437,12 +433,11 @@ export async function mountBusinessHours(root: HTMLElement, ctx: AppContext): Pr
       if (day === source.day) continue;
       const editor = editorByDay.get(day);
       if (!editor) continue;
-      editor.open.checked = true;
       clearRows(editor);
       for (const row of sourceDay.rows) {
         appendRow(editor, { opens_at: row.opens_at, closes_at: row.closes_at });
       }
-      syncOpen(editor);
+      syncDay(editor);
     }
     updateNotices();
     updateDirtyState();
@@ -554,6 +549,7 @@ export async function mountBusinessHours(root: HTMLElement, ctx: AppContext): Pr
       if (fieldset?.dataset.day !== undefined) clearDayValidation(Number(fieldset.dataset.day));
     }
     clearFormError(hoursForm);
+    updateNotices();
     updateDirtyState();
     syncControls();
   }
@@ -572,6 +568,7 @@ export async function mountBusinessHours(root: HTMLElement, ctx: AppContext): Pr
     }
     clearDayValidation(editor.day);
     clearFormError(hoursForm);
+    updateNotices();
     updateDirtyState();
     syncControls();
   }
@@ -586,11 +583,6 @@ export async function mountBusinessHours(root: HTMLElement, ctx: AppContext): Pr
     const fieldset = button.closest<HTMLElement>('.hours__day');
     const editor = editorByDay.get(Number(fieldset?.dataset.day));
     if (editor) openCopyDialog(editor);
-  });
-  hoursForm.addEventListener('change', (event) => {
-    if (event.target instanceof HTMLInputElement && event.target.closest('.hours__toggle')) {
-      updateNotices();
-    }
   });
   discard.addEventListener('click', () => {
     if (busy || !isDirty()) return;
@@ -608,7 +600,6 @@ export async function mountBusinessHours(root: HTMLElement, ctx: AppContext): Pr
   function buildPayload(model: HoursDayInput[]): BusinessHourInput[] {
     const payload: BusinessHourInput[] = [];
     for (const day of model) {
-      if (!day.open) continue;
       for (const row of day.rows) {
         payload.push({
           day_of_week: day.day,
@@ -639,7 +630,6 @@ export async function mountBusinessHours(root: HTMLElement, ctx: AppContext): Pr
       });
       if (error) throw error;
       if (!hoursForm.isConnected) return;
-      normalizeClosedDays();
       savedModel = cloneModel(readModel());
       snapshot = serializeModel(savedModel);
       ctx.setDirty(false);
