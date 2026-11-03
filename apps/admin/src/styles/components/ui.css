@@ -693,30 +693,40 @@
     justify-items: start;
   }
 
-  .qr__name {
-    margin: 0;
-  }
-
   .qr__picture {
-    inline-size: min(100%, 17rem);
+    inline-size: min(100%, 20rem);
     padding: var(--space-2);
     background: var(--color-surface);
+    border: 1px solid var(--color-border);
   }
 
-  .qr__picture svg {
+  .qr__picture > svg {
     display: block;
     inline-size: 100%;
     height: auto;
   }
 
-  .qr__url {
+  .qr__group {
+    display: grid;
+    gap: var(--space-2);
+    justify-self: stretch;
+  }
+
+  .qr__group-label {
     margin: 0;
     color: var(--color-text-muted);
-    word-break: break-all;
+    font-size: var(--font-size-sm);
+  }
+
+  .qr__hint {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
   }
 
   .qr__actions {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-3);
   }
 
