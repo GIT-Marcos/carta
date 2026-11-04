@@ -149,14 +149,30 @@ Escalera de acción: <60 % normal; 60–79 % observar; 80–89 % actuar (GC de h
 
 ### 9. Negocio de desarrollo (demo)
 
-Sin seed SQL: el negocio y su usuario se crean con `ops provision`, y el catálogo se carga desde el panel.
+El escaparate `negocio-demo` ("Forno de Barrio") se crea/actualiza con el seed manual `supabase/seeds/negocio-demo.sql`: negocio, 5 categorías, 22 productos, 55 presentaciones, 6 grupos de opciones, 21 opciones, 3 promociones y 12 turnos. Es idempotente por claves naturales y apunta siempre a `slug = 'negocio-demo'` (nunca por ID). No se auto-ejecuta: no es `supabase/seed.sql`, no está en `[db.seed]` y `supabase start`/`supabase db reset` no lo aplican.
 
-```bash
-npm run ops -- provision --slug negocio-demo --name "Cliente Demo" --email demo@pedidos.tests --password '<dev-password>' --whatsapp +5491122334455 --instagram clientedemo
-```
+Secuencia:
+
+1. Backup antes de tocar el remoto:
+
+   ```bash
+   npm run ops -- backup --out "<carpeta-fuera-del-repo>"
+   ```
+
+2. Ejecutar el seed con `psql "<SESSION_POOLER_URL>" --single-transaction -v ON_ERROR_STOP=1 -f supabase/seeds/negocio-demo.sql` o pegar el bloque `DO` completo en MCP/SQL editor. No usar `supabase db reset --remote`.
+
+3. Auth y membresía van aparte con `ops provision` (repetible e idempotente). Usar los mismos valores del seed para no pisar el contenido:
+
+   ```bash
+   npm run ops -- provision --slug negocio-demo --name "Forno de Barrio" --email demo@pedidos.tests --password '<dev-password>' --whatsapp +5491122334455 --instagram clientedemo
+   ```
 
 - `--password` (dev-only) evita los rate limits de invitación por email.
-- Repetible e idempotente: no duplica negocio ni membresía.
+- Si `provision` se ejecuta **antes** del seed, el negocio ya existe y el seed no completa `site_url` (solo se setea en el alta). En ese caso: `npm run ops -- update-business --slug negocio-demo --site-url https://pedidos-demo.pages.dev`. La secuencia recomendada es seed → provision.
+- Fotos: **22 de producto + 1 logo**, manuales desde el panel. El seed deja `image_path`/`logo_path` en null en el alta y no los incluye en los updates; re-ejecutarlo no borra fotos ni logo.
+- Re-ejecutar el seed vuelve a fijar `name`, `whatsapp` e `instagram` con los valores del fixture; `site_url`, `logo_path` y `panel_access_*` no se tocan.
+- Claves naturales: renombrar una categoría/producto/presentación/opción/promoción crea filas nuevas; el seed no borra filas obsoletas (se limpian desde el panel). Reemplaza los items de las promociones y la semana de horarios del demo; el orden de presentaciones por `id` no se reordena en una base existente.
+- No aplicar sobre la base local de pgTAP sin `supabase db reset` después: la suite asume base limpia.
 
 ### 10. Deploy de sitios (Cloudflare Pages)
 
