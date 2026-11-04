@@ -1,6 +1,7 @@
 import { formatPrice } from '@pedidos/core';
 import { formatError } from './errors';
 import { checkboxField, numberInput, textInput } from './form';
+import { MAX_PRICE } from './limits';
 import { supabase } from './supabase';
 import { h, clear, confirmDelete, createTable } from './ui';
 import { listPresentations } from './presentations';
@@ -43,7 +44,7 @@ export async function mountProductPresentations(
   newName.dataset.field = 'new-name';
   newName.setAttribute('aria-label', 'Nombre de la nueva presentación');
 
-  const newPrice = numberInput('new-price', null, 0, '1');
+  const newPrice = numberInput('new-price', null, 0, '1', MAX_PRICE);
   newPrice.dataset.field = 'new-price';
   newPrice.setAttribute('aria-label', 'Precio de la nueva presentación');
 
@@ -165,7 +166,7 @@ export async function mountProductPresentations(
     name.dataset.field = 'edit-name';
     name.setAttribute('aria-label', 'Nombre de la presentación');
 
-    const price = numberInput('edit-price', presentation.price, 0, '1');
+    const price = numberInput('edit-price', presentation.price, 0, '1', MAX_PRICE);
     price.dataset.field = 'edit-price';
     price.setAttribute('aria-label', 'Precio de la presentación');
 
@@ -239,14 +240,20 @@ export async function mountProductPresentations(
 
   function validPrice(priceText: string): number | null {
     const value = Number(priceText);
-    if (priceText === '' || !Number.isFinite(value) || !Number.isInteger(value) || value < 0) {
+    if (
+      priceText === '' ||
+      !Number.isFinite(value) ||
+      !Number.isInteger(value) ||
+      value < 0 ||
+      value > MAX_PRICE
+    ) {
       return null;
     }
     return value;
   }
 
   function invalidPriceMessage(): string {
-    return 'El precio debe ser un número entero (sin centavos) y mayor o igual a 0.';
+    return 'El precio debe ser un número entero (sin centavos), entre 0 y 99.999.999.';
   }
 
   async function addPresentation(): Promise<void> {
@@ -256,12 +263,14 @@ export async function mountProductPresentations(
     const name = newName.value.trim();
     if (!name) {
       showError('El nombre de la presentación es obligatorio.');
+      newName.focus();
       return;
     }
 
     const price = validPrice(newPrice.value.trim());
     if (price == null) {
       showError(invalidPriceMessage());
+      newPrice.focus();
       return;
     }
 
@@ -307,12 +316,14 @@ export async function mountProductPresentations(
     const name = nameInput.value.trim();
     if (!name) {
       showError('El nombre de la presentación es obligatorio.');
+      nameInput.focus();
       return;
     }
 
     const price = validPrice(priceInput.value.trim());
     if (price == null) {
       showError(invalidPriceMessage());
+      priceInput.focus();
       return;
     }
 

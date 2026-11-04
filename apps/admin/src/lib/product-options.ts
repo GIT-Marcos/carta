@@ -15,6 +15,7 @@ import {
   readNumber,
   readBoolean,
 } from './form';
+import { MAX_SELECT, MIN_PRICE_DELTA, MAX_PRICE_DELTA } from './limits';
 import type { Option, OptionGroup } from './types';
 
 function deltaLabel(value: number): string {
@@ -205,12 +206,12 @@ export async function mountProductOptions(
     const form = h('form', { class: 'modal__form' });
     const name = textInput('name', group?.name ?? null);
     name.required = true;
-    const max = numberInput('max_select', group?.max_select ?? null, 0, '1');
+    const max = numberInput('max_select', group?.max_select ?? null, 0, '1', MAX_SELECT);
     max.placeholder = 'Sin límite';
     form.append(
       formErrorMessage(),
       labeledField('Nombre', name),
-      labeledField('Mínimo a elegir (0 = opcional)', numberInput('min_select', group?.min_select ?? 0, 0, '1')),
+      labeledField('Mínimo a elegir (0 = opcional)', numberInput('min_select', group?.min_select ?? 0, 0, '1', MAX_SELECT)),
       labeledField('Máximo a elegir (vacío = sin límite)', max),
       formActions(),
     );
@@ -229,6 +230,17 @@ export async function mountProductOptions(
       const maxControl = form.elements.namedItem('max_select');
       const maxText = maxControl instanceof HTMLInputElement ? maxControl.value.trim() : '';
       const maxValue = maxText === '' ? null : Math.max(0, Math.trunc(Number(maxText)) || 0);
+      const minControl = form.elements.namedItem('min_select');
+      if (minValue > MAX_SELECT) {
+        showFormError(form, 'El mínimo a elegir debe estar entre 0 y 999.');
+        if (minControl instanceof HTMLInputElement) minControl.focus();
+        return;
+      }
+      if (maxValue != null && maxValue > MAX_SELECT) {
+        showFormError(form, 'El máximo a elegir debe estar entre 0 y 999.');
+        max.focus();
+        return;
+      }
       if (maxValue != null && maxValue < minValue) {
         showFormError(form, 'El máximo no puede ser menor que el mínimo.');
         return;
@@ -256,7 +268,7 @@ export async function mountProductOptions(
         await refresh();
       } catch (error) {
         console.error('[admin:option-group-save]', error);
-        showFormError(form, formatError(error));
+        showFormError(form, formatError(error, 'option-group-save'));
       }
     });
   }
@@ -284,7 +296,7 @@ export async function mountProductOptions(
     form.append(
       formErrorMessage(),
       labeledField('Nombre', name),
-      labeledField('Precio (+ / −)', numberInput('price_delta', option?.price_delta ?? 0, undefined, '0.01')),
+      labeledField('Precio (+ / −)', numberInput('price_delta', option?.price_delta ?? 0, MIN_PRICE_DELTA, '0.01', MAX_PRICE_DELTA)),
       checkboxField('is_default', 'Por defecto ("viene con")', option?.is_default ?? false),
       formActions(),
     );
@@ -297,6 +309,14 @@ export async function mountProductOptions(
       const nameValue = readString(form, 'name');
       if (!nameValue) {
         showFormError(form, 'El nombre es obligatorio.');
+        return;
+      }
+      const deltaControl = form.elements.namedItem('price_delta');
+      const deltaText = deltaControl instanceof HTMLInputElement ? deltaControl.value : '';
+      const delta = Number(deltaText) || 0;
+      if (delta < MIN_PRICE_DELTA || delta > MAX_PRICE_DELTA) {
+        showFormError(form, 'El precio debe estar entre -9.999,99 y 99.999,99.');
+        if (deltaControl instanceof HTMLInputElement) deltaControl.focus();
         return;
       }
       const payload = {
@@ -322,7 +342,7 @@ export async function mountProductOptions(
         await refresh();
       } catch (error) {
         console.error('[admin:option-save]', error);
-        showFormError(form, formatError(error));
+        showFormError(form, formatError(error, 'option-save'));
       }
     });
   }

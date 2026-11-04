@@ -37,6 +37,7 @@ import type {
 import { listCategories } from './categories';
 import { listProducts } from './products';
 import { listPresentations } from './presentations';
+import { MAX_PRICE, MAX_QUANTITY } from './limits';
 import type { AppContext, Product, Promotion, Presentation } from './types';
 
 const TABLE = 'promotions';
@@ -176,7 +177,7 @@ function itemsEditor(
       optionsForRow,
       presentationId != null ? String(presentationId) : (optionsForRow[0]?.value ?? ''),
     );
-    const qty = numberInput('item-quantity', quantity ?? 1, 1, '1');
+    const qty = numberInput('item-quantity', quantity ?? 1, 1, '1', MAX_QUANTITY);
     qty.required = true;
     select.addEventListener('change', updateSum);
     qty.addEventListener('input', updateSum);
@@ -307,7 +308,7 @@ function buildForm(
   const form = h('form', { class: 'modal__form' });
   const name = textInput('name', promotion?.name ?? null);
   name.required = true;
-  const price = numberInput('price', promotion?.price ?? null, 0);
+  const price = numberInput('price', promotion?.price ?? null, 0, 'any', MAX_PRICE);
   price.required = true;
 
   form.append(formErrorMessage());
@@ -395,6 +396,23 @@ export async function mountPromotions(root: HTMLElement, ctx: AppContext): Promi
       promotion.itemCount === 0 ? 'Agregá al menos un ítem para activar.' : null,
     errorContext: 'promotion-save',
     save: async ({ form, entity, businessId: bid, payload }) => {
+      const priceControl = form.elements.namedItem('price');
+      if (priceControl instanceof HTMLInputElement) {
+        const price = Number(priceControl.value);
+        if (!Number.isFinite(price) || price < 0 || price > MAX_PRICE) {
+          showFormError(form, 'El precio debe ser un número entre 0 y 99.999.999.');
+          priceControl.focus();
+          return false;
+        }
+      }
+      for (const qtyControl of form.querySelectorAll<HTMLInputElement>('.promo-item input[type="number"]')) {
+        const quantity = Number(qtyControl.value);
+        if (!Number.isInteger(quantity) || quantity <= 0 || quantity > MAX_QUANTITY) {
+          showFormError(form, 'La cantidad debe ser un número entero entre 1 y 9.999.');
+          qtyControl.focus();
+          return false;
+        }
+      }
       const items = readPromotionItems(form).map((item) => ({
         presentation_id: item.presentation_id,
         quantity: item.quantity,

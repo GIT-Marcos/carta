@@ -1,4 +1,5 @@
 import { h } from './ui';
+import { TEXT_MAXLENGTH, TEXTAREA_MAXLENGTH } from './limits';
 
 let fieldCounter = 0;
 
@@ -24,9 +25,11 @@ export function textInput(
   name: string,
   value?: string | null,
   type: 'text' | 'password' = 'text',
+  maxLength: number = TEXT_MAXLENGTH,
 ): HTMLInputElement {
   const input = h('input', { class: 'field__input', type, name, id: nextId(name) });
   input.value = value ?? '';
+  input.maxLength = maxLength;
   return input;
 }
 
@@ -35,16 +38,23 @@ export function numberInput(
   value?: number | null,
   min?: number,
   step = 'any',
+  max?: number,
 ): HTMLInputElement {
   const input = h('input', { class: 'field__input', type: 'number', name, id: nextId(name), step });
   if (min !== undefined) input.min = String(min);
+  if (max !== undefined) input.max = String(max);
   if (value !== null && value !== undefined) input.value = String(value);
   return input;
 }
 
-export function textareaInput(name: string, value?: string | null): HTMLTextAreaElement {
+export function textareaInput(
+  name: string,
+  value?: string | null,
+  maxLength: number = TEXTAREA_MAXLENGTH,
+): HTMLTextAreaElement {
   const input = h('textarea', { class: 'field__input', name, id: nextId(name), rows: '3' });
   input.value = value ?? '';
+  input.maxLength = maxLength;
   return input;
 }
 

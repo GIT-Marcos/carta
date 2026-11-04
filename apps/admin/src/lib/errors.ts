@@ -7,6 +7,8 @@ export type AppErrorContext =
   | 'product-delete'
   | 'presentation-delete'
   | 'promotion-save'
+  | 'option-save'
+  | 'option-group-save'
   | 'category-reorder'
   | 'product-reorder'
   | 'generic';
@@ -23,6 +25,7 @@ export type AppErrorKind =
   | 'presentation-in-promotion'
   | 'inactive-not-available'
   | 'promotion-save'
+  | 'invalid-value'
   | 'category-reorder'
   | 'product-reorder'
   | 'domain';
@@ -31,6 +34,8 @@ export interface AppError {
   kind: AppErrorKind;
   code: string | null;
   cause: unknown;
+  /** Nombre del CHECK violado; presente solo cuando kind === 'invalid-value' por constraint. */
+  constraint?: string;
 }
 
 const CONSTRAINTS = {
@@ -39,10 +44,16 @@ const CONSTRAINTS = {
   promotionItem: 'promotion_items_presentation_fk',
   productState: 'products_state_check',
   presentationState: 'presentations_state_check',
+  optionsPrice: 'options_price_check',
+  businessWhatsapp: 'businesses_whatsapp_check',
+  businessInstagram: 'businesses_instagram_check',
 } as const;
 
 const MESSAGES: Record<
-  Exclude<AppErrorKind, 'product-in-promotion' | 'presentation-in-promotion'>,
+  Exclude<
+    AppErrorKind,
+    'product-in-promotion' | 'presentation-in-promotion' | 'invalid-value'
+  >,
   string
 > = {
   session: 'Tu sesión venció. Volvé a iniciar sesión.',
@@ -79,6 +90,10 @@ export function classifyError(error: unknown, context: AppErrorContext = 'generi
   const base = classifyBaseError(error);
   if (base.kind !== 'unknown') return base;
 
+  if (base.code !== null && base.code.startsWith('22')) {
+    return { ...base, kind: 'invalid-value' };
+  }
+
   const text =
     base.code === '23505' || base.code === '23503' || base.code === '23514'
       ? textOf(error)
@@ -110,6 +125,15 @@ export function classifyError(error: unknown, context: AppErrorContext = 'generi
   }
 
   if (base.code === '23514') {
+    if (hasConstraint(text, CONSTRAINTS.optionsPrice)) {
+      return { ...base, kind: 'invalid-value', constraint: CONSTRAINTS.optionsPrice };
+    }
+    if (hasConstraint(text, CONSTRAINTS.businessWhatsapp)) {
+      return { ...base, kind: 'invalid-value', constraint: CONSTRAINTS.businessWhatsapp };
+    }
+    if (hasConstraint(text, CONSTRAINTS.businessInstagram)) {
+      return { ...base, kind: 'invalid-value', constraint: CONSTRAINTS.businessInstagram };
+    }
     if (hasConstraint(text, CONSTRAINTS.productState) || hasConstraint(text, CONSTRAINTS.presentationState)) {
       return { ...base, kind: 'inactive-not-available' };
     }
@@ -128,7 +152,33 @@ export function classifyError(error: unknown, context: AppErrorContext = 'generi
   return base;
 }
 
-function messageFor(kind: AppErrorKind, context: AppErrorContext): string {
+const CONSTRAINT_MESSAGES: Record<string, string> = {
+  [CONSTRAINTS.optionsPrice]:
+    'El precio de la opción no es válido: debe estar entre -9.999,99 y 99.999,99.',
+  [CONSTRAINTS.businessWhatsapp]:
+    'El WhatsApp no es válido: debe tener formato internacional (ej.: +5491123456789).',
+  [CONSTRAINTS.businessInstagram]:
+    'El usuario de Instagram no es válido: solo letras, números, puntos y guion bajo (hasta 30 caracteres).',
+};
+
+function invalidValueMessage(context: AppErrorContext, constraint?: string): string {
+  if (constraint && CONSTRAINT_MESSAGES[constraint]) return CONSTRAINT_MESSAGES[constraint];
+  if (context === 'presentation-save') {
+    return 'El precio de la presentación no es válido: debe ser un entero entre 0 y 99.999.999.';
+  }
+  if (context === 'promotion-save') {
+    return 'El precio o la cantidad de una presentación incluida no es válidos: precio hasta 99.999.999 y cantidad hasta 9.999.';
+  }
+  if (context === 'option-save') {
+    return CONSTRAINT_MESSAGES[CONSTRAINTS.optionsPrice];
+  }
+  if (context === 'option-group-save') {
+    return 'El mínimo o el máximo a elegir no es válido: deben estar entre 0 y 999.';
+  }
+  return 'Alguno de los valores ingresados no es válido (rango o formato).';
+}
+
+function messageFor(kind: AppErrorKind, context: AppErrorContext, constraint?: string): string {
   if (kind === 'product-in-promotion') {
     const action = context === 'product-delete' ? 'borrar' : 'guardar';
     return `No se puede ${action} el producto: una de sus presentaciones está incluida en una promoción. Quitala de la promoción y volvé a intentar.`;
@@ -137,12 +187,13 @@ function messageFor(kind: AppErrorKind, context: AppErrorContext): string {
     const action = context === 'presentation-delete' ? 'borrar' : 'guardar';
     return `No se puede ${action} la presentación: está incluida en una promoción. Quitala de la promoción y volvé a intentar.`;
   }
+  if (kind === 'invalid-value') return invalidValueMessage(context, constraint);
   return MESSAGES[kind];
 }
 
 export function formatError(error: unknown, context: AppErrorContext = 'generic'): string {
   const classified = classifyError(error, context);
-  const message = messageFor(classified.kind, context);
+  const message = messageFor(classified.kind, context, classified.constraint);
   if (classified.kind === 'unknown' && classified.code) {
     return `${message} (${classified.code})`;
   }
