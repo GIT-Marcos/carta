@@ -20,7 +20,9 @@ create table public.businesses (
     constraint businesses_site_url_check
       check (site_url is null or site_url ~ '^https://[^[:space:]]+$'),
     constraint businesses_slug_check
-      check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(slug) <= 63)
+      check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(slug) <= 63),
+    constraint businesses_name_length_check
+      check (char_length(name) <= 200)
 );
 
 comment on column public.businesses.panel_access_until is
@@ -49,7 +51,9 @@ create table public.categories (
   constraint categories_business_name_key unique (business_id, name),
   constraint categories_id_business_key unique (id, business_id),
   constraint categories_sort_order_check check (sort_order >= 0),
-  constraint categories_state_check check (is_active or not is_available)
+  constraint categories_state_check check (is_active or not is_available),
+  constraint categories_name_length_check check (char_length(name) <= 200),
+  constraint categories_description_length_check check (char_length(description) <= 2000)
 );
 
 create table public.products (
@@ -79,7 +83,9 @@ create table public.products (
       'gluten','lacteos','huevo','soja','mani','frutos_secos','pescado','mariscos','mostaza','sesamo','apio','sulfitos'
     ]::text[]),
   constraint products_sort_order_check check (sort_order >= 0),
-  constraint products_state_check check (is_active or not is_available)
+  constraint products_state_check check (is_active or not is_available),
+  constraint products_name_length_check check (char_length(name) <= 200),
+  constraint products_description_length_check check (char_length(description) <= 2000)
 );
 
 comment on column public.products.dietary_tags is
@@ -106,7 +112,8 @@ create table public.presentations (
     references public.products (id, business_id)
     on delete cascade,
   constraint presentations_price_check check (price >= 0),
-  constraint presentations_state_check check (is_active or not is_available)
+  constraint presentations_state_check check (is_active or not is_available),
+  constraint presentations_name_length_check check (char_length(name) <= 200)
 );
 
 create table public.promotions (
@@ -122,7 +129,9 @@ create table public.promotions (
   constraint promotions_id_business_key unique (id, business_id),
   constraint promotions_days_check check (days <@ array[0,1,2,3,4,5,6]::int[]),
   constraint promotions_price_check check (price >= 0),
-  constraint promotions_state_check check (is_active or not is_available)
+  constraint promotions_state_check check (is_active or not is_available),
+  constraint promotions_name_length_check check (char_length(name) <= 200),
+  constraint promotions_description_length_check check (char_length(description) <= 2000)
 );
 
 comment on column public.promotions.days is
@@ -164,7 +173,8 @@ create table public.option_groups (
     references public.products (id, business_id)
     on delete cascade,
   constraint option_groups_min_check check (min_select >= 0),
-  constraint option_groups_max_check check (max_select is null or max_select >= min_select)
+  constraint option_groups_max_check check (max_select is null or max_select >= min_select),
+  constraint option_groups_name_length_check check (char_length(name) <= 200)
 );
 
 comment on column public.option_groups.max_select is
@@ -185,7 +195,8 @@ create table public.options (
     foreign key (option_group_id, business_id)
     references public.option_groups (id, business_id)
     on delete cascade,
-  constraint options_price_check check (price_delta >= -9999999.99)
+  constraint options_price_check check (price_delta >= -9999999.99),
+  constraint options_name_length_check check (char_length(name) <= 200)
 );
 
 create table public.business_hours (
