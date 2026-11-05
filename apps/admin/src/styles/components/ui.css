@@ -18,6 +18,11 @@
     outline-offset: 2px;
   }
 
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
   .btn--primary {
     background: var(--color-primary);
     color: var(--color-primary-text);

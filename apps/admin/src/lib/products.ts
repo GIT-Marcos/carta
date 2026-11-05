@@ -55,6 +55,31 @@ interface ProductRow extends FilterableProduct {
   minimumPrice: number | null;
 }
 
+interface VisibleNeighbors {
+  previous: ProductRow | null;
+  next: ProductRow | null;
+}
+
+function computeVisibleNeighbors(rows: readonly ProductRow[]): Map<number, VisibleNeighbors> {
+  const byCategory = new Map<number | null, ProductRow[]>();
+  for (const row of rows) {
+    const scope = byCategory.get(row.categoryId) ?? [];
+    scope.push(row);
+    byCategory.set(row.categoryId, scope);
+  }
+
+  const neighbors = new Map<number, VisibleNeighbors>();
+  for (const scope of byCategory.values()) {
+    scope.forEach((row, index) => {
+      neighbors.set(row.product.id, {
+        previous: scope[index - 1] ?? null,
+        next: scope[index + 1] ?? null,
+      });
+    });
+  }
+  return neighbors;
+}
+
 function readCategoryFilter(value: string): CategoryFilter {
   if (value === 'all' || value === 'none') return value;
   const id = Number(value);
@@ -281,7 +306,7 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
     return { rows, categories };
   }
 
-  function buildRowCells(row: ProductRow, filtersActive: boolean): TableCell[] {
+  function buildRowCells(row: ProductRow, neighbors: VisibleNeighbors): TableCell[] {
     const metadata =
       row.minimumPrice == null
         ? 'Sin presentaciones activas'
@@ -301,9 +326,12 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
       h('span', { class: 'table__meta' }, `${row.index + 1}/${row.scopeLength}`),
       reorderCell({
         label: row.product.name,
-        isFirst: filtersActive || row.index <= 0,
-        isLast: filtersActive || row.index >= row.scopeLength - 1,
-        onMove: (delta) => void moveProduct(row.product, row.index + delta, renderList),
+        isFirst: neighbors.previous == null,
+        isLast: neighbors.next == null,
+        onMove: (delta) => {
+          const target = delta === -1 ? neighbors.previous : neighbors.next;
+          if (target) void moveProduct(row.product, target.index, renderList);
+        },
       }),
     );
 
@@ -359,6 +387,8 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
       return;
     }
 
+    const neighborsByProduct = computeVisibleNeighbors(visible);
+
     tableWrap.replaceChildren(
       createTable({
         caption: 'Productos',
@@ -369,7 +399,13 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
           { label: 'Estado' },
           { label: 'Acciones' },
         ],
-        rows: visible.map((row) => buildRowCells(row, filtersActive)),
+        rows: visible.map((row) => {
+          const neighbors = neighborsByProduct.get(row.product.id) ?? {
+            previous: null,
+            next: null,
+          };
+          return buildRowCells(row, neighbors);
+        }),
         rowHeader: true,
       }),
     );
@@ -495,7 +531,11 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
 
     toolbar.append(searchField, categoryField, statusField, clearFilters, count);
 
-    const hint = h('p', { class: 'toolbar__hint' }, 'Limpiá los filtros para reordenar');
+    const hint = h(
+      'p',
+      { class: 'toolbar__hint' },
+      'Con filtros, las flechas mueven el producto hasta el visible más cercano de su categoría.',
+    );
     reorderHint = hint;
 
     const empty = h('p', { class: 'empty' });
