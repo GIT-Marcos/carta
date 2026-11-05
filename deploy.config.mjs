@@ -6,15 +6,15 @@ export const PRODUCTION_BRANCH = 'main';
 
 export const targets = {
   admin: {
-    workspace: '@pedidos/admin',
+    workspace: '@carta/admin',
     dist: 'apps/admin/dist',
-    project: 'pedidos-admin',
-    domain: 'pedidos-admin.pages.dev',
+    project: 'carta-admin',
+    domain: 'carta-admin.pages.dev',
   },
   'demo-site': {
-    workspace: '@pedidos/demo-site',
+    workspace: '@carta/demo-site',
     dist: 'apps/demo-site/dist',
-    project: 'pedidos-demo',
-    domain: 'pedidos-demo.pages.dev',
+    project: 'carta-demo',
+    domain: 'carta-demo.pages.dev',
   },
 };

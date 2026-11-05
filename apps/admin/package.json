@@ -1,5 +1,5 @@
 {
-  "name": "@pedidos/admin",
+  "name": "@carta/admin",
   "private": true,
   "type": "module",
   "version": "0.0.1",
@@ -10,7 +10,7 @@
     "preview": "astro preview"
   },
   "dependencies": {
-    "@pedidos/core": "*",
+    "@carta/core": "*",
     "@supabase/supabase-js": "^2.117.1",
     "astro": "^7.3.4",
     "qrcode": "^1.5.4"

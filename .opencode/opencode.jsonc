@@ -162,7 +162,7 @@
     },
     "supabase": {
       "type": "remote",
-      "url": "{env:MCP_URL_SUPABASE_PEDIDOS}",
+      "url": "{env:MCP_URL_SUPABASE_CARTA}",
       "enabled": true,
     }
   },

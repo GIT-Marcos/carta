@@ -1,4 +1,4 @@
-import type { Business } from '@pedidos/core';
+import type { Business } from '@carta/core';
 
 export type {
   Business,
@@ -13,7 +13,7 @@ export type {
   Option,
   DietaryTag,
   Allergen,
-} from '@pedidos/core';
+} from '@carta/core';
 
 export interface AppContext {
   business: Business;

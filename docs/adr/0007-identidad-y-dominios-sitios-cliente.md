@@ -11,9 +11,9 @@ Los sitios a medida (1 app/dominio por negocio, §17/§19/§20) reutilizan el ba
 
 ## Decisión
 
-- **Un app por negocio**: `apps/site-<slug>` (workspace `@pedidos/site-<slug>`), creada **manualmente** tomando `demo-site` como referencia (sin scaffold automatizado); cada app conserva el **guard de build** del slug.
+- **Un app por negocio**: `apps/site-<slug>` (workspace `@carta/site-<slug>`), creada **manualmente** tomando `demo-site` como referencia (sin scaffold automatizado); cada app conserva el **guard de build** del slug.
 - **Identidad en la app**: `src/data/site.ts` con `{ businessSlug }` como única fuente por sitio.
-- **Deploy por convención**: `admin` y `demo-site` siguen en `deploy.config.mjs`; los `apps/site-*` se **descubren** y su target se **deriva** (workspace del `package.json`, `dist`, proyecto `pedidos-<slug>`, dominio desde `deploy.config.mjs`/convención con fallback `<proyecto>.pages.dev`).
+- **Deploy por convención**: `admin` y `demo-site` siguen en `deploy.config.mjs`; los `apps/site-*` se **descubren** y su target se **deriva** (workspace del `package.json`, `dist`, proyecto `carta-<slug>`, dominio desde `deploy.config.mjs`/convención con fallback `<proyecto>.pages.dev`).
 - **Orquestación compartida**: el bootstrap del sitio vive en `packages/ui` (`bootstrapStorefront`); cada sitio aporta config + markup.
 - **Dominios**: dominio propio del negocio **o** subdominio de plataforma; **provisional `<proyecto>.pages.dev`** hasta disponer de un dominio de plataforma. El dominio de deploy no vive en `site.ts`; `businesses.site_url` es la URL pública que alimenta el QR, no un dato de deploy.
 - **Gate**: no se da de alta un sitio de negocio en producción hasta que la suite de RLS (E4) pase en verde.

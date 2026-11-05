@@ -1,4 +1,4 @@
-import { formatPrice } from '@pedidos/core';
+import { formatPrice } from '@carta/core';
 import { formatError } from './errors';
 import { checkboxField, numberInput, textInput } from './form';
 import { MAX_PRICE } from './limits';

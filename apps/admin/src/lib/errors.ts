@@ -1,5 +1,5 @@
-import { classifyBaseError } from '@pedidos/core';
-import type { BaseErrorKind } from '@pedidos/core';
+import { classifyBaseError } from '@carta/core';
+import type { BaseErrorKind } from '@carta/core';
 
 export type AppErrorContext =
   | 'product-save'

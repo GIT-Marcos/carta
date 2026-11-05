@@ -1,4 +1,4 @@
-import { DAY_LABELS } from '@pedidos/core';
+import { DAY_LABELS } from '@carta/core';
 
 export interface HoursRowInput {
   opens_at: string; // HH:MM o ''

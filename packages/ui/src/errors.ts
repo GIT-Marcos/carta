@@ -1,4 +1,4 @@
-import type { BaseError } from '@pedidos/core';
+import type { BaseError } from '@carta/core';
 
 const MESSAGES: Record<BaseError['kind'], string> = {
   network: 'No pudimos cargar el catálogo. Revisá tu conexión y recargá la página.',

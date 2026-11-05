@@ -51,7 +51,7 @@ export interface ResolvedCart {
   dropped: CartItem[];
 }
 
-const STORAGE_KEY = 'pedidos-cart';
+const STORAGE_KEY = 'carta-cart';
 
 type Listener = (items: CartItem[]) => void;
 

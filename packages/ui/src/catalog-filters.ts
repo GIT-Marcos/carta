@@ -4,14 +4,14 @@ import {
   allergenLabel,
   dietaryTagLabel,
   filterCatalog,
-} from '@pedidos/core';
+} from '@carta/core';
 import type {
   Allergen,
   Catalog,
   CatalogFilterResult,
   CatalogFilters,
   DietaryTag,
-} from '@pedidos/core';
+} from '@carta/core';
 import { h, clear } from './dom';
 
 export const NO_MATCHES_MESSAGE = 'No hay productos que coincidan con la búsqueda o los filtros.';

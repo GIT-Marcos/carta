@@ -1,4 +1,4 @@
-import { normalizeSearchText } from '@pedidos/core';
+import { normalizeSearchText } from '@carta/core';
 import type { ProductStatusKind } from './product-status';
 
 export type CategoryFilter = 'all' | 'none' | number;

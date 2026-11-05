@@ -1,5 +1,5 @@
-import { formatPrice } from '@pedidos/core';
-import type { ResolvedLine } from '@pedidos/core';
+import { formatPrice } from '@carta/core';
+import type { ResolvedLine } from '@carta/core';
 import { h, clear } from './dom';
 
 export interface CartDrawerView {

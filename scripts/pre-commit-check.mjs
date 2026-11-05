@@ -1,11 +1,11 @@
 import { execSync, spawnSync } from "node:child_process";
 
 const WORKSPACE_MAP = [
-  [/^apps\/admin\//, "@pedidos/admin"],
-  [/^apps\/demo-site\//, "@pedidos/demo-site"],
-  [/^packages\/core\//, "@pedidos/core"],
-  [/^packages\/ui\//, "@pedidos/ui"],
-  [/^ops\//, "@pedidos/ops"],
+  [/^apps\/admin\//, "@carta/admin"],
+  [/^apps\/demo-site\//, "@carta/demo-site"],
+  [/^packages\/core\//, "@carta/core"],
+  [/^packages\/ui\//, "@carta/ui"],
+  [/^ops\//, "@carta/ops"],
 ];
 
 const ROOT_TRIGGERS = [/^package\.json$/, /^package-lock\.json$/, /^tsconfig.*\.json$/];

@@ -1,4 +1,4 @@
-# AGENTS.md — pedidos (Astro + Supabase)
+# AGENTS.md — carta (Astro + Supabase)
 
 ## Estado del proyecto - Siempre leer y tener en cuenta antes de cualquier petición
 
@@ -21,7 +21,7 @@ npm run hooks:install                # activa el hook pre-commit (una vez por cl
 npm run dev:admin                    # panel central (puerto 4321)
 npm run dev:demo-site                # sitio de prueba
 npm run build                        # build:admin + build:demo-site
-npm run check -w @pedidos/admin      # typecheck de un workspace (idem demo-site, core, ui, ops)
+npm run check -w @carta/admin      # typecheck de un workspace (idem demo-site, core, ui, ops)
 npm run deploy -- admin              # build + Direct Upload a Cloudflare Pages
 npm run ops -- <cmd>                 # CLI de negocios (procedimientos en ops/README.md)
 npm run test:db                      # pgTAP RLS (requiere stack local Docker)
@@ -31,13 +31,13 @@ npm run test:db                      # pgTAP RLS (requiere stack local Docker)
 
 ```
 apps/
-  admin/          @pedidos/admin — panel central (CRUD del catálogo; RLS aísla por negocio)
-  demo-site/      @pedidos/demo-site — sitio público de prueba/demostración
-  site-<slug>/    @pedidos/site-<slug> — sitios de negocio (se crean a mano desde demo-site, ADR 0007)
+  admin/          @carta/admin — panel central (CRUD del catálogo; RLS aísla por negocio)
+  demo-site/      @carta/demo-site — sitio público de prueba/demostración
+  site-<slug>/    @carta/site-<slug> — sitios de negocio (se crean a mano desde demo-site, ADR 0007)
 packages/
-  core/           @pedidos/core — lógica y tipos compartidos (tipos, precios, tags, carrito)
-  ui/             @pedidos/ui — estilos y bootstrap de storefront (`bootstrapStorefront`)
-ops/              @pedidos/ops — CLI del desarrollador (provision, miembros, panel access, GC)
+  core/           @carta/core — lógica y tipos compartidos (tipos, precios, tags, carrito)
+  ui/             @carta/ui — estilos y bootstrap de storefront (`bootstrapStorefront`)
+ops/              @carta/ops — CLI del desarrollador (provision, miembros, panel access, GC)
 scripts/          check-site-slug.mjs (guard de build de sitios), pre-commit-check.mjs (hook) y deploy.mjs
 .githooks/        hook pre-commit (git core.hooksPath; instalar con npm run hooks:install)
 deploy.config.mjs manifiesto de deploy (targets, wrangler, rama de producción)
@@ -56,7 +56,7 @@ supabase/         migraciones (fuente de verdad del esquema) y tests de RLS
 - **Aislamiento:** todo dato cuelga de `business_id`; las FK compuestas impiden referencias cruzadas (README §8).
 - **Borrado:** físico e irreversible; visibilidad y venta por `is_active`/`is_available`; sin soft-delete (README §11).
 - **Validación:** el frontend es solo UX; la integridad la garantiza la DB (README §16).
-- **Imports:** `@/*` → `src/*` dentro de cada app (para cruzar directorios en `src`); `./` mismo directorio; lo compartido por paquete (`@pedidos/core`, `@pedidos/ui`), nunca alias hacia `packages/*`; `ops/` es Node ESM con relativos `.js`. La dirección es solo apps→packages (`packages/*` nunca importa de `apps/*` ni de `ops/*`); se verifica en `check` con `rootDir` en `packages/*/tsconfig.json`.
+- **Imports:** `@/*` → `src/*` dentro de cada app (para cruzar directorios en `src`); `./` mismo directorio; lo compartido por paquete (`@carta/core`, `@carta/ui`), nunca alias hacia `packages/*`; `ops/` es Node ESM con relativos `.js`. La dirección es solo apps→packages (`packages/*` nunca importa de `apps/*` ni de `ops/*`); se verifica en `check` con `rootDir` en `packages/*/tsconfig.json`.
 - **Estilos:** CSS nativo, BEM, tokens (`--color-*`, `--space-*`), `@layer base, tokens, components, utilities`; `<style>` scoped en `.astro` (README §14). Sin frameworks de estilos.
 - **React/Svelte/Vue** solo si una UI concreta lo justifica.
 - **Sitios públicos:** el negocio es una constante de build (`businessSlug` en `src/data/site.ts`); el catálogo se lee en runtime desde el navegador con la publishable key y RLS (README §13, ADR 0006). El slug no se renombra; excepción: el demo `negocio-demo`, que no tiene URLs públicas que preservar.
@@ -118,7 +118,7 @@ Solo para features riesgosas. El **brief** de `docs/plans/` absorbe la spec: **1
 
 ### Verificación (obligatoria)
 
-- Terminar una tarea = correr `npm run check -w @pedidos/<workspace>`.
+- Terminar una tarea = correr `npm run check -w @carta/<workspace>`.
 - Si falla: diagnosticar la causa, **detenerse -> buscar la causa -> informar al desarrollador**. No corregir por cuenta propia (evita loops de escritura y gasto de tokens).
 - No hay CI; el hook pre-commit local corre el check de los workspaces afectados (instalar una vez: `npm run hooks:install`). La regla sigue siendo el gate para el agente.
 - Tareas riesgosas: el gate es `@reviewer` por tarea (spec + calidad). Sin `Approved` (o decisión explícita del desarrollador tras el escalado) no se pasa a la siguiente tarea.
@@ -126,9 +126,9 @@ Solo para features riesgosas. El **brief** de `docs/plans/` absorbe la spec: **1
 ## Desarrollo
 
 - Node ≥ 22.12.0. `esbuild` en allowScripts.
-- Nunca instalar dependencias en la raíz: `npm i <pkg> -w @pedidos/<workspace>`.
+- Nunca instalar dependencias en la raíz: `npm i <pkg> -w @carta/<workspace>`.
 - **DB remote-only:** el desarrollo corre contra el remoto (migraciones con `supabase link` + `db push`, SQL ad-hoc vía MCP). El stack local (`supabase start`) se usa únicamente para tests de RLS y validación de migraciones (§Testing).
-- **Seed manual del demo:** `supabase/seeds/negocio-demo.sql` crea/actualiza el negocio `negocio-demo` ("Forno de Barrio") y su catálogo por slug, de forma idempotente; no se auto-ejecuta (no es `supabase/seed.sql` ni `[db.seed]`). Backup antes del remoto, nunca `db reset --remote` y `supabase db reset` antes de `npm run test:db` si se aplicó en local. Fotos/logo se suben desde el panel (el seed no las toca); Auth/membresía sigue con `npm run ops -- provision` (credenciales dev: `demo@pedidos.tests`).
+- **Seed manual del demo:** `supabase/seeds/negocio-demo.sql` crea/actualiza el negocio `negocio-demo` ("Forno de Barrio") y su catálogo por slug, de forma idempotente; no se auto-ejecuta (no es `supabase/seed.sql` ni `[db.seed]`). Backup antes del remoto, nunca `db reset --remote` y `supabase db reset` antes de `npm run test:db` si se aplicó en local. Fotos/logo se suben desde el panel (el seed no las toca); Auth/membresía sigue con `npm run ops -- provision` (credenciales dev: `demo@carta.tests`).
 - **Backups:** no hay automáticos en free; `npm run ops -- backup --out <dir>` (data-only + users.json + manifest; ver `ops/README.md §1`).
 - **Typecheck:** script `check` por workspace (`astro check` en apps; `tsc --noEmit` en core/ui/ops).
 - **Testing:** pgTAP de RLS en `supabase/tests/database/` (pendiente de ejecución); carrito/WhatsApp se prueba manualmente.

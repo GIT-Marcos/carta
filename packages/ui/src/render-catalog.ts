@@ -7,14 +7,14 @@ import {
   indexCatalog,
   isAvailableToday,
   isCategoryUnavailable,
-} from '@pedidos/core';
+} from '@carta/core';
 import type {
   Catalog,
   CatalogIndex,
   CatalogProduct,
   CatalogPromotion,
   PromotionEvaluation,
-} from '@pedidos/core';
+} from '@carta/core';
 import { h, clear } from './dom';
 
 export interface RenderOptions {

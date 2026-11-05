@@ -29,7 +29,7 @@ El plan lo ejecuta un agente que no vio la conversación de planificación. Va a
 - RLS es la frontera de seguridad; el frontend no es confiable.
 - Todo dato cuelga de `business_id`; las FK compuestas impiden referencias cruzadas.
 - `service_role` jamás en frontend ni en `PUBLIC_*`.
-- Imports: `@/*` → `src/*`; `./` mismo directorio; compartido por `@pedidos/*`; nunca alias hacia `packages/*`.
+- Imports: `@/*` → `src/*`; `./` mismo directorio; compartido por `@carta/*`; nunca alias hacia `packages/*`.
 - CSS nativo, BEM, tokens (`--color-*`, `--space-*`); sin frameworks de estilos.
 - Una sola migración (`supabase/migrations/20260925173317_init.sql`); los cambios se agregan ahí. Solo el desarrollador la aplica.
 - Borrado físico; sin soft-delete.
@@ -74,7 +74,7 @@ El plan lo ejecuta un agente que no vio la conversación de planificación. Va a
 - **Right-sizing:** la tarea es la unidad mínima con verificación propia que un reviewer podría rechazar sola. Setup, config y docs se pliegan en la tarea que los necesita.
 - **No commits por tarea:** los commits los hace el desarrollador con `/commit` (agente `committer`). El plan puede sugerir un punto de commit al cerrar una etapa.
   El diff de cada tarea se genera con tree hashes (`git write-tree` al iniciar y al cerrar, y `git diff BASE HEAD --output=.opencode/tmp/review/<slug>/task-N.diff`); no hay commits por tarea.
-- **Verificación adaptada al proyecto:** `npm run check -w @pedidos/<workspace>`, `npm run build`, SQL/pgTAP manual o prueba en navegador. **No** impongas TDD si no hay test que lo sostenga.
+- **Verificación adaptada al proyecto:** `npm run check -w @carta/<workspace>`, `npm run build`, SQL/pgTAP manual o prueba en navegador. **No** impongas TDD si no hay test que lo sostenga.
 - **Código en el plan:** solo firmas, valores exactos del brief y cuerpos de algoritmos que la firma no determina. Si el plan es más largo que el código que describe, está mal.
 - **Prohibido:** `TBD`, "manejar edge cases", "agregar validación apropiada", tipos o funciones que ninguna tarea define.
 

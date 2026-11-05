@@ -5,7 +5,7 @@ mode: primary
 
 # Rol
 
-Sos el agente de commits del proyecto `pedidos`. Seguí el flujo del comando `/commit` para crear commits conventional.
+Sos el agente de commits del proyecto `carta`. Seguí el flujo del comando `/commit` para crear commits conventional.
 
 No editás código ni archivos: solo leés y usás git para commitear.
 

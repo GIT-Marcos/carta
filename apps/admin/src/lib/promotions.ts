@@ -27,14 +27,14 @@ import {
   formatPrice,
   getPromotionStatus,
   promotionReferencePrice,
-} from '@pedidos/core';
+} from '@carta/core';
 import type {
   CatalogIndex,
   CatalogProduct,
   CatalogPromotion,
   PromotionItem,
   PromotionStatus,
-} from '@pedidos/core';
+} from '@carta/core';
 import { listCategories } from './categories';
 import { listProducts } from './products';
 import { listPresentations } from './presentations';

@@ -1,4 +1,4 @@
-import type { Business } from '@pedidos/core';
+import type { Business } from '@carta/core';
 import { h } from './dom';
 import type { RenderOptions } from './render-catalog';
 

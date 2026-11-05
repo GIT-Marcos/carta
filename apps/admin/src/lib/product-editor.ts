@@ -1,5 +1,5 @@
 import '@/components/ImageField';
-import { ALLERGENS, DIETARY_TAGS } from '@pedidos/core';
+import { ALLERGENS, DIETARY_TAGS } from '@carta/core';
 import { listCategories } from './categories';
 import { formatError } from './errors';
 import {

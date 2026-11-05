@@ -1,4 +1,4 @@
-import type { Catalog } from '@pedidos/core';
+import type { Catalog } from '@carta/core';
 import { h } from './dom';
 
 export function mountCatalogChips(catalog: Catalog): HTMLElement | null {

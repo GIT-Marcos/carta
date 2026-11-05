@@ -1,5 +1,5 @@
-import { DAY_DISPLAY_ORDER, DAY_LABELS } from '@pedidos/core';
-import type { BusinessHour } from '@pedidos/core';
+import { DAY_DISPLAY_ORDER, DAY_LABELS } from '@carta/core';
+import type { BusinessHour } from '@carta/core';
 import { h } from './dom';
 
 function normalizeTime(value: string): string {

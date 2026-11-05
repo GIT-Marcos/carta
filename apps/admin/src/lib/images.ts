@@ -1,4 +1,4 @@
-import { storagePublicUrl } from '@pedidos/core';
+import { storagePublicUrl } from '@carta/core';
 import { supabase } from './supabase';
 
 export const IMAGE_BUCKET = 'product-images';

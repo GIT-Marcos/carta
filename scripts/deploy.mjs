@@ -18,7 +18,7 @@ function discoverSiteTargets() {
     if (!entry.isDirectory() || !entry.name.startsWith('site-')) continue;
     const dir = `apps/${entry.name}`;
 
-    let workspace = `@pedidos/${entry.name}`;
+    let workspace = `@carta/${entry.name}`;
     const packageJsonPath = join(root, dir, 'package.json');
     if (existsSync(packageJsonPath)) {
       try {
@@ -29,7 +29,7 @@ function discoverSiteTargets() {
     }
 
     const slug = entry.name.replace(/^site-/, '');
-    const project = `pedidos-${slug}`;
+    const project = `carta-${slug}`;
     let domain = `${project}.pages.dev`;
 
     const siteTsPath = join(root, dir, 'src', 'data', 'site.ts');

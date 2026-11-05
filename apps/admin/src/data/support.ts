@@ -1,4 +1,4 @@
-import { whatsappUrl } from '@pedidos/core';
+import { whatsappUrl } from '@carta/core';
 
 export const SUPPORT_WHATSAPP = '+5493512477639';
 export const SUPPORT_EMAIL = 'm.pardo.agustin@gmail.com';

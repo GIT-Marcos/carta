@@ -3,7 +3,7 @@ estado: aceptado
 fecha: 2026-10-05
 ---
 
-# Paquete compartido `@pedidos/core` (consumido como fuente TypeScript)
+# Paquete compartido `@carta/core` (consumido como fuente TypeScript)
 
 ## Contexto
 
@@ -11,7 +11,7 @@ El admin definía los tipos del catálogo localmente (`apps/admin/src/lib/types.
 
 ## Decisión
 
-Extraer `@pedidos/core` (workspace `packages/core`) con: tipos de entidades (`Business`, `Category`, `Product`, `Presentation`, `Promotion`, `PromotionItem`), `formatPrice` (es-AR sin decimales), `buildWhatsAppMessage`/`whatsappUrl`, `DAY_LABELS`/`daysSummary`/`isAvailableToday`, y `storagePublicUrl`.
+Extraer `@carta/core` (workspace `packages/core`) con: tipos de entidades (`Business`, `Category`, `Product`, `Presentation`, `Promotion`, `PromotionItem`), `formatPrice` (es-AR sin decimales), `buildWhatsAppMessage`/`whatsappUrl`, `DAY_LABELS`/`daysSummary`/`isAvailableToday`, y `storagePublicUrl`.
 
 Se consume como **fuente TypeScript directa**: el `exports` del package apunta a `src/index.ts` y cada app lo transpila con su bundler (Vite/Astro); no hay paso de build propio del package. El admin se refactoriza para consumirlo.
 

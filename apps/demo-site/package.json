@@ -1,5 +1,5 @@
 {
-  "name": "@pedidos/demo-site",
+  "name": "@carta/demo-site",
   "private": true,
   "type": "module",
   "version": "0.0.1",
@@ -11,8 +11,8 @@
     "preview": "astro preview"
   },
   "dependencies": {
-    "@pedidos/core": "*",
-    "@pedidos/ui": "*",
+    "@carta/core": "*",
+    "@carta/ui": "*",
     "@supabase/supabase-js": "^2.117.1",
     "astro": "^7.3.4"
   },

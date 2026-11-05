@@ -1,5 +1,5 @@
-import { allergenLabel, dietaryTagLabel, formatPrice, isCategoryUnavailable } from '@pedidos/core';
-import type { CatalogOptionGroup, CatalogProduct, Presentation } from '@pedidos/core';
+import { allergenLabel, dietaryTagLabel, formatPrice, isCategoryUnavailable } from '@carta/core';
+import type { CatalogOptionGroup, CatalogProduct, Presentation } from '@carta/core';
 import { h } from './dom';
 
 export interface ProductDetailOptions {

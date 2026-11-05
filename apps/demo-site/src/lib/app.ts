@@ -1,4 +1,4 @@
-import { bootstrapStorefront } from '@pedidos/ui';
+import { bootstrapStorefront } from '@carta/ui';
 import { site } from '@/data/site';
 import { supabase } from './supabase';
 

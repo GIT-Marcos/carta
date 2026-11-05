@@ -1,5 +1,5 @@
-import { DAY_DISPLAY_ORDER, DAY_LABELS, loadBusinessHours } from '@pedidos/core';
-import type { BusinessHour, BusinessHourInput } from '@pedidos/core';
+import { DAY_DISPLAY_ORDER, DAY_LABELS, loadBusinessHours } from '@carta/core';
+import type { BusinessHour, BusinessHourInput } from '@carta/core';
 import { supabase } from './supabase';
 import { classifyError, formatError } from './errors';
 import { h, showFormDialog } from './ui';

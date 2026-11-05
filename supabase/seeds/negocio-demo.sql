@@ -31,7 +31,7 @@ begin
     'Forno de Barrio',
     '+5491122334455',
     'clientedemo',
-    'https://negocio-demo.pages.dev'
+    'https://carta-demo.pages.dev'
   )
   on conflict (slug) do update
   set name = excluded.name,

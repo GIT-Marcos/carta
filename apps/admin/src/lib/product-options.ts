@@ -1,4 +1,4 @@
-import { formatPrice } from '@pedidos/core';
+import { formatPrice } from '@carta/core';
 import { supabase } from './supabase';
 import { formatError } from './errors';
 import { h, clear, confirmDelete, createTable, showFormDialog } from './ui';

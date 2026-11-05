@@ -1,4 +1,4 @@
-import { formatPrice } from '@pedidos/core';
+import { formatPrice } from '@carta/core';
 import { listCategories } from './categories';
 import { duplicateProduct } from './duplicate-product';
 import { formatError } from './errors';

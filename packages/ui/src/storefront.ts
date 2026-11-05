@@ -26,7 +26,7 @@ import {
   totalOf,
   whatsappLinesOf,
   whatsappUrl,
-} from '@pedidos/core';
+} from '@carta/core';
 import type {
   Business,
   CartItem,
@@ -35,7 +35,7 @@ import type {
   CatalogProduct,
   CatalogPromotion,
   ResolvedLine,
-} from '@pedidos/core';
+} from '@carta/core';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { renderCartDrawer, setCartCount } from './cart-drawer';
 import type { CartDrawerHandlers } from './cart-drawer';

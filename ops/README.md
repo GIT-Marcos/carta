@@ -1,4 +1,4 @@
-# Runbook operativo — @pedidos/ops
+# Runbook operativo — @carta/ops
 
 Operación del desarrollador sobre el proyecto Supabase remoto (workflow remote-only, sin stack local): respaldo, ciclo de vida de negocios, higiene de imágenes y deploy.
 
@@ -164,11 +164,11 @@ Secuencia:
 3. Auth y membresía van aparte con `ops provision` (repetible e idempotente). Usar los mismos valores del seed para no pisar el contenido:
 
    ```bash
-   npm run ops -- provision --slug negocio-demo --name "Forno de Barrio" --email demo@pedidos.tests --password '<dev-password>' --whatsapp +5491122334455 --instagram clientedemo
+   npm run ops -- provision --slug negocio-demo --name "Forno de Barrio" --email demo@carta.tests --password '<dev-password>' --whatsapp +5491122334455 --instagram clientedemo
    ```
 
 - `--password` (dev-only) evita los rate limits de invitación por email.
-- Si `provision` se ejecuta **antes** del seed, el negocio ya existe y el seed no completa `site_url` (solo se setea en el alta). En ese caso: `npm run ops -- update-business --slug negocio-demo --site-url https://pedidos-demo.pages.dev`. La secuencia recomendada es seed → provision.
+- Si `provision` se ejecuta **antes** del seed, el negocio ya existe y el seed no completa `site_url` (solo se setea en el alta). En ese caso: `npm run ops -- update-business --slug negocio-demo --site-url https://carta-demo.pages.dev`. La secuencia recomendada es seed → provision.
 - Fotos: **22 de producto + 1 logo**, manuales desde el panel. El seed deja `image_path`/`logo_path` en null en el alta y no los incluye en los updates; re-ejecutarlo no borra fotos ni logo.
 - Re-ejecutar el seed vuelve a fijar `name`, `whatsapp` e `instagram` con los valores del fixture; `site_url`, `logo_path` y `panel_access_*` no se tocan.
 - Claves naturales: renombrar una categoría/producto/presentación/opción/promoción crea filas nuevas; el seed no borra filas obsoletas (se limpian desde el panel). Reemplaza los items de las promociones y la semana de horarios del demo; el orden de presentaciones por `id` no se reordena en una base existente.
@@ -182,8 +182,8 @@ Una vez:
 
 ```bash
 npx wrangler@4.148.0 login
-npx wrangler@4.148.0 pages project create pedidos-admin --production-branch=main
-npx wrangler@4.148.0 pages project create pedidos-demo --production-branch=main
+npx wrangler@4.148.0 pages project create carta-admin --production-branch=main
+npx wrangler@4.148.0 pages project create carta-demo --production-branch=main
 ```
 
 Por publicación (desde la raíz):
@@ -216,13 +216,13 @@ Corre contra el **stack local**, nunca contra el remoto. Al cambiar esquema/poli
 Se crea **a mano tomando `apps/demo-site` como referencia** (ADR 0007); no hay scaffold.
 
 1. Alta: `npm run ops -- provision --slug <slug> --name "<nombre>" --email <email> --whatsapp <wa> --instagram <ig>`.
-2. Copiar `apps/demo-site` → `apps/site-<slug>`: `package.json` (`@pedidos/site-<slug>`, deps `@pedidos/core`/`@pedidos/ui`/`@supabase/supabase-js`, `prebuild: node ../../scripts/check-site-slug.mjs`), `astro.config.mjs` (`site` + `envDir: '../../'`), `tsconfig.json`, `src/data/site.ts`, `src/styles/theme.css`, `src/lib/{supabase,app}.ts`, `src/layouts/layout.astro`, `src/pages/index.astro`, `public/favicon.svg`.
-3. `src/data/site.ts`: solo `businessSlug`; el dominio de deploy se deriva de `deploy.config.mjs`/convención (`pedidos-<slug>.pages.dev`), no de `site.ts`.
-4. Personalizar `theme.css` (tokens) y markup; `app.ts` usa `bootstrapStorefront` (`@pedidos/ui`).
-5. `npm install`; `npm run check -w @pedidos/site-<slug>`; `npm run build -w @pedidos/site-<slug>`.
+2. Copiar `apps/demo-site` → `apps/site-<slug>`: `package.json` (`@carta/site-<slug>`, deps `@carta/core`/`@carta/ui`/`@supabase/supabase-js`, `prebuild: node ../../scripts/check-site-slug.mjs`), `astro.config.mjs` (`site` + `envDir: '../../'`), `tsconfig.json`, `src/data/site.ts`, `src/styles/theme.css`, `src/lib/{supabase,app}.ts`, `src/layouts/layout.astro`, `src/pages/index.astro`, `public/favicon.svg`.
+3. `src/data/site.ts`: solo `businessSlug`; el dominio de deploy se deriva de `deploy.config.mjs`/convención (`carta-<slug>.pages.dev`), no de `site.ts`.
+4. Personalizar `theme.css` (tokens) y markup; `app.ts` usa `bootstrapStorefront` (`@carta/ui`).
+5. `npm install`; `npm run check -w @carta/site-<slug>`; `npm run build -w @carta/site-<slug>`.
 6. Dominio y deploy: `npm run deploy -- site-<slug>`.
 
-Los `apps/site-*` se descubren por convención (workspace, proyecto `pedidos-<slug>`, dominio derivado de `deploy.config.mjs`/convención).
+Los `apps/site-*` se descubren por convención (workspace, proyecto `carta-<slug>`, dominio derivado de `deploy.config.mjs`/convención).
 
 ### 13. Operación continua (mensual)
 
