@@ -4,6 +4,8 @@
 export { h, clear } from './dom';
 export type { Attrs } from './dom';
 export { setStatus, clearStatus } from './status';
+export { mountCatalogChips } from './catalog-chips';
+export { renderCatalogSkeleton, clearCatalogSkeleton } from './loading-skeleton';
 export { renderCatalog } from './render-catalog';
 export type { RenderOptions } from './render-catalog';
 export { renderShell } from './shell';

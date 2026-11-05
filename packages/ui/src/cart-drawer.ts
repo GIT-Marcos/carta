@@ -17,6 +17,8 @@ export interface CartDrawerHandlers {
 
 // Contrato: opera sobre #cart-count y #cart-status del sitio.
 let lastCount: number | null = null;
+const CLEAR_CONFIRM_MS = 5000;
+let confirmClearTimer: ReturnType<typeof setTimeout> | null = null;
 
 export function setCartCount(count: number): void {
   const el = document.getElementById('cart-count');
@@ -207,7 +209,24 @@ export function renderCartDrawer(
         { class: 'btn btn--ghost btn--block', type: 'button' },
         'Vaciar carrito',
       );
-      clearButton.addEventListener('click', () => handlers.onClear());
+      clearButton.addEventListener('click', () => {
+        if (clearButton.dataset.clearArmed === 'true') {
+          if (confirmClearTimer !== null) clearTimeout(confirmClearTimer);
+          confirmClearTimer = null;
+          handlers.onClear();
+          return;
+        }
+        clearButton.dataset.clearArmed = 'true';
+        clearButton.textContent = '¿Vaciar?';
+        if (confirmClearTimer !== null) clearTimeout(confirmClearTimer);
+        confirmClearTimer = setTimeout(() => {
+          confirmClearTimer = null;
+          if (clearButton.isConnected) {
+            delete clearButton.dataset.clearArmed;
+            clearButton.textContent = 'Vaciar carrito';
+          }
+        }, CLEAR_CONFIRM_MS);
+      });
       footer.append(clearButton);
     }
     root.append(header, list, footer);

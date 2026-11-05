@@ -39,6 +39,7 @@ import type {
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { renderCartDrawer, setCartCount } from './cart-drawer';
 import type { CartDrawerHandlers } from './cart-drawer';
+import { mountCatalogChips } from './catalog-chips';
 import { mountCatalogFilters, NO_MATCHES_MESSAGE } from './catalog-filters';
 import { openProductDetail } from './product-detail';
 import { renderCatalog } from './render-catalog';
@@ -46,7 +47,8 @@ import type { RenderOptions } from './render-catalog';
 import { renderHours } from './render-hours';
 import { renderShell } from './shell';
 import { storefrontErrorMessage } from './errors';
-import { clearStatus, setStatus } from './status';
+import { renderCatalogSkeleton, clearCatalogSkeleton } from './loading-skeleton';
+import { clearStatus, setStatus, setStatusVisuallyHidden } from './status';
 
 const IMAGE_BUCKET = 'product-images';
 
@@ -139,8 +141,11 @@ export async function bootstrapStorefront(config: StorefrontConfig): Promise<voi
 
   try {
     setStatus('Cargando catálogo…');
+    setStatusVisuallyHidden(true);
+    renderCatalogSkeleton(catalogEl);
     const business = await resolveBusiness(supabase, businessSlug);
     if (!business) {
+      clearCatalogSkeleton(catalogEl);
       setStatus(`No se encontró el negocio "${businessSlug}".`);
       return;
     }
@@ -152,6 +157,11 @@ export async function bootstrapStorefront(config: StorefrontConfig): Promise<voi
 
     const catalog = await loadCatalog(supabase, business.id);
     clearStatus();
+    clearCatalogSkeleton(catalogEl);
+    setStatusVisuallyHidden(false);
+
+    const chips = mountCatalogChips(catalog);
+    if (chips) catalogEl.append(chips);
 
     const options: RenderOptions = {
       imageUrl,
@@ -198,6 +208,7 @@ export async function bootstrapStorefront(config: StorefrontConfig): Promise<voi
       pendingNotice = null;
     });
   } catch (error) {
+    clearCatalogSkeleton(catalogEl);
     console.error('[storefront]', error);
     setStatus(storefrontErrorMessage(classifyBaseError(error)));
   }
