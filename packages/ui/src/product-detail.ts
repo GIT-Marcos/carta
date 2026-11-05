@@ -44,6 +44,12 @@ export function openProductDetail(
 
   const content = h('div', { class: 'detail' });
   content.append(h('h2', { class: 'section__title' }, product.name));
+
+  const url = options.imageUrl(product.image_path);
+  if (url) {
+    content.append(h('img', { class: 'card__image', src: url, alt: product.name }));
+  }
+
   if (product.description) {
     content.append(h('p', { class: 'card__description' }, product.description));
   }
@@ -57,11 +63,6 @@ export function openProductDetail(
       tags.append(h('span', { class: 'tag tag--allergen' }, `Contiene ${allergenLabel(allergen)}`));
     }
     content.append(tags);
-  }
-
-  const url = options.imageUrl(product.image_path);
-  if (url) {
-    content.append(h('img', { class: 'card__image', src: url, alt: product.name }));
   }
 
   const priceEl = h('span', { class: 'card__price' });

@@ -72,6 +72,8 @@ function productCard(catalogProduct: CatalogProduct, options: RenderOptions): HT
   const url = productImage(catalogProduct, options.imageUrl);
   if (url) {
     card.append(h('img', { class: 'card__image', src: url, alt: product.name, loading: 'lazy' }));
+  } else {
+    card.append(h('span', { class: 'card__image card__image--placeholder', 'aria-hidden': 'true' }));
   }
 
   card.append(h('h3', { class: 'card__name' }, product.name));
@@ -135,6 +137,8 @@ function promotionCard(
     .find((url): url is string => Boolean(url));
   if (image) {
     card.append(h('img', { class: 'card__image', src: image, alt: '', loading: 'lazy' }));
+  } else {
+    card.append(h('span', { class: 'card__image card__image--placeholder', 'aria-hidden': 'true' }));
   }
 
   card.append(h('h3', { class: 'card__name' }, promotion.name));

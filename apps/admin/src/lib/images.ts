@@ -4,7 +4,9 @@ import { supabase } from './supabase';
 export const IMAGE_BUCKET = 'product-images';
 export const MAX_DIMENSION = 1280;
 export const MAX_INPUT_BYTES = 10 * 1024 * 1024;
-export const MAX_OUTPUT_BYTES = 2 * 1024 * 1024;
+export const TARGET_OUTPUT_BYTES = 200 * 1024;
+export const OUTPUT_QUALITY = 0.8;
+export const MIN_OUTPUT_QUALITY = 0.5;
 export const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 export class ImageError extends Error {
@@ -80,14 +82,11 @@ export async function optimizeImage(file: File): Promise<Blob> {
     if (!ctx) throw new ImageError('No se pudo preparar el lienzo.');
     ctx.drawImage(source, 0, 0, width, height);
 
-    let quality = 0.8;
+    let quality = OUTPUT_QUALITY;
     let blob = await encode(canvas, quality);
-    if (blob.size > MAX_OUTPUT_BYTES) {
-      quality = 0.6;
+    while (blob.size > TARGET_OUTPUT_BYTES && quality > MIN_OUTPUT_QUALITY) {
+      quality = Math.round((quality - 0.1) * 10) / 10;
       blob = await encode(canvas, quality);
-    }
-    if (blob.size > MAX_OUTPUT_BYTES) {
-      throw new ImageError('La imagen optimizada sigue superando los 2 MB.');
     }
     return blob;
   } finally {

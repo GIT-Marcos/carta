@@ -27,7 +27,9 @@
   }
 
   .header__name {
-    font-size: var(--font-size-lg);
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--font-size-xl);
     font-weight: 600;
   }
 
@@ -71,6 +73,7 @@
 
   .section__title {
     margin: 0 0 var(--space-3);
+    font-family: var(--font-display);
     font-size: var(--font-size-lg);
   }
 
@@ -136,6 +139,7 @@
 
   .card__price {
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
 
   .card__badge {
@@ -672,6 +676,88 @@
       max-height: 85dvh;
       margin: auto 0 0;
       border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    }
+  }
+
+  /* Estados interactivos: paridad con .btn */
+  .card:not(:disabled):hover {
+    border-color: var(--color-text-muted);
+  }
+
+  .card:not(:disabled):active {
+    transform: translateY(1px);
+  }
+
+  .chip:not(.chip--active):hover {
+    background: var(--color-surface);
+  }
+
+  .chip:not(.chip--active):active {
+    background: var(--color-border);
+  }
+
+  .chip--active:hover {
+    background: var(--color-primary-hover);
+  }
+
+  .stepper__button:hover,
+  .catalog-filters__clear:hover,
+  .catalog-filters__button:hover {
+    background: var(--color-surface);
+  }
+
+  .stepper__button:active,
+  .catalog-filters__clear:active,
+  .catalog-filters__button:active {
+    background: var(--color-border);
+  }
+
+  /* Transición de entrada: ≤ 200ms, solo opacity/transform */
+  .drawer[open],
+  .modal[open],
+  .filters-dialog[open] {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 200ms ease,
+      transform 200ms ease,
+      overlay 200ms allow-discrete,
+      display 200ms allow-discrete;
+  }
+
+  .drawer[open]::backdrop,
+  .modal[open]::backdrop,
+  .filters-dialog[open]::backdrop {
+    transition: opacity 200ms ease;
+  }
+
+  @starting-style {
+    .drawer[open] {
+      opacity: 0;
+      transform: translateX(8px);
+    }
+
+    .modal[open],
+    .filters-dialog[open] {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+
+    .drawer[open]::backdrop,
+    .modal[open]::backdrop,
+    .filters-dialog[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .drawer[open],
+    .modal[open],
+    .filters-dialog[open],
+    .drawer[open]::backdrop,
+    .modal[open]::backdrop,
+    .filters-dialog[open]::backdrop {
+      transition: none;
     }
   }
 }
