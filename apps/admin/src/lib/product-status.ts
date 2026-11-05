@@ -5,7 +5,6 @@ export type ProductStatusKind = 'published' | 'draft' | 'unavailable';
 export interface ProductStatus {
   kind: ProductStatusKind;
   label: 'Publicado' | 'Borrador' | 'No disponible';
-  visible: boolean;
   reasons: string[];
   warnings: string[];
 }
@@ -29,7 +28,7 @@ export function getProductStatus(
       reasons.push(`Categoría "${category.name}" inactiva`);
     }
     if (activePresentations.length === 0) reasons.push('Sin presentaciones activas');
-    return { kind: 'draft', label: 'Borrador', visible: false, reasons, warnings: [] };
+    return { kind: 'draft', label: 'Borrador', reasons, warnings: [] };
   }
 
   const warnings: string[] =
@@ -53,13 +52,12 @@ export function getProductStatus(
     return {
       kind: 'unavailable',
       label: 'No disponible',
-      visible: true,
       reasons,
       warnings,
     };
   }
 
-  return { kind: 'published', label: 'Publicado', visible: true, reasons: [], warnings };
+  return { kind: 'published', label: 'Publicado', reasons: [], warnings };
 }
 
 export function hasActivePresentation(presentations: Presentation[]): boolean {

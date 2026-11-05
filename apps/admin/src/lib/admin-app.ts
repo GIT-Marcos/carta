@@ -117,6 +117,7 @@ function renderShell(root: HTMLElement, business: Business): void {
   };
   const buttons = new Map<string, HTMLButtonElement>();
   const content = h('section', { class: 'section', id: 'section-root' });
+  let nextEpoch = 0;
 
   function activate(id: string): void {
     if (activeId === id) return;
@@ -128,8 +129,13 @@ function renderShell(root: HTMLElement, business: Business): void {
     for (const [key, button] of buttons) {
       button.classList.toggle('nav__item--active', key === id);
     }
-    content.replaceChildren(h('p', { class: 'empty' }, 'Cargando…'));
-    void section.mount(content, ctx);
+    const epoch = ++nextEpoch;
+    const sectionRoot = h('div', {});
+    sectionRoot.append(h('p', { class: 'empty' }, 'Cargando…'));
+    if (epoch === nextEpoch) {
+      content.replaceChildren(sectionRoot);
+    }
+    void section.mount(sectionRoot, ctx);
   }
 
   window.addEventListener('beforeunload', (event) => {

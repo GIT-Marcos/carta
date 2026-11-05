@@ -20,6 +20,7 @@ import {
   type SelectOption,
 } from './form';
 import {
+  DAY_DISPLAY_ORDER,
   DAY_LABELS,
   daysSummary,
   evaluatePromotion,
@@ -138,7 +139,7 @@ async function listPromotions(businessId: number): Promise<PromotionRow[]> {
 
 function daysEditor(selected: number[]): HTMLElement {
   const wrap = h('div', { class: 'days' });
-  for (let day = 0; day <= 6; day++) {
+  for (const day of DAY_DISPLAY_ORDER) {
     wrap.append(checkboxField(`day-${day}`, DAY_LABELS[day], selected.includes(day)));
   }
   return wrap;

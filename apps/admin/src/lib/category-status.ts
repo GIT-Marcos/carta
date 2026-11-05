@@ -5,7 +5,6 @@ export type CategoryStatusKind = 'published' | 'draft' | 'unavailable';
 export interface CategoryStatus {
   kind: CategoryStatusKind;
   label: 'Visible' | 'No disponible' | 'Oculta';
-  visible: boolean;
   reasons: string[];
 }
 
@@ -14,7 +13,6 @@ export function getCategoryStatus(category: Category): CategoryStatus {
     return {
       kind: 'draft',
       label: 'Oculta',
-      visible: false,
       reasons: ['Categoría inactiva'],
     };
   }
@@ -23,10 +21,9 @@ export function getCategoryStatus(category: Category): CategoryStatus {
     return {
       kind: 'unavailable',
       label: 'No disponible',
-      visible: true,
       reasons: ['Categoría activa no disponible'],
     };
   }
 
-  return { kind: 'published', label: 'Visible', visible: true, reasons: [] };
+  return { kind: 'published', label: 'Visible', reasons: [] };
 }

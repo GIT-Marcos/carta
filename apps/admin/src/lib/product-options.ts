@@ -16,7 +16,32 @@ import {
   readBoolean,
 } from './form';
 import { MAX_SELECT, MIN_PRICE_DELTA, MAX_PRICE_DELTA } from './limits';
-import type { Option, OptionGroup } from './types';
+import type { Option, OptionGroup, Product } from './types';
+
+const PRODUCT_SELECT =
+  'id, business_id, category_id, name, description, image_path, dietary_tags, allergens, sort_order, is_active, is_available';
+
+export interface ProductOptionsDeps {
+  isProductActive(): boolean;
+  onProductDeactivated(product: Product): void;
+  onShortfallsChanged(shortfalls: string[]): void;
+}
+
+export function optionShortfalls(
+  groups: OptionGroup[],
+  optionsByGroup: Map<number, Option[]>,
+): string[] {
+  const motivos: string[] = [];
+  for (const group of groups) {
+    const count = optionsByGroup.get(group.id)?.length ?? 0;
+    if (group.min_select > count) {
+      motivos.push(
+        `Grupo "${group.name}": opciones insuficientes para el mínimo (requiere ${group.min_select}, hay ${count})`,
+      );
+    }
+  }
+  return motivos;
+}
 
 function deltaLabel(value: number): string {
   if (value > 0) return `+${formatPrice(value)}`;
@@ -54,6 +79,7 @@ export async function mountProductOptions(
   root: HTMLElement,
   productId: number,
   businessId: number,
+  deps?: ProductOptionsDeps,
 ): Promise<void> {
   clear(root);
 
@@ -99,6 +125,7 @@ export async function mountProductOptions(
         optionsByGroup.set(option.option_group_id, list);
       }
     }
+    deps?.onShortfallsChanged(optionShortfalls(groups, optionsByGroup));
   }
 
   function render(): void {
@@ -213,10 +240,14 @@ export async function mountProductOptions(
       labeledField('Nombre', name),
       labeledField('Mínimo a elegir (0 = opcional)', numberInput('min_select', group?.min_select ?? 0, 0, '1', MAX_SELECT)),
       labeledField('Máximo a elegir (vacío = sin límite)', max),
+      h('p', { class: 'form__status' }, 'El mínimo puede superar la cantidad de opciones cargadas; se valida al activar el producto.'),
       formActions(),
     );
     const dialog = showFormDialog(group ? 'Editar grupo' : 'Nuevo grupo', form);
     form.querySelector('[data-cancel]')?.addEventListener('click', () => dialog.close());
+
+    const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    let submitting = false;
 
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
@@ -245,6 +276,18 @@ export async function mountProductOptions(
         showFormError(form, 'El máximo no puede ser menor que el mínimo.');
         return;
       }
+      const currentCount = group ? (optionsByGroup.get(group.id)?.length ?? 0) : 0;
+      const willViolateMin =
+        deps?.isProductActive() === true && minValue > currentCount;
+      if (willViolateMin) {
+        const confirmed = confirmDelete(
+          `El mínimo (${minValue}) supera las opciones cargadas del grupo "${nameValue}" (hay ${currentCount}): eso bloquea "Agregar al carrito" en el sitio, así que el producto se desactivará. ¿Guardar igual?`,
+        );
+        if (!confirmed) return;
+      }
+      if (submitting) return;
+      submitting = true;
+      if (submit) submit.disabled = true;
       const payload = {
         business_id: businessId,
         product_id: productId,
@@ -252,7 +295,20 @@ export async function mountProductOptions(
         min_select: minValue,
         max_select: maxValue,
       };
+      let productDeactivated = false;
       try {
+        if (willViolateMin) {
+          const { data, error } = await supabase
+            .from('products')
+            .update({ is_active: false, is_available: false })
+            .eq('id', productId)
+            .eq('business_id', businessId)
+            .select(PRODUCT_SELECT)
+            .single();
+          if (error) throw error;
+          deps?.onProductDeactivated(data as Product);
+          productDeactivated = true;
+        }
         if (group) {
           const { error } = await supabase
             .from('option_groups')
@@ -268,7 +324,12 @@ export async function mountProductOptions(
         await refresh();
       } catch (error) {
         console.error('[admin:option-group-save]', error);
-        showFormError(form, formatError(error, 'option-group-save'));
+        const context = productDeactivated
+          ? 'El producto quedó desactivado; el grupo no se guardó. '
+          : '';
+        showFormError(form, `${context}${formatError(error, 'option-group-save')}`);
+        submitting = false;
+        if (submit) submit.disabled = false;
       }
     });
   }
@@ -303,6 +364,9 @@ export async function mountProductOptions(
     const dialog = showFormDialog(option ? 'Editar opción' : 'Nueva opción', form);
     form.querySelector('[data-cancel]')?.addEventListener('click', () => dialog.close());
 
+    const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    let submitting = false;
+
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       clearFormError(form);
@@ -319,6 +383,9 @@ export async function mountProductOptions(
         if (deltaControl instanceof HTMLInputElement) deltaControl.focus();
         return;
       }
+      if (submitting) return;
+      submitting = true;
+      if (submit) submit.disabled = true;
       const payload = {
         business_id: businessId,
         option_group_id: group.id,
@@ -343,11 +410,44 @@ export async function mountProductOptions(
       } catch (error) {
         console.error('[admin:option-save]', error);
         showFormError(form, formatError(error, 'option-save'));
+        submitting = false;
+        if (submit) submit.disabled = false;
       }
     });
   }
 
   async function removeOption(option: Option): Promise<void> {
+    const group = groups.find((g) => g.id === option.option_group_id);
+    const remaining = (optionsByGroup.get(option.option_group_id)?.length ?? 0) - 1;
+    const willViolateMin = deps?.isProductActive() === true && !!group && group.min_select > remaining;
+    if (willViolateMin) {
+      const confirmed = confirmDelete(
+        `Borrar la opción "${option.name}" dejará el grupo "${group.name}" con menos opciones que su mínimo (${group.min_select}): esto desactivará el producto. ¿Borrar igual?`,
+      );
+      if (!confirmed) return;
+      try {
+        const { data, error } = await supabase
+          .from('products')
+          .update({ is_active: false, is_available: false })
+          .eq('id', productId)
+          .eq('business_id', businessId)
+          .select(PRODUCT_SELECT)
+          .single();
+        if (error) throw error;
+        deps?.onProductDeactivated(data as Product);
+        const deleteResult = await supabase
+          .from('options')
+          .delete()
+          .eq('id', option.id)
+          .eq('business_id', businessId);
+        if (deleteResult.error) throw deleteResult.error;
+      } catch (error) {
+        console.error('[admin:option-delete]', error);
+        window.alert(formatError(error));
+      }
+      await refresh();
+      return;
+    }
     if (!confirmDelete(`¿Borrar la opción "${option.name}"?`)) return;
     try {
       const { error } = await supabase

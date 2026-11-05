@@ -44,6 +44,7 @@ export async function mountProductEditor(
   let productPresentations: Presentation[] = [];
   let notice: string | null = null;
   let actionError: string | null = null;
+  let optionShortfallMotivos: string[] = [];
 
   let titleEl: HTMLElement | null = null;
   let statusBadgeEl: HTMLElement | null = null;
@@ -74,8 +75,12 @@ export async function mountProductEditor(
     const status = getProductStatus(current, productPresentations, category);
     statusBadgeEl.className = `state-badge state-badge--${status.kind}`;
     statusBadgeEl.textContent = status.label;
-    statusReasonsEl.textContent = status.reasons.join(' · ');
-    statusReasonsEl.hidden = status.reasons.length === 0;
+    const lines = [...status.reasons, ...optionShortfallMotivos];
+    statusReasonsEl.textContent = lines.join(' · ');
+    statusReasonsEl.hidden = lines.length === 0;
+    if (publishButton) {
+      publishButton.disabled = !current.is_active && optionShortfallMotivos.length > 0;
+    }
   }
 
   function updateAvailability(): void {
@@ -147,6 +152,11 @@ export async function mountProductEditor(
 
     if (!hasActivePresentation(productPresentations)) {
       setActionError('Agregá al menos una presentación activa antes de activar.');
+      return;
+    }
+
+    if (optionShortfallMotivos.length > 0) {
+      setActionError(optionShortfallMotivos.join(' '));
       return;
     }
 
@@ -303,6 +313,9 @@ export async function mountProductEditor(
       availabilityHintEl.textContent = 'Se habilita al activar.';
     }
 
+    const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    let submitting = false;
+
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       clearFormError(form);
@@ -321,6 +334,10 @@ export async function mountProductEditor(
         allergens: readValues(form, 'allergens'),
       };
 
+      if (submitting) return;
+      submitting = true;
+      if (submit) submit.disabled = true;
+
       try {
         if (current) {
           const { data, error } = await supabase
@@ -337,6 +354,8 @@ export async function mountProductEditor(
           applyProductRow(data as Product);
           setNotice('Cambios guardados.');
           setActionError(null);
+          if (submit) submit.disabled = false;
+          submitting = false;
         } else {
           const { data, error } = await supabase
             .from('products')
@@ -358,6 +377,8 @@ export async function mountProductEditor(
       } catch (error) {
         console.error('[admin:product-save]', error);
         showFormError(form, formatError(error, 'product-save'));
+        submitting = false;
+        if (submit) submit.disabled = false;
       }
     });
 
@@ -396,7 +417,17 @@ export async function mountProductEditor(
       const optionsRoot = h('div', {});
       optionsSection.append(optionsRoot);
       view.append(optionsSection);
-      await mountProductOptions(optionsRoot, current.id, businessId);
+      await mountProductOptions(optionsRoot, current.id, businessId, {
+        isProductActive: () => current?.is_active ?? false,
+        onProductDeactivated: (row) => {
+          applyProductRow(row);
+          setNotice('Producto desactivado.');
+        },
+        onShortfallsChanged: (motivos) => {
+          optionShortfallMotivos = motivos;
+          paintStatus();
+        },
+      });
     } else {
       const optionsSection = h('section', { class: 'product-view__section' });
       optionsSection.append(

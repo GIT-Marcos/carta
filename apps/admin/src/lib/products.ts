@@ -176,14 +176,18 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
       try {
         const result = await duplicateProduct(source, name, businessId);
         dialog.close();
-        const total = result.copiedPresentations + result.failedPresentations;
-        if (result.failedPresentations > 0) {
-          window.alert(
-            `Se creó el borrador "${result.product.name}" con ${result.copiedPresentations} de ${total} presentaciones. Revisá las que faltan.`,
-          );
-        } else {
-          window.alert(`Producto duplicado como borrador: "${result.product.name}".`);
+        const presentaciones = result.failedPresentations > 0
+          ? `${result.copiedPresentations} de ${result.copiedPresentations + result.failedPresentations} presentaciones (fallaron ${result.failedPresentations}); revisá las que faltan`
+          : `${result.copiedPresentations} ${result.copiedPresentations === 1 ? 'presentación' : 'presentaciones'} copiadas`;
+        let grupos = '';
+        if (result.sourceGroups > 0) {
+          if (result.groupsFailed) grupos = 'falló la copia de grupos; las opciones no se copiaron';
+          else if (result.optionsFailed)
+            grupos = `se copiaron ${result.copiedGroups} ${result.copiedGroups === 1 ? 'grupo' : 'grupos'}, pero falló la copia de opciones`;
+          else
+            grupos = `se copiaron ${result.copiedGroups} ${result.copiedGroups === 1 ? 'grupo' : 'grupos'} y ${result.copiedOptions} ${result.copiedOptions === 1 ? 'opción' : 'opciones'}`;
         }
+        window.alert(`Se creó el borrador "${result.product.name}": ${presentaciones}${grupos ? ` · ${grupos}` : ''} · La imagen no se copia.`);
         resetFilters();
         await renderList();
       } catch (error) {

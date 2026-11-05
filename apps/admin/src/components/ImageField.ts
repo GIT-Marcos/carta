@@ -26,6 +26,12 @@ export class ImageField extends HTMLElement {
   private name = '';
   private statusEl: HTMLElement | null = null;
   private previewEl: HTMLImageElement | null = null;
+  private busy = false;
+
+  private toggleControls(disabled: boolean): void {
+    this.querySelectorAll<HTMLInputElement | HTMLButtonElement>('.editor__file, .editor__actions button')
+      .forEach((control) => (control.disabled = disabled));
+  }
 
   static get observedAttributes(): string[] {
     return ['entity', 'entity-id', 'business-id', 'image-path', 'name'];
@@ -71,6 +77,7 @@ export class ImageField extends HTMLElement {
     fileInput.accept = 'image/jpeg,image/png,image/webp';
     fileInput.className = 'editor__file';
     fileInput.setAttribute('aria-label', this.name ? `Imagen de ${this.name}` : 'Imagen');
+    fileInput.disabled = this.busy;
     fileInput.addEventListener('change', () => {
       const file = fileInput.files?.[0];
       if (file) void this.upload(file);
@@ -81,6 +88,7 @@ export class ImageField extends HTMLElement {
     uploadBtn.type = 'button';
     uploadBtn.className = 'btn btn--primary';
     uploadBtn.textContent = this.imagePath ? 'Reemplazar' : 'Subir imagen';
+    uploadBtn.disabled = this.busy;
     uploadBtn.addEventListener('click', () => fileInput.click());
 
     actions.append(fileInput, uploadBtn);
@@ -90,6 +98,7 @@ export class ImageField extends HTMLElement {
       removeBtn.type = 'button';
       removeBtn.className = 'btn btn--danger';
       removeBtn.textContent = 'Quitar';
+      removeBtn.disabled = this.busy;
       removeBtn.addEventListener('click', () => void this.removeImage());
       actions.append(removeBtn);
     }
@@ -123,6 +132,9 @@ export class ImageField extends HTMLElement {
   }
 
   private async upload(file: File): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    this.toggleControls(true);
     this.setStatus('Subiendo...');
     try {
       const blob = await optimizeImage(file);
@@ -164,11 +176,16 @@ export class ImageField extends HTMLElement {
       console.error('[admin:image-upload]', original ?? err);
       this.setStatus(err instanceof ImageError ? err.message : 'Error inesperado.', true);
     }
+    this.busy = false;
+    this.toggleControls(false);
   }
 
   private async removeImage(): Promise<void> {
     const current = this.imagePath;
     if (!current) return;
+    if (this.busy) return;
+    this.busy = true;
+    this.toggleControls(true);
     this.setStatus('Quitando...');
 
     try {
@@ -177,6 +194,8 @@ export class ImageField extends HTMLElement {
     } catch (error) {
       console.error('[admin:image-remove]', error);
       this.setStatus('No se pudo quitar la imagen. Reintentá.', true);
+      this.busy = false;
+      this.toggleControls(false);
       return;
     }
 
@@ -193,6 +212,8 @@ export class ImageField extends HTMLElement {
       );
       this.setStatus('Imagen quitada; el archivo se limpiará automáticamente.');
     }
+    this.busy = false;
+    this.toggleControls(false);
   }
 }
 
