@@ -7,5 +7,6 @@ export function bootstrapDemoSite(): Promise<void> {
     supabase,
     businessSlug: site.businessSlug,
     supabaseUrl: import.meta.env.PUBLIC_SUPABASE_URL,
+    payments: site.payments,
   });
 }

@@ -1,6 +1,6 @@
 // Bootstrap compartido del sitio público: resuelve el negocio, carga el catálogo,
 // renderiza shell + catálogo + carrito/WhatsApp y se suscribe al carrito.
-// Cada app/sitio lo llama pasando su cliente Supabase, su slug y la URL pública.
+// Cada app/sitio lo llama pasando su cliente Supabase, su slug, la URL pública y, opcionalmente, los medios de pago del footer (por Config; sin id nuevo de DOM).
 //
 // Contrato DOM (ids que el sitio debe proveer):
 //   #catalog, #cart-drawer (<dialog>), #cart-toggle (aria-controls/aria-expanded),
@@ -56,6 +56,7 @@ export interface StorefrontConfig {
   supabase: SupabaseClient;
   businessSlug: string;
   supabaseUrl: string;
+  payments?: readonly string[];
 }
 
 function buildImageUrl(supabaseUrl: string): RenderOptions['imageUrl'] {
@@ -134,7 +135,7 @@ function addPromotion(catalog: Catalog, catalogPromotion: CatalogPromotion): voi
 }
 
 export async function bootstrapStorefront(config: StorefrontConfig): Promise<void> {
-  const { supabase, businessSlug, supabaseUrl } = config;
+  const { supabase, businessSlug, supabaseUrl, payments } = config;
   const imageUrl = buildImageUrl(supabaseUrl);
   const catalogEl = document.getElementById('catalog');
   if (!catalogEl) return;
@@ -149,7 +150,7 @@ export async function bootstrapStorefront(config: StorefrontConfig): Promise<voi
       setStatus(`No se encontró el negocio "${businessSlug}".`);
       return;
     }
-    renderShell(business, { imageUrl });
+    renderShell(business, { imageUrl, payments });
 
     void loadBusinessHours(supabase, business.id)
       .then(renderHours)
