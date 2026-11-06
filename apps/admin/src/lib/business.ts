@@ -33,6 +33,8 @@ export async function mountBusiness(root: HTMLElement, ctx: AppContext): Promise
     labeledField('Nombre', name),
     labeledField('WhatsApp', textInput('whatsapp', ctx.business.whatsapp)),
     labeledField('Instagram', textInput('instagram', ctx.business.instagram)),
+    labeledField('Dirección', textInput('address', ctx.business.address)),
+    labeledField('Localidad', textInput('locality', ctx.business.locality)),
     labeledBlock('Logo', imageField('business', businessId, businessId, ctx.business.logo_path, ctx.business.name)),
     h('button', { class: 'btn btn--primary', type: 'submit' }, 'Guardar'),
   );
@@ -45,6 +47,8 @@ export async function mountBusiness(root: HTMLElement, ctx: AppContext): Promise
       name: readString(form, 'name'),
       whatsapp: readOptionalString(form, 'whatsapp'),
       instagram: readOptionalString(form, 'instagram'),
+      address: readOptionalString(form, 'address'),
+      locality: readOptionalString(form, 'locality'),
     };
     try {
       const { error } = await supabase.from('businesses').update(payload).eq('id', businessId);
@@ -52,6 +56,8 @@ export async function mountBusiness(root: HTMLElement, ctx: AppContext): Promise
       ctx.business.name = payload.name;
       ctx.business.whatsapp = payload.whatsapp;
       ctx.business.instagram = payload.instagram;
+      ctx.business.address = payload.address;
+      ctx.business.locality = payload.locality;
       ctx.updateBusinessName(payload.name);
       status.textContent = 'Guardado.';
       status.hidden = false;

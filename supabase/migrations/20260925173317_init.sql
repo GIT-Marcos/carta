@@ -32,6 +32,15 @@ comment on column public.businesses.panel_access_enabled is
 comment on column public.businesses.site_url is
   'URL pública del sitio del negocio (solo https). La fija únicamente el operador con ops update-business --site-url; alimenta el QR del catálogo del panel. null = QR sin habilitar.';
 
+alter table public.businesses
+  add column address text constraint businesses_address_check check (char_length(address) <= 300),
+  add column locality text constraint businesses_locality_check check (char_length(locality) <= 140);
+
+comment on column public.businesses.address is
+  'Dirección del local (calle y número). Pública del negocio; la edita el tenant desde el panel; texto libre.';
+comment on column public.businesses.locality is
+  'Localidad del local. Pública del negocio; la edita el tenant desde el panel; texto libre.';
+
 create table public.business_memberships (
   user_id uuid not null references auth.users(id) on delete cascade,
   business_id bigint not null references public.businesses(id) on delete cascade,
@@ -459,8 +468,7 @@ create policy "users read own memberships" on public.business_memberships
   using (user_id = (select auth.uid()));
 
 -- El acceso a la gestión requiere panel_access_enabled (lo controla el operador vía ops).
--- El tenant solo puede escribir las columnas de identidad pública (name, whatsapp,
--- instagram, logo_path): ver el REVOKE + GRANT por columnas más abajo.
+-- El tenant solo puede escribir las columnas de identidad pública (name, whatsapp, instagram, logo_path, address, locality): ver el REVOKE + GRANT por columnas más abajo.
 create policy "members update own business" on public.businesses
   for update to authenticated
   using (private.can_manage(id))
@@ -472,7 +480,7 @@ create policy "members update own business" on public.businesses
 revoke insert, delete, truncate, references, trigger, maintain
   on public.businesses from authenticated;
 revoke update on public.businesses from authenticated;
-grant update (name, whatsapp, instagram, logo_path) on public.businesses to authenticated;
+grant update (name, whatsapp, instagram, logo_path, address, locality) on public.businesses to authenticated;
 
 -- Catálogo: lectura pública SOLO de lo activo (con cadena de visibilidad completa)
 create policy "catalog public read active" on public.categories
@@ -592,7 +600,7 @@ create constraint trigger promotion_items_require_items
 -- IMPORTANTE: `slug` (y `id`) DEBEN permanecer — el cron externo de keep-alive
 -- hace GET /rest/v1/businesses?select=slug&limit=1. No quitarlos.
 revoke select on public.businesses from anon;
-grant select (id, name, slug, whatsapp, instagram, logo_path)
+grant select (id, name, slug, whatsapp, instagram, logo_path, address, locality)
   on public.businesses to anon;
 
 -- anon nunca escribe (RLS ya lo bloquea; esto es defensa en profundidad).

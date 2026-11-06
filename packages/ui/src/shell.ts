@@ -34,6 +34,30 @@ export function renderShell(business: Business, options: ShellOptions): void {
       link.rel = 'noopener';
       footer.append(link);
     }
+    if (business.address || business.locality) {
+      const addressLines = [business.address, business.locality].filter(
+        (line): line is string => Boolean(line),
+      );
+      const section = h('section', { class: 'footer__address' });
+      section.append(h('h2', { class: 'footer__address-title' }, 'Dirección'));
+      for (const line of addressLines) {
+        section.append(h('p', { class: 'footer__address-line' }, line));
+      }
+      const query = [business.name, ...addressLines].join(', ');
+      section.append(
+        h(
+          'a',
+          {
+            class: 'footer__address-link',
+            href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`,
+            target: '_blank',
+            rel: 'noopener',
+          },
+          'Cómo llegar',
+        ),
+      );
+      footer.append(section);
+    }
     if (options.payments && options.payments.length > 0) {
       const section = h('section', { class: 'payments' });
       section.append(h('h2', { class: 'payments__title' }, 'Formas de pago'));

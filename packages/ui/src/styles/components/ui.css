@@ -513,6 +513,30 @@
     margin: 0;
   }
 
+  .footer__address {
+    margin-top: var(--space-6);
+  }
+
+  .footer__address-title {
+    margin: 0 0 var(--space-2);
+    color: var(--color-text);
+    font-size: var(--font-size-md);
+    font-weight: 600;
+  }
+
+  .footer__address-line {
+    margin: 0;
+  }
+
+  .footer__address-line + .footer__address-line {
+    margin-top: var(--space-1);
+  }
+
+  .footer__address-link {
+    display: block;
+    margin-top: var(--space-2);
+  }
+
   .tags {
     display: flex;
     flex-wrap: wrap;

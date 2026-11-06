@@ -25,18 +25,24 @@ declare
 begin
   -- ── Negocio ────────────────────────────────────────────
   -- site_url y logo_path solo se setean en el alta; el update no los toca.
-  insert into public.businesses (slug, name, whatsapp, instagram, site_url)
+  -- address/locality completan el demo solo si están vacías: re-ejecutar el
+  -- seed no pisa lo cargado desde el panel (misma razón que site_url).
+  insert into public.businesses (slug, name, whatsapp, instagram, site_url, address, locality)
   values (
     'negocio-demo',
     'Forno de Barrio',
     '+5491122334455',
     'clientedemo',
-    'https://carta-demo.pages.dev'
+    'https://carta-demo.pages.dev',
+    'Av. Ejemplo 1234',
+    'Buenos Aires'
   )
   on conflict (slug) do update
   set name = excluded.name,
       whatsapp = excluded.whatsapp,
-      instagram = excluded.instagram
+      instagram = excluded.instagram,
+      address = coalesce(public.businesses.address, excluded.address),
+      locality = coalesce(public.businesses.locality, excluded.locality)
   returning id into v_business_id;
 
   -- ── Categorías ─────────────────────────────────────────

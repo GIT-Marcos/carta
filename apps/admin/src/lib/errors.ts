@@ -47,6 +47,8 @@ const CONSTRAINTS = {
   optionsPrice: 'options_price_check',
   businessWhatsapp: 'businesses_whatsapp_check',
   businessInstagram: 'businesses_instagram_check',
+  businessAddress: 'businesses_address_check',
+  businessLocality: 'businesses_locality_check',
 } as const;
 
 const MESSAGES: Record<
@@ -134,6 +136,12 @@ export function classifyError(error: unknown, context: AppErrorContext = 'generi
     if (hasConstraint(text, CONSTRAINTS.businessInstagram)) {
       return { ...base, kind: 'invalid-value', constraint: CONSTRAINTS.businessInstagram };
     }
+    if (hasConstraint(text, CONSTRAINTS.businessAddress)) {
+      return { ...base, kind: 'invalid-value', constraint: CONSTRAINTS.businessAddress };
+    }
+    if (hasConstraint(text, CONSTRAINTS.businessLocality)) {
+      return { ...base, kind: 'invalid-value', constraint: CONSTRAINTS.businessLocality };
+    }
     if (hasConstraint(text, CONSTRAINTS.productState) || hasConstraint(text, CONSTRAINTS.presentationState)) {
       return { ...base, kind: 'inactive-not-available' };
     }
@@ -159,6 +167,10 @@ const CONSTRAINT_MESSAGES: Record<string, string> = {
     'El WhatsApp no es válido: debe tener formato internacional (ej.: +5491123456789).',
   [CONSTRAINTS.businessInstagram]:
     'El usuario de Instagram no es válido: solo letras, números, puntos y guion bajo (hasta 30 caracteres).',
+  [CONSTRAINTS.businessAddress]:
+    'La dirección no es válida: acepta hasta 300 caracteres.',
+  [CONSTRAINTS.businessLocality]:
+    'La localidad no es válida: acepta hasta 140 caracteres.',
 };
 
 function invalidValueMessage(context: AppErrorContext, constraint?: string): string {

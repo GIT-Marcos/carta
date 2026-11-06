@@ -49,7 +49,7 @@ export async function resolveBusiness(
 ): Promise<Business | null> {
   const { data, error } = await supabase
     .from('businesses')
-    .select('id, name, slug, whatsapp, instagram, logo_path')
+    .select('id, name, slug, whatsapp, instagram, logo_path, address, locality')
     .eq('slug', slug)
     .maybeSingle();
   if (error) throw error;
