@@ -4,10 +4,12 @@
 export { h, clear } from './dom';
 export type { Attrs } from './dom';
 export { setStatus, clearStatus } from './status';
-export { mountCatalogChips } from './catalog-chips';
+export { mountCatalogIndex } from './catalog-index';
+export type { CatalogIndexController } from './catalog-index';
 export { renderCatalogSkeleton, clearCatalogSkeleton } from './loading-skeleton';
 export { renderCatalog } from './render-catalog';
 export type { RenderOptions } from './render-catalog';
+export type { CatalogSectionRef } from './render-catalog';
 export { renderShell } from './shell';
 export { renderCartDrawer, setCartCount } from './cart-drawer';
 export type { CartDrawerView, CartDrawerHandlers } from './cart-drawer';

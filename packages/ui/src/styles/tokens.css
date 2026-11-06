@@ -38,9 +38,8 @@
     /* Header: --space-3 × 2 (24px) + fila de 42px (btn Carrito: línea 24px +
        --space-2 × 2 + borde 2px; domina sobre logo 32px y h1 31.2px) + borde de 1px. */
     --header-height: 4.1875rem; /* 67px */
-    /* Barra de chips: --space-2 × 2 (16px) + chip de 34px (línea 24px +
-       --space-1 × 2 + borde 2px) + borde inferior de 1px. */
-    --catalog-chips-height: 3.1875rem; /* 51px */
+    /* Índice de secciones: tab de 44px (--tap-target) + borde inferior de 1px. */
+    --catalog-index-height: calc(var(--tap-target) + 1px);
 
     /* Target de toque (Apple HIG): 44px con root 16px */
     --tap-target: 2.75rem;

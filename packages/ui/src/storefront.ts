@@ -39,7 +39,8 @@ import type {
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { renderCartDrawer, setCartCount } from './cart-drawer';
 import type { CartDrawerHandlers } from './cart-drawer';
-import { mountCatalogChips } from './catalog-chips';
+import { mountCatalogIndex } from './catalog-index';
+import type { CatalogIndexController } from './catalog-index';
 import { mountCatalogFilters, NO_MATCHES_MESSAGE } from './catalog-filters';
 import { openProductDetail } from './product-detail';
 import { renderCatalog } from './render-catalog';
@@ -161,19 +162,27 @@ export async function bootstrapStorefront(config: StorefrontConfig): Promise<voi
     clearCatalogSkeleton(catalogEl);
     setStatusVisuallyHidden(false);
 
-    const chips = mountCatalogChips(catalog);
-    if (chips) catalogEl.append(chips);
-
     const options: RenderOptions = {
       imageUrl,
       onProductClick: (catalogProduct) => addPresentation(catalogProduct, imageUrl),
       onPromotionClick: (entry) => addPromotion(catalog, entry),
     };
+    let index: CatalogIndexController | null = null;
+    let indexMounted = false;
     const renderResults = (resultsEl: HTMLElement, result: CatalogFilterResult): void => {
-      renderCatalog(resultsEl, result, {
+      const sections = renderCatalog(resultsEl, result, {
         ...options,
         emptyMessage: result.active ? NO_MATCHES_MESSAGE : undefined,
       });
+      if (!indexMounted) {
+        indexMounted = true;
+        index = mountCatalogIndex(sections);
+        if (index) {
+          catalogEl.prepend(index.element);
+          index.scrollToInitialHash();
+        }
+      }
+      index?.setVisible(!result.active);
     };
     mountCatalogFilters(catalogEl, catalog, renderResults);
 

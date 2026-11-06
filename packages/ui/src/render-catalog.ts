@@ -24,6 +24,11 @@ export interface RenderOptions {
   onPromotionClick?: (promotion: CatalogPromotion) => void;
 }
 
+export interface CatalogSectionRef {
+  id: string;
+  title: string;
+}
+
 function productImage(
   catalogProduct: CatalogProduct,
   imageUrl: RenderOptions['imageUrl'],
@@ -246,11 +251,11 @@ function promotionCard(
 
 function renderSection(
   title: string,
-  id: string | null,
+  id: string,
   cards: HTMLElement[],
   description?: string | null,
 ): HTMLElement {
-  const section = h('section', { class: 'section', id: id ?? undefined });
+  const section = h('section', { class: 'section', id });
   const header = h('div', { class: 'section__header' });
   header.append(h('h2', { class: 'section__title' }, title));
   const descriptionText = description?.trim();
@@ -264,9 +269,14 @@ function renderSection(
   return section;
 }
 
-export function renderCatalog(root: HTMLElement, catalog: Catalog, options: RenderOptions): void {
+export function renderCatalog(
+  root: HTMLElement,
+  catalog: Catalog,
+  options: RenderOptions,
+): CatalogSectionRef[] {
   clear(root);
 
+  const sections: CatalogSectionRef[] = [];
   const index = indexCatalog(catalog);
   const promotions = catalog.promotions
     .map((entry) => ({ entry, evaluation: evaluatePromotion(entry, index) }))
@@ -276,29 +286,33 @@ export function renderCatalog(root: HTMLElement, catalog: Catalog, options: Rend
     root.append(
       renderSection(
         'Promociones',
-        null,
+        'promos',
         promotions.map(({ entry, evaluation }) =>
           promotionCard(entry, evaluation, index, options),
         ),
       ),
     );
+    sections.push({ id: 'promos', title: 'Promociones' });
   }
 
   for (const entry of catalog.categories) {
+    const id = `cat-${entry.category.id}`;
     root.append(
       renderSection(
         entry.category.name,
-        `cat-${entry.category.id}`,
+        id,
         entry.products.map((product) => productCard(product, options)),
         entry.category.description,
       ),
     );
+    sections.push({ id, title: entry.category.name });
   }
 
   if (catalog.uncategorized.length > 0) {
     root.append(
-      renderSection('Otros', null, catalog.uncategorized.map((product) => productCard(product, options))),
+      renderSection('Otros', 'otros', catalog.uncategorized.map((product) => productCard(product, options))),
     );
+    sections.push({ id: 'otros', title: 'Otros' });
   }
 
   if (
@@ -310,4 +324,6 @@ export function renderCatalog(root: HTMLElement, catalog: Catalog, options: Rend
       h('p', { class: 'status' }, options.emptyMessage ?? 'No hay productos disponibles por ahora.'),
     );
   }
+
+  return sections;
 }

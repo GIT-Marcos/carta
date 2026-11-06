@@ -57,32 +57,76 @@
     padding: var(--space-4);
   }
 
-  .catalog-chips {
+  /* La señal de desborde es el tab parcial en el borde; scrollbar oculto. */
+  .catalog-index {
     position: sticky;
     top: var(--header-height);
     z-index: 5;
-    display: flex;
-    gap: var(--space-2);
+    margin-inline: calc(var(--space-4) * -1);
+    padding-inline: var(--space-4);
     overflow-x: auto;
-    padding: var(--space-2) var(--space-4);
+    overscroll-behavior-x: contain;
     border-bottom: 1px solid var(--color-border);
     background: var(--color-bg);
+    scrollbar-width: none;
   }
 
-  .catalog-chips__chip {
-    padding: var(--space-1) var(--space-3);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    background: var(--color-bg);
-    color: var(--color-text);
-    font: inherit;
+  .catalog-index::-webkit-scrollbar {
+    display: none;
+  }
+
+  .catalog-index__list {
+    display: flex;
+    gap: var(--space-4);
+    width: max-content;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .catalog-index__item {
+    display: flex;
+    flex: 0 0 auto;
+  }
+
+  .catalog-index__tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--tap-target);
+    min-height: var(--tap-target);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
     white-space: nowrap;
     text-decoration: none;
   }
 
+  .catalog-index__tab:hover {
+    color: var(--color-text);
+  }
+
+  .catalog-index__tab[aria-current='true'] {
+    color: var(--color-primary);
+    box-shadow: inset 0 -2px 0 var(--color-primary);
+  }
+
+  .catalog-index__tab:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+    border-radius: var(--radius-sm);
+  }
+
+  @media (min-width: 40rem) {
+    .catalog-index {
+      margin-inline: 0;
+      padding-inline: 0;
+    }
+  }
+
   .section {
     margin-bottom: var(--space-8);
-    scroll-margin-top: calc(var(--header-height) + var(--catalog-chips-height));
+    scroll-margin-top: calc(var(--header-height) + var(--catalog-index-height));
   }
 
   .section__header {
