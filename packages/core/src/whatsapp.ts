@@ -1,10 +1,26 @@
+import { formatPrice } from './money';
+
 export interface WhatsAppLine {
   quantity: number;
   label: string;
   options?: string[];
 }
 
-export function buildWhatsAppMessage(businessName: string, lines: WhatsAppLine[]): string {
+export interface WhatsAppDeliveryDetail {
+  label: string;
+  fee: number;
+}
+
+export interface WhatsAppOrderDetails {
+  delivery?: WhatsAppDeliveryDetail;
+  total?: number;
+}
+
+export function buildWhatsAppMessage(
+  businessName: string,
+  lines: WhatsAppLine[],
+  details?: WhatsAppOrderDetails,
+): string {
   const header = `Hola ${businessName} 👋`;
   const body = lines
     .map((line) => {
@@ -15,7 +31,11 @@ export function buildWhatsAppMessage(businessName: string, lines: WhatsAppLine[]
       return text;
     })
     .join('\n');
-  return body ? `${header}\n${body}` : header;
+  const tail: string[] = [];
+  if (details?.delivery) tail.push(`${details.delivery.label}: ${formatPrice(details.delivery.fee)}`);
+  if (details?.total !== undefined) tail.push(`Total: ${formatPrice(details.total)}`);
+  const text = [body, ...tail].filter(Boolean).join('\n');
+  return text ? `${header}\n${text}` : header;
 }
 
 export function whatsappUrl(phone: string, message: string): string {

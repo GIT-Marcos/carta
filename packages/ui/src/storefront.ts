@@ -12,6 +12,8 @@ import {
   classifyBaseError,
   clearCart,
   countOf,
+  DELIVERY_FEE_LABEL,
+  deliveryFeeOf,
   evaluatePromotion,
   getItems,
   indexCatalog,
@@ -24,7 +26,7 @@ import {
   setQuantity,
   storagePublicUrl,
   subscribe,
-  totalOf,
+  totalWithDelivery,
   whatsappLinesOf,
   whatsappUrl,
 } from '@carta/core';
@@ -35,11 +37,12 @@ import type {
   CatalogFilterResult,
   CatalogProduct,
   CatalogPromotion,
+  DeliveryMode,
   ResolvedLine,
 } from '@carta/core';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { renderCartDrawer, setCartCount } from './cart-drawer';
-import type { CartDrawerHandlers } from './cart-drawer';
+import type { CartDrawerHandlers, CartDrawerView } from './cart-drawer';
 import { mountCatalogIndex } from './catalog-index';
 import type { CatalogIndexController } from './catalog-index';
 import { mountCatalogFilters, NO_MATCHES_MESSAGE } from './catalog-filters';
@@ -101,27 +104,39 @@ function toCartItems(lines: ResolvedLine[]): CartItem[] {
   );
 }
 
-const drawerHandlers: CartDrawerHandlers = {
-  onSetQuantity: setQuantity,
-  onRemove: removeItem,
-  onClear: clearCart,
-};
+let deliveryMode: DeliveryMode = 'pickup'; // runtime: nunca se persiste (brief anti-goals; default pickup = los clientes de retiro no ven ningún fee).
 
-function renderDrawer(catalog: Catalog, business: Business, notice: string | null): void {
-  const drawer = getDrawer();
-  if (!drawer) return;
-
+function buildCartDrawerView(catalog: Catalog, business: Business, notice: string | null): CartDrawerView {
   const { lines } = resolveCart(catalog, getItems());
+  const fee = deliveryFeeOf(business);
+  const total = totalWithDelivery(lines, deliveryMode, business);
+  const deliveryDetails =
+    fee !== null && deliveryMode === 'delivery' && lines.length > 0
+      ? { label: DELIVERY_FEE_LABEL, fee }
+      : undefined;
   const phone = business.whatsapp ?? null;
   const sendHref = phone
-    ? whatsappUrl(phone, buildWhatsAppMessage(business.name, whatsappLinesOf(lines)))
+    ? whatsappUrl(
+        phone,
+        buildWhatsAppMessage(
+          business.name,
+          whatsappLinesOf(lines),
+          deliveryDetails ? { delivery: deliveryDetails, total } : undefined,
+        ),
+      )
     : null;
+  return { lines, total, sendHref, notice, delivery: fee !== null ? { fee, mode: deliveryMode } : null };
+}
 
-  renderCartDrawer(
-    drawer,
-    { lines, total: totalOf(lines), sendHref, notice },
-    drawerHandlers,
-  );
+function renderDrawer(
+  catalog: Catalog,
+  business: Business,
+  notice: string | null,
+  handlers: CartDrawerHandlers,
+): void {
+  const drawer = getDrawer();
+  if (!drawer) return;
+  renderCartDrawer(drawer, buildCartDrawerView(catalog, business, notice), handlers);
 }
 
 function addPresentation(catalogProduct: CatalogProduct, imageUrl: RenderOptions['imageUrl']): void {
@@ -217,9 +232,19 @@ export async function bootstrapStorefront(config: StorefrontConfig): Promise<voi
     });
     syncDrawerState(false);
 
+    const drawerHandlers: CartDrawerHandlers = {
+      onSetQuantity: setQuantity,
+      onRemove: removeItem,
+      onClear: clearCart,
+      onDeliveryModeChange: (mode) => {
+        deliveryMode = mode;
+        renderDrawer(catalog, business, null, drawerHandlers);
+      },
+    };
+
     subscribe((items) => {
       setCartCount(countOf(items));
-      renderDrawer(catalog, business, pendingNotice);
+      renderDrawer(catalog, business, pendingNotice, drawerHandlers);
       pendingNotice = null;
     });
   } catch (error) {

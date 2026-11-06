@@ -1,18 +1,25 @@
-import { formatPrice } from '@carta/core';
-import type { ResolvedLine } from '@carta/core';
+import { DELIVERY_FEE_LABEL, DELIVERY_OPTION_LABEL, PICKUP_OPTION_LABEL, formatPrice } from '@carta/core';
+import type { DeliveryMode, ResolvedLine } from '@carta/core';
 import { h, clear } from './dom';
+
+export interface CartDrawerDelivery {
+  fee: number;
+  mode: DeliveryMode;
+}
 
 export interface CartDrawerView {
   lines: ResolvedLine[];
   total: number;
   sendHref: string | null;
   notice: string | null;
+  delivery: CartDrawerDelivery | null;
 }
 
 export interface CartDrawerHandlers {
   onSetQuantity: (index: number, quantity: number) => void;
   onRemove: (index: number) => void;
   onClear: () => void;
+  onDeliveryModeChange: (mode: DeliveryMode) => void;
 }
 
 // Contrato: opera sobre #cart-count y #cart-status del sitio.
@@ -68,6 +75,15 @@ function patchCartDrawer(root: HTMLDialogElement, view: CartDrawerView): boolean
 
   const total = root.querySelector<HTMLElement>('[data-cart-total]');
   if (total) total.textContent = formatPrice(view.total);
+
+  if (view.delivery && root.querySelector('[data-cart-mode]')) {
+    const feeRow = root.querySelector<HTMLElement>('[data-cart-fee-row]');
+    if (feeRow) feeRow.hidden = view.delivery.mode !== 'delivery';
+    for (const value of ['pickup', 'delivery'] as const) {
+      const radio = root.querySelector<HTMLInputElement>(`[data-cart-mode="${value}"]`);
+      if (radio) radio.checked = view.delivery.mode === value;
+    }
+  }
 
   const send = root.querySelector<HTMLAnchorElement>('[data-cart-send]');
   if (send && view.sendHref) send.href = view.sendHref;
@@ -179,6 +195,27 @@ export function renderCartDrawer(
       footer.append(h('p', { class: 'drawer__notice' }, view.notice));
     }
     if (view.lines.length > 0) {
+      if (view.delivery) {
+        const modeSelector = h('fieldset', { class: 'cart-mode' });
+        modeSelector.append(h('legend', { class: 'cart-mode__legend' }, '¿Cómo lo recibís?'));
+        for (const value of ['pickup', 'delivery'] as const) {
+          const label = value === 'delivery' ? DELIVERY_OPTION_LABEL : PICKUP_OPTION_LABEL;
+          const id = `cart-mode-${value}`;
+          const radio = h('input', { type: 'radio', name: 'cart-mode', value, id, 'data-cart-mode': value });
+          radio.checked = view.delivery.mode === value;
+          radio.addEventListener('change', () => handlers.onDeliveryModeChange(value));
+          modeSelector.append(h('div', { class: 'cart-mode__option' }, radio, h('label', { for: id }, label)));
+        }
+        footer.append(modeSelector);
+        const feeRow = h(
+          'div',
+          { class: 'detail__row', 'data-cart-fee-row': true },
+          h('span', {}, DELIVERY_FEE_LABEL),
+          h('span', { class: 'card__price' }, formatPrice(view.delivery.fee)),
+        );
+        feeRow.hidden = view.delivery.mode !== 'delivery';
+        footer.append(feeRow);
+      }
       footer.append(
         h(
           'div',

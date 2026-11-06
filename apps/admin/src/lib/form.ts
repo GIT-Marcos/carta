@@ -166,6 +166,13 @@ export function readOptionalString(form: HTMLFormElement, name: string): string 
   return value === '' ? null : value;
 }
 
+export function readOptionalNumber(form: HTMLFormElement, name: string): number | null {
+  const value = readString(form, name);
+  if (value === '') return null;
+  const parsed = Number(value);
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
 export function readNumber(form: HTMLFormElement, name: string): number {
   return Number(readString(form, name));
 }

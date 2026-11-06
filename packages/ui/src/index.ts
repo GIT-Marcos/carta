@@ -13,7 +13,7 @@ export type { CatalogSectionRef } from './render-catalog';
 export { renderShell } from './shell';
 export { renderOpenStatus } from './render-open-status';
 export { renderCartDrawer, setCartCount } from './cart-drawer';
-export type { CartDrawerView, CartDrawerHandlers } from './cart-drawer';
+export type { CartDrawerView, CartDrawerHandlers, CartDrawerDelivery } from './cart-drawer';
 export { openProductDetail } from './product-detail';
 export type { ProductDetailOptions, ProductSelection } from './product-detail';
 export { bootstrapStorefront } from './storefront';

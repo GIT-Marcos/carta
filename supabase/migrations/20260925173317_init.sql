@@ -34,12 +34,20 @@ comment on column public.businesses.site_url is
 
 alter table public.businesses
   add column address text constraint businesses_address_check check (char_length(address) <= 300),
-  add column locality text constraint businesses_locality_check check (char_length(locality) <= 140);
+  add column locality text constraint businesses_locality_check check (char_length(locality) <= 140),
+  add column delivery_fee numeric(10,2)
+    constraint businesses_delivery_fee_check check (delivery_fee is null or delivery_fee >= 0),
+  add column delivery_fee_enabled boolean not null default false
+    constraint businesses_delivery_fee_required_check check (not delivery_fee_enabled or delivery_fee is not null);
 
 comment on column public.businesses.address is
   'Dirección del local (calle y número). Pública del negocio; la edita el tenant desde el panel; texto libre.';
 comment on column public.businesses.locality is
   'Localidad del local. Pública del negocio; la edita el tenant desde el panel; texto libre.';
+comment on column public.businesses.delivery_fee is
+  'Recargo de envío fijo por orden (null = sin fee cargado). Lo edita el tenant desde el panel (sección Negocio); se suma al encargo solo para entrega a domicilio.';
+comment on column public.businesses.delivery_fee_enabled is
+  'Muestra el recargo de envío en el sitio (selector entrega/retiro en el carrito). Default false: no cambia el comportamiento de los negocios existentes.';
 
 create table public.business_memberships (
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -480,7 +488,7 @@ create policy "members update own business" on public.businesses
 revoke insert, delete, truncate, references, trigger, maintain
   on public.businesses from authenticated;
 revoke update on public.businesses from authenticated;
-grant update (name, whatsapp, instagram, logo_path, address, locality) on public.businesses to authenticated;
+grant update (name, whatsapp, instagram, logo_path, address, locality, delivery_fee, delivery_fee_enabled) on public.businesses to authenticated;
 
 -- Catálogo: lectura pública SOLO de lo activo (con cadena de visibilidad completa)
 create policy "catalog public read active" on public.categories
@@ -600,7 +608,7 @@ create constraint trigger promotion_items_require_items
 -- IMPORTANTE: `slug` (y `id`) DEBEN permanecer — el cron externo de keep-alive
 -- hace GET /rest/v1/businesses?select=slug&limit=1. No quitarlos.
 revoke select on public.businesses from anon;
-grant select (id, name, slug, whatsapp, instagram, logo_path, address, locality)
+grant select (id, name, slug, whatsapp, instagram, logo_path, address, locality, delivery_fee, delivery_fee_enabled)
   on public.businesses to anon;
 
 -- anon nunca escribe (RLS ya lo bloquea; esto es defensa en profundidad).

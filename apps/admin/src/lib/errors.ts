@@ -49,6 +49,8 @@ const CONSTRAINTS = {
   businessInstagram: 'businesses_instagram_check',
   businessAddress: 'businesses_address_check',
   businessLocality: 'businesses_locality_check',
+  businessDeliveryFee: 'businesses_delivery_fee_check',
+  businessDeliveryFeeRequired: 'businesses_delivery_fee_required_check',
 } as const;
 
 const MESSAGES: Record<
@@ -142,6 +144,12 @@ export function classifyError(error: unknown, context: AppErrorContext = 'generi
     if (hasConstraint(text, CONSTRAINTS.businessLocality)) {
       return { ...base, kind: 'invalid-value', constraint: CONSTRAINTS.businessLocality };
     }
+    if (hasConstraint(text, CONSTRAINTS.businessDeliveryFee)) {
+      return { ...base, kind: 'invalid-value', constraint: CONSTRAINTS.businessDeliveryFee };
+    }
+    if (hasConstraint(text, CONSTRAINTS.businessDeliveryFeeRequired)) {
+      return { ...base, kind: 'invalid-value', constraint: CONSTRAINTS.businessDeliveryFeeRequired };
+    }
     if (hasConstraint(text, CONSTRAINTS.productState) || hasConstraint(text, CONSTRAINTS.presentationState)) {
       return { ...base, kind: 'inactive-not-available' };
     }
@@ -171,6 +179,10 @@ const CONSTRAINT_MESSAGES: Record<string, string> = {
     'La dirección no es válida: acepta hasta 300 caracteres.',
   [CONSTRAINTS.businessLocality]:
     'La localidad no es válida: acepta hasta 140 caracteres.',
+  [CONSTRAINTS.businessDeliveryFee]:
+    'El costo de envío no es válido: debe ser 0 o mayor.',
+  [CONSTRAINTS.businessDeliveryFeeRequired]:
+    'Para mostrar el costo de envío en el sitio, primero cargá cuánto es.',
 };
 
 function invalidValueMessage(context: AppErrorContext, constraint?: string): string {

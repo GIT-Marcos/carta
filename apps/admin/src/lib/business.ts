@@ -7,11 +7,15 @@ import {
   labeledField,
   labeledBlock,
   textInput,
+  checkboxField,
+  numberInput,
   formErrorMessage,
   showFormError,
   clearFormError,
   readString,
   readOptionalString,
+  readOptionalNumber,
+  readBoolean,
 } from './form';
 import type { AppContext } from './types';
 
@@ -35,6 +39,8 @@ export async function mountBusiness(root: HTMLElement, ctx: AppContext): Promise
     labeledField('Instagram', textInput('instagram', ctx.business.instagram)),
     labeledField('Dirección', textInput('address', ctx.business.address)),
     labeledField('Localidad', textInput('locality', ctx.business.locality)),
+    labeledField('Costo de envío', numberInput('delivery_fee', ctx.business.delivery_fee, 0, '0.01')),
+    checkboxField('delivery_fee_enabled', 'Mostrar costo de envío en el sitio', ctx.business.delivery_fee_enabled),
     labeledBlock('Logo', imageField('business', businessId, businessId, ctx.business.logo_path, ctx.business.name)),
     h('button', { class: 'btn btn--primary', type: 'submit' }, 'Guardar'),
   );
@@ -49,6 +55,8 @@ export async function mountBusiness(root: HTMLElement, ctx: AppContext): Promise
       instagram: readOptionalString(form, 'instagram'),
       address: readOptionalString(form, 'address'),
       locality: readOptionalString(form, 'locality'),
+      delivery_fee: readOptionalNumber(form, 'delivery_fee'),
+      delivery_fee_enabled: readBoolean(form, 'delivery_fee_enabled'),
     };
     try {
       const { error } = await supabase.from('businesses').update(payload).eq('id', businessId);
@@ -58,6 +66,8 @@ export async function mountBusiness(root: HTMLElement, ctx: AppContext): Promise
       ctx.business.instagram = payload.instagram;
       ctx.business.address = payload.address;
       ctx.business.locality = payload.locality;
+      ctx.business.delivery_fee = payload.delivery_fee;
+      ctx.business.delivery_fee_enabled = payload.delivery_fee_enabled;
       ctx.updateBusinessName(payload.name);
       status.textContent = 'Guardado.';
       status.hidden = false;

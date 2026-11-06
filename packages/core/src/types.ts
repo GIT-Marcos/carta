@@ -7,6 +7,8 @@ export interface Business {
   logo_path: string | null;
   address: string | null;
   locality: string | null;
+  delivery_fee: number | null;
+  delivery_fee_enabled: boolean;
   site_url?: string | null;
   panel_access_until: string | null;
   panel_access_enabled: boolean;
