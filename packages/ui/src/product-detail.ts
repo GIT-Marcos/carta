@@ -47,7 +47,9 @@ export function openProductDetail(
 
   const url = options.imageUrl(product.image_path);
   if (url) {
-    content.append(h('img', { class: 'card__image', src: url, alt: product.name }));
+    const image = h('img', { class: 'card__image', src: url, alt: product.name });
+    image.addEventListener('error', () => image.remove(), { once: true });
+    content.append(image);
   }
 
   if (product.description) {
