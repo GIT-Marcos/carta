@@ -11,6 +11,7 @@ export { renderCatalog } from './render-catalog';
 export type { RenderOptions } from './render-catalog';
 export type { CatalogSectionRef } from './render-catalog';
 export { renderShell } from './shell';
+export { renderOpenStatus } from './render-open-status';
 export { renderCartDrawer, setCartCount } from './cart-drawer';
 export type { CartDrawerView, CartDrawerHandlers } from './cart-drawer';
 export { openProductDetail } from './product-detail';

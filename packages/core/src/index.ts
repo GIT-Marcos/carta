@@ -15,6 +15,8 @@ export type {
 export { normalizeSearchText } from './text';
 export { formatPrice } from './money';
 export { DAY_LABELS, DAY_DISPLAY_ORDER, daysSummary, isAvailableToday } from './days';
+export { openStatus } from './hours-status';
+export type { OpenStatus, OpenStatusKind, NextOpening } from './hours-status';
 export { DIETARY_TAGS, ALLERGENS, dietaryTagLabel, allergenLabel } from './tags';
 export type { TagOption } from './tags';
 export { buildWhatsAppMessage, whatsappUrl } from './whatsapp';

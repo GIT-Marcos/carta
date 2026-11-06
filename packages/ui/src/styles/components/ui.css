@@ -33,6 +33,24 @@
     font-weight: 600;
   }
 
+  .header__status {
+    margin: 0;
+    flex-shrink: 0;
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-lg);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .header__status--open {
+    color: var(--color-available-text);
+  }
+
+  .header__status--closed {
+    color: var(--color-text-muted);
+  }
+
   .header__cart {
     display: inline-flex;
     align-items: center;

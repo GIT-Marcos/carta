@@ -12,6 +12,8 @@
     --color-focus: #b45309;
     --color-overlay: rgb(0 0 0 / 0.4);
     --color-available: #16a34a;
+    /* Texto del badge de estado "Abierto": verde AA (5.0:1) sobre --color-bg. */
+    --color-available-text: #15803d;
 
     /* Espaciado */
     --space-1: 0.25rem;

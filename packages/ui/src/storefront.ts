@@ -4,7 +4,8 @@
 //
 // Contrato DOM (ids que el sitio debe proveer):
 //   #catalog, #cart-drawer (<dialog>), #cart-toggle (aria-controls/aria-expanded),
-//   #cart-count, #cart-status, #status, #store-name, #store-logo, #store-footer
+//   #cart-count, #cart-status, #status, #store-name, #store-status, #store-logo, #store-footer
+//   #store-status — badge abierto/cerrado (SSG lo inicia hidden; el sitio que no lo provea no muestra badge).
 import {
   addItem,
   buildWhatsAppMessage,
@@ -46,6 +47,7 @@ import { openProductDetail } from './product-detail';
 import { renderCatalog } from './render-catalog';
 import type { RenderOptions } from './render-catalog';
 import { renderHours } from './render-hours';
+import { renderOpenStatus } from './render-open-status';
 import { renderShell } from './shell';
 import { storefrontErrorMessage } from './errors';
 import { renderCatalogSkeleton, clearCatalogSkeleton } from './loading-skeleton';
@@ -154,7 +156,10 @@ export async function bootstrapStorefront(config: StorefrontConfig): Promise<voi
     renderShell(business, { imageUrl, payments });
 
     void loadBusinessHours(supabase, business.id)
-      .then(renderHours)
+      .then((hours) => {
+        renderOpenStatus(hours, new Date());
+        renderHours(hours);
+      })
       .catch((error) => console.error('[storefront:hours]', error));
 
     const catalog = await loadCatalog(supabase, business.id);
