@@ -15,6 +15,15 @@
     display: none !important;
   }
 
+  @media (pointer: fine) {
+    html {
+      /* 50vw incluye la scrollbar clásica; evita overflow horizontal de la barra full-bleed.
+         Solo en puntero fino: en táctiles la scrollbar es overlay (el clip es no-op ahí)
+         y a nivel root dispara artefactos de sticky en móviles (WebKit 247130). */
+      overflow-x: clip;
+    }
+  }
+
   body {
     margin: 0;
     font-family: var(--font-sans);

@@ -53,6 +53,7 @@ import { renderHours } from './render-hours';
 import { renderOpenStatus } from './render-open-status';
 import { renderShell } from './shell';
 import { storefrontErrorMessage } from './errors';
+import { observeHeaderHeight } from './header-size';
 import { renderCatalogSkeleton, clearCatalogSkeleton } from './loading-skeleton';
 import { clearStatus, setStatus, setStatusVisuallyHidden } from './status';
 
@@ -157,6 +158,8 @@ export async function bootstrapStorefront(config: StorefrontConfig): Promise<voi
   const imageUrl = buildImageUrl(supabaseUrl);
   const catalogEl = document.getElementById('catalog');
   if (!catalogEl) return;
+
+  observeHeaderHeight();
 
   try {
     setStatus('Cargando catálogo…');
