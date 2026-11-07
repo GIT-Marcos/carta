@@ -1,4 +1,5 @@
 import type { ImageEntity } from './images';
+import { createIcon, arrowDown, arrowUp, x } from '@carta/ui/icons';
 
 export type Attrs = Record<string, string | number | boolean | null | undefined>;
 
@@ -108,7 +109,12 @@ export function createTable(
 export function showFormDialog(title: string, form: HTMLFormElement): HTMLDialogElement {
   const dialog = h('dialog', { class: 'modal' });
   const heading = h('h2', { class: 'modal__title' }, title);
-  const close = h('button', { class: 'btn btn--link modal__close', type: 'button' }, 'Cerrar');
+  const close = h(
+    'button',
+    { class: 'btn btn--link modal__close', type: 'button' },
+    createIcon(x),
+    h('span', {}, 'Cerrar'),
+  );
   close.addEventListener('click', () => dialog.close());
   dialog.append(heading, close, form);
   dialog.addEventListener('close', () => dialog.remove());
@@ -133,7 +139,7 @@ export function reorderCell(options: {
       'aria-label': `Subir ${options.label}`,
       title: 'Subir',
     },
-    '↑',
+    createIcon(arrowUp),
   );
   up.disabled = options.isFirst;
   up.addEventListener('click', () => options.onMove(-1));
@@ -146,7 +152,7 @@ export function reorderCell(options: {
       'aria-label': `Bajar ${options.label}`,
       title: 'Bajar',
     },
-    '↓',
+    createIcon(arrowDown),
   );
   down.disabled = options.isLast;
   down.addEventListener('click', () => options.onMove(1));

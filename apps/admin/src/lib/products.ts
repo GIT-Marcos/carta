@@ -28,6 +28,7 @@ import { supabase } from './supabase';
 import { emptyState, statusContent, tableActions } from './table-cells';
 import { h, clear, confirmDelete, createTable, reorderCell, showFormDialog } from './ui';
 import type { TableCell } from './ui';
+import { createIcon, copy, plus, trash } from '@carta/ui/icons';
 import { listPresentations } from './presentations';
 import type { AppContext, Category, Product, Presentation } from './types';
 
@@ -342,11 +343,13 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
         {
           label: 'Duplicar',
           ariaLabel: `Duplicar producto ${row.product.name}`,
+          icon: copy,
           onSelect: () => openDuplicateDialog(row.product),
         },
         {
           label: 'Borrar',
           ariaLabel: `Borrar producto ${row.product.name}`,
+          icon: trash,
           danger: true,
           onSelect: () => void removeProduct(row.product),
         },
@@ -423,7 +426,12 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
     emptyMatches = null;
 
     const title = h('h2', { class: 'section__title', tabindex: '-1' }, 'Productos');
-    const addButton = h('button', { class: 'btn btn--primary', type: 'button' }, 'Nuevo producto');
+    const addButton = h(
+      'button',
+      { class: 'btn btn--primary', type: 'button' },
+      createIcon(plus),
+      h('span', {}, 'Nuevo producto'),
+    );
     addButton.addEventListener('click', () => {
       openEditor(null);
     });

@@ -7,6 +7,7 @@ import {
   uploadEntityImage,
   type ImageEntity,
 } from '@/lib/images';
+import { createIcon, image, trash, upload } from '@carta/ui/icons';
 
 const TABLE_BY_ENTITY: Record<ImageEntity, string> = {
   product: 'products',
@@ -69,6 +70,16 @@ export class ImageField extends HTMLElement {
     }
     editor.append(this.previewEl);
 
+    if (!this.imagePath) {
+      const placeholder = document.createElement('div');
+      placeholder.className = 'editor__placeholder';
+      placeholder.setAttribute('aria-hidden', 'true');
+      const placeholderLabel = document.createElement('span');
+      placeholderLabel.textContent = 'Sin imagen';
+      placeholder.append(createIcon(image, { size: '32' }), placeholderLabel);
+      editor.append(placeholder);
+    }
+
     const actions = document.createElement('div');
     actions.className = 'editor__actions';
 
@@ -87,7 +98,9 @@ export class ImageField extends HTMLElement {
     const uploadBtn = document.createElement('button');
     uploadBtn.type = 'button';
     uploadBtn.className = 'btn btn--primary';
-    uploadBtn.textContent = this.imagePath ? 'Reemplazar' : 'Subir imagen';
+    const uploadLabel = document.createElement('span');
+    uploadLabel.textContent = this.imagePath ? 'Reemplazar' : 'Subir imagen';
+    uploadBtn.append(createIcon(upload), uploadLabel);
     uploadBtn.disabled = this.busy;
     uploadBtn.addEventListener('click', () => fileInput.click());
 
@@ -97,7 +110,9 @@ export class ImageField extends HTMLElement {
       const removeBtn = document.createElement('button');
       removeBtn.type = 'button';
       removeBtn.className = 'btn btn--danger';
-      removeBtn.textContent = 'Quitar';
+      const removeLabel = document.createElement('span');
+      removeLabel.textContent = 'Quitar';
+      removeBtn.append(createIcon(trash), removeLabel);
       removeBtn.disabled = this.busy;
       removeBtn.addEventListener('click', () => void this.removeImage());
       actions.append(removeBtn);

@@ -7,6 +7,7 @@ import { clearFormError, formErrorMessage, showFormError } from './form';
 import type { AppContext } from './types';
 import { validateHours, isCopyableDay } from './hours-validation';
 import type { HoursDayInput, HoursValidationResult } from './hours-validation';
+import { createIcon, check, copy as copyIcon, plus, trash } from '@carta/ui/icons';
 
 interface HourRow {
   el: HTMLDivElement;
@@ -74,7 +75,12 @@ function appendRow(
   );
 
   const el = h('div', { class: 'hours__interval' });
-  const remove = h('button', { class: 'btn btn--link hours__remove', type: 'button' }, 'Quitar');
+  const remove = h(
+    'button',
+    { class: 'btn btn--link hours__remove', type: 'button' },
+    createIcon(trash),
+    h('span', {}, 'Quitar'),
+  );
   const row: HourRow = { el, startLabel, endLabel, start, end, overnight, remove };
 
   start.addEventListener('input', () => updateOvernight(row));
@@ -116,7 +122,8 @@ function createDayEditor(day: number, existing: BusinessHour[]): DayEditor {
       type: 'button',
       'aria-label': `Copiar horario de ${dayName} a otros días`,
     },
-    'Copiar a…',
+    createIcon(copyIcon),
+    h('span', {}, 'Copiar a…'),
   );
   const add = h(
     'button',
@@ -125,7 +132,8 @@ function createDayEditor(day: number, existing: BusinessHour[]): DayEditor {
       type: 'button',
       'aria-label': `Agregar turno de ${dayName}`,
     },
-    'Agregar turno',
+    createIcon(plus),
+    h('span', {}, 'Agregar turno'),
   );
   const error = h('p', { class: 'hours__day-error', id: `hours-${day}-error` });
   error.hidden = true;
@@ -265,7 +273,12 @@ export async function mountBusinessHours(root: HTMLElement, ctx: AppContext): Pr
   const hoursForm = h('form');
   const status = h('p', { class: 'form__status', role: 'status' });
   status.hidden = true;
-  const save = h('button', { class: 'btn btn--primary', type: 'submit' }, 'Guardar horarios');
+  const save = h(
+    'button',
+    { class: 'btn btn--primary', type: 'submit' },
+    createIcon(check),
+    h('span', {}, 'Guardar horarios'),
+  );
   const discard = h(
     'button',
     { class: 'btn btn--ghost', type: 'button' },
@@ -492,10 +505,12 @@ export async function mountBusinessHours(root: HTMLElement, ctx: AppContext): Pr
       { class: 'hours__copy-note' },
       'Los días con horarios se reemplazan.',
     );
+    const submitLabel = h('span', {}, 'Copiar a 0 días');
     const submit = h(
       'button',
       { class: 'btn btn--primary', type: 'submit' },
-      'Copiar a 0 días',
+      createIcon(copyIcon),
+      submitLabel,
     );
     submit.disabled = true;
     const actions = h('div', { class: 'button-group hours__copy-actions' }, submit);
@@ -507,7 +522,7 @@ export async function mountBusinessHours(root: HTMLElement, ctx: AppContext): Pr
     function updateSelection(): void {
       const selected = selectedDays();
       submit.disabled = selected.length === 0;
-      submit.textContent = `Copiar a ${selected.length} día${selected.length === 1 ? '' : 's'}`;
+      submitLabel.textContent = `Copiar a ${selected.length} día${selected.length === 1 ? '' : 's'}`;
       all.checked = selected.length === destinationDays.length;
       all.indeterminate = selected.length > 0 && selected.length < destinationDays.length;
     }

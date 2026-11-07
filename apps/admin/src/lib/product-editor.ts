@@ -27,6 +27,7 @@ import { supabase } from './supabase';
 import { h, clear, imageField } from './ui';
 import { listPresentations } from './presentations';
 import type { AppContext, Category, Product, Presentation } from './types';
+import { createIcon, arrowLeft } from '@carta/ui/icons';
 
 const PRODUCT_SELECT =
   'id, business_id, category_id, name, description, image_path, dietary_tags, allergens, sort_order, is_active, is_available';
@@ -112,7 +113,8 @@ export async function mountProductEditor(
     const back = h(
       'button',
       { class: 'btn btn--link', type: 'button', 'aria-label': 'Volver a productos' },
-      '← Volver',
+      createIcon(arrowLeft),
+      h('span', {}, 'Volver'),
     );
     back.addEventListener('click', () => onBack());
     view.append(back, h('p', { class: 'form__error', role: 'alert' }, message));
@@ -231,7 +233,8 @@ export async function mountProductEditor(
     const back = h(
       'button',
       { class: 'btn btn--link', type: 'button', 'aria-label': 'Volver a productos' },
-      '← Volver',
+      createIcon(arrowLeft),
+      h('span', {}, 'Volver'),
     );
     back.addEventListener('click', () => onBack());
 

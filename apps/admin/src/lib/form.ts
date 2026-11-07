@@ -1,5 +1,6 @@
 import { h } from './ui';
 import { TEXT_MAXLENGTH, TEXTAREA_MAXLENGTH } from './limits';
+import { createIcon, check } from '@carta/ui/icons';
 
 let fieldCounter = 0;
 
@@ -120,7 +121,12 @@ export function selectField(
 export function formActions(submitLabel = 'Guardar', cancelLabel = 'Cancelar'): HTMLElement {
   const wrap = h('div', { class: 'button-group' });
   wrap.append(
-    h('button', { class: 'btn btn--primary', type: 'submit' }, submitLabel),
+    h(
+      'button',
+      { class: 'btn btn--primary', type: 'submit' },
+      createIcon(check),
+      h('span', {}, submitLabel),
+    ),
     h('button', { class: 'btn btn--ghost', type: 'button', 'data-cancel': '' }, cancelLabel),
   );
   return wrap;

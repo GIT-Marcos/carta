@@ -1,4 +1,6 @@
 import { h } from './ui';
+import { createIcon, ellipsis, pencil, plus } from '@carta/ui/icons';
+import type { IconSource } from '@carta/ui/icons';
 
 export interface StatusDisplay {
   kind: 'published' | 'draft' | 'unavailable';
@@ -20,6 +22,7 @@ export function statusContent(status: StatusDisplay): HTMLElement {
 export interface TableActionItem {
   label: string;
   ariaLabel: string;
+  icon?: IconSource;
   danger?: boolean;
   onSelect: () => void;
 }
@@ -33,7 +36,8 @@ export function tableActions(options: {
   const edit = h(
     'button',
     { class: 'btn btn--link', type: 'button', 'aria-label': `Editar ${options.entityName}` },
-    'Editar',
+    createIcon(pencil),
+    h('span', {}, 'Editar'),
   );
   edit.addEventListener('click', options.onEdit);
   wrap.append(edit);
@@ -44,7 +48,7 @@ export function tableActions(options: {
   const summary = h(
     'summary',
     { class: 'row-menu__trigger', 'aria-label': `Más acciones para ${options.entityName}` },
-    '⋯',
+    createIcon(ellipsis),
   );
   const list = h('div', { class: 'row-menu__list' });
   for (const item of options.items) {
@@ -55,7 +59,8 @@ export function tableActions(options: {
         type: 'button',
         'aria-label': item.ariaLabel,
       },
-      item.label,
+      ...(item.icon ? [createIcon(item.icon)] : []),
+      h('span', {}, item.label),
     );
     button.addEventListener('click', () => {
       details.open = false;
@@ -75,7 +80,12 @@ export function emptyState(
 ): HTMLElement {
   const wrap = h('div', { class: 'empty-state' });
   wrap.append(h('p', { class: 'empty' }, message));
-  const action = h('button', { class: 'btn btn--primary', type: 'button' }, actionLabel);
+  const action = h(
+    'button',
+    { class: 'btn btn--primary', type: 'button' },
+    createIcon(plus),
+    h('span', {}, actionLabel),
+  );
   action.addEventListener('click', onAction);
   wrap.append(action);
   return wrap;

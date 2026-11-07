@@ -1,5 +1,8 @@
 ---
 import Layout from '@/layouts/layout.astro';
+import { iconSvg, logOut } from '@carta/ui/icons';
+
+const logoutIcon = iconSvg(logOut);
 ---
 
 <Layout title="Panel de administración">
@@ -7,7 +10,10 @@ import Layout from '@/layouts/layout.astro';
 		<h1 class="header__title">Panel de administración</h1>
 		<div class="header__user">
 			<span class="header__email" id="user-email"></span>
-			<button class="btn btn--ghost" id="logout-btn" type="button">Salir</button>
+			<button class="btn btn--ghost" id="logout-btn" type="button">
+				<Fragment set:html={logoutIcon} />
+				Salir
+			</button>
 		</div>
 	</header>
 	<main id="app" class="app"></main>

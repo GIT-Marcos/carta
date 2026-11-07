@@ -1,6 +1,7 @@
 import { DAY_DISPLAY_ORDER, DAY_LABELS } from '@carta/core';
 import type { BusinessHour } from '@carta/core';
 import { h } from './dom';
+import { clock, createIcon } from './icons';
 
 export function normalizeTime(value: string): string {
   return value.slice(0, 5);
@@ -85,7 +86,7 @@ export function renderHours(hours: readonly BusinessHour[]): void {
   }
 
   const section = h('section', { class: 'hours' });
-  section.append(h('h2', { class: 'hours__title' }, 'Horarios'));
+  section.append(h('h2', { class: 'hours__title' }, createIcon(clock), 'Horarios'));
   const list = h('ul', { class: 'hours__list' });
   for (const line of lines) list.append(h('li', { class: 'hours__item' }, line));
   section.append(list);

@@ -6,6 +6,8 @@ import { mountPromotions } from './promotions';
 import { mountBusiness } from './business';
 import { mountQr } from './qr-view';
 import { mountAccount } from './account';
+import { createIcon, externalLink, packageIcon, percent, qrCode, store, tags, user } from '@carta/ui/icons';
+import type { IconSource } from '@carta/ui/icons';
 import { supportEmailHref, supportWhatsAppHref } from '@/data/support';
 import { classifyError, formatError } from './errors';
 import type { AppContext, Business } from './types';
@@ -13,16 +15,17 @@ import type { AppContext, Business } from './types';
 interface Section {
   id: string;
   label: string;
+  icon: IconSource;
   mount: (root: HTMLElement, ctx: AppContext) => Promise<void>;
 }
 
 const sections: Section[] = [
-  { id: 'categories', label: 'Categorías', mount: mountCategories },
-  { id: 'products', label: 'Productos', mount: mountProducts },
-  { id: 'promotions', label: 'Promociones', mount: mountPromotions },
-  { id: 'business', label: 'Negocio', mount: mountBusiness },
-  { id: 'qr', label: 'QR del catálogo', mount: mountQr },
-  { id: 'account', label: 'Cuenta', mount: mountAccount },
+  { id: 'categories', label: 'Categorías', icon: tags, mount: mountCategories },
+  { id: 'products', label: 'Productos', icon: packageIcon, mount: mountProducts },
+  { id: 'promotions', label: 'Promociones', icon: percent, mount: mountPromotions },
+  { id: 'business', label: 'Negocio', icon: store, mount: mountBusiness },
+  { id: 'qr', label: 'QR del catálogo', icon: qrCode, mount: mountQr },
+  { id: 'account', label: 'Cuenta', icon: user, mount: mountAccount },
 ];
 
 async function resolveBusiness(): Promise<Business | null> {
@@ -86,6 +89,7 @@ function renderPanelSuspended(root: HTMLElement, business: Business): void {
             target: '_blank',
             rel: 'noopener noreferrer',
           },
+          createIcon(externalLink),
           'WhatsApp',
         ),
       );
@@ -146,7 +150,12 @@ function renderShell(root: HTMLElement, business: Business): void {
 
   const nav = h('nav', { class: 'nav' });
   for (const section of sections) {
-    const button = h('button', { class: 'nav__item', type: 'button' }, section.label);
+    const button = h(
+      'button',
+      { class: 'nav__item', type: 'button' },
+      createIcon(section.icon),
+      h('span', {}, section.label),
+    );
     button.addEventListener('click', () => activate(section.id));
     buttons.set(section.id, button);
     nav.append(button);

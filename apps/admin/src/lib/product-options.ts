@@ -17,6 +17,8 @@ import {
 } from './form';
 import { MAX_SELECT, MIN_PRICE_DELTA, MAX_PRICE_DELTA } from './limits';
 import type { Option, OptionGroup, Product } from './types';
+import { createIcon, pencil, plus, trash } from '@carta/ui/icons';
+import type { IconSource } from '@carta/ui/icons';
 
 const PRODUCT_SELECT =
   'id, business_id, category_id, name, description, image_path, dietary_tags, allergens, sort_order, is_active, is_available';
@@ -65,11 +67,13 @@ function linkButton(
   onClick: () => void,
   extra = '',
   ariaLabel?: string,
+  icon?: IconSource,
 ): HTMLButtonElement {
   const button = h(
     'button',
     { class: `btn btn--link ${extra}`, type: 'button', 'aria-label': ariaLabel },
-    label,
+    ...(icon ? [createIcon(icon)] : []),
+    h('span', {}, label),
   );
   button.addEventListener('click', onClick);
   return button;
@@ -85,7 +89,12 @@ export async function mountProductOptions(
 
   const header = h('div', { class: 'section__header' });
   header.append(h('h3', { class: 'section__title' }, 'Opciones'));
-  const addGroup = h('button', { class: 'btn btn--primary', type: 'button' }, 'Nuevo grupo');
+  const addGroup = h(
+    'button',
+    { class: 'btn btn--primary', type: 'button' },
+    createIcon(plus),
+    h('span', {}, 'Nuevo grupo'),
+  );
   addGroup.addEventListener('click', () => void openGroupForm(null));
   header.append(addGroup);
 
@@ -159,13 +168,21 @@ export async function mountProductOptions(
         () => void openOptionForm(group, null),
         '',
         `Agregar opción al grupo ${group.name}`,
+        plus,
       ),
-      linkButton('Editar grupo', () => void openGroupForm(group), '', `Editar grupo ${group.name}`),
+      linkButton(
+        'Editar grupo',
+        () => void openGroupForm(group),
+        '',
+        `Editar grupo ${group.name}`,
+        pencil,
+      ),
       linkButton(
         'Borrar grupo',
         () => void removeGroup(group),
         'btn--danger',
         `Borrar grupo ${group.name}`,
+        trash,
       ),
     );
     head.append(actions);
@@ -184,12 +201,14 @@ export async function mountProductOptions(
             () => void openOptionForm(group, option),
             '',
             `Editar opción ${option.name}`,
+            pencil,
           ),
           linkButton(
             'Borrar',
             () => void removeOption(option),
             'btn--danger',
             `Borrar opción ${option.name}`,
+            trash,
           ),
         );
         actionsCell.append(optionActions);

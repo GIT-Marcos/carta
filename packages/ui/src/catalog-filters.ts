@@ -13,6 +13,7 @@ import type {
   DietaryTag,
 } from '@carta/core';
 import { h, clear } from './dom';
+import { createIcon, filters, search, x } from './icons';
 
 export const NO_MATCHES_MESSAGE = 'No hay productos que coincidan con la búsqueda o los filtros.';
 
@@ -31,7 +32,7 @@ function makeChip(text: string, onRemove: () => void): HTMLElement {
       type: 'button',
       'aria-label': `Quitar filtro: ${text}`,
     },
-    '×',
+    createIcon(x),
   );
   removeButton.addEventListener('click', onRemove);
   return h('span', { class: 'filter-chip' }, text, removeButton);
@@ -161,8 +162,10 @@ export function mountCatalogFilters(
   const clearButton = h(
     'button',
     { class: 'catalog-filters__clear', type: 'button', hidden: true },
-    'Limpiar',
+    createIcon(x),
+    h('span', {}, 'Limpiar'),
   );
+  const filtersLabel = h('span', {}, 'Filtros');
   const filtersButton = h(
     'button',
     {
@@ -171,7 +174,8 @@ export function mountCatalogFilters(
       'aria-haspopup': 'dialog',
       'aria-controls': FILTERS_DIALOG_ID,
     },
-    'Filtros',
+    createIcon(filters),
+    filtersLabel,
   );
 
   input.addEventListener('input', () => setFilters({ ...state, query: input.value }));
@@ -193,7 +197,12 @@ export function mountCatalogFilters(
     });
   });
 
-  form.append(label, input, clearButton, filtersButton);
+  form.append(
+    label,
+    h('div', { class: 'catalog-filters__field' }, createIcon(search), input),
+    clearButton,
+    filtersButton,
+  );
 
   const count = h('p', { class: 'catalog-filters__count', role: 'status', hidden: true });
   const chips = h('div', { class: 'catalog-filters__chips', hidden: true });
@@ -244,7 +253,7 @@ export function mountCatalogFilters(
 
   function syncDialog(): void {
     const selected = state.dietary.length + state.excludeAllergens.length;
-    filtersButton.textContent = selected > 0 ? `Filtros (${selected})` : 'Filtros';
+    filtersLabel.textContent = selected > 0 ? `Filtros (${selected})` : 'Filtros';
     syncChecked(dietaryGroup.inputs, state.dietary);
     syncChecked(allergenGroup.inputs, state.excludeAllergens);
     dialogCount.textContent = productCountLabel(result.productCount);

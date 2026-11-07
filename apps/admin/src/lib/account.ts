@@ -8,6 +8,7 @@ import {
 } from './form';
 import { changePassword, authErrorMessage, PASSWORD_MIN_LENGTH } from './auth';
 import type { AppContext } from './types';
+import { createIcon, check } from '@carta/ui/icons';
 
 interface ToggleableInput {
   field: HTMLElement;
@@ -64,7 +65,12 @@ export async function mountAccount(root: HTMLElement, _ctx: AppContext): Promise
     current.field,
     newPassword.field,
     confirmation.field,
-    h('button', { class: 'btn btn--primary', type: 'submit' }, 'Cambiar contraseña'),
+    h(
+      'button',
+      { class: 'btn btn--primary', type: 'submit' },
+      createIcon(check),
+      h('span', {}, 'Cambiar contraseña'),
+    ),
     status,
   );
 

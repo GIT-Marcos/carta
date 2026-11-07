@@ -7,6 +7,7 @@ import type { TableActionItem } from './table-cells';
 import { h, clear, confirmDelete, createTable, showFormDialog } from './ui';
 import type { TableCell, TableColumn } from './ui';
 import type { AppContext } from './types';
+import { createIcon, alert, check, plus, trash, x } from '@carta/ui/icons';
 
 export interface CrudEntity {
   id: number;
@@ -88,7 +89,12 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
 
     function renderHeader(): HTMLElement {
       const header = h('div', { class: 'section__header' });
-      const addButton = h('button', { class: 'btn btn--primary', type: 'button' }, config.addLabel);
+      const addButton = h(
+        'button',
+        { class: 'btn btn--primary', type: 'button' },
+        createIcon(plus),
+        h('span', {}, config.addLabel),
+      );
       addButton.addEventListener('click', () => void openForm(null));
       header.append(h('h2', { class: 'section__title' }, config.title), addButton);
       return header;
@@ -103,6 +109,7 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
           {
             label: 'Desactivar',
             ariaLabel: `Desactivar ${entityName}`,
+            icon: x,
             onSelect: () => void deactivate(entity),
           },
           {
@@ -110,6 +117,7 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
             ariaLabel: entity.is_available
               ? `Marcar no disponible la ${entityName}`
               : `Marcar disponible la ${entityName}`,
+            icon: entity.is_available ? alert : check,
             onSelect: () => void setAvailability(entity, !entity.is_available),
           },
         );
@@ -117,6 +125,7 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
         items.push({
           label: 'Activar',
           ariaLabel: `Activar ${entityName}`,
+          icon: check,
           onSelect: () => void activate(entity),
         });
       }
@@ -124,6 +133,7 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
       items.push({
         label: 'Borrar',
         ariaLabel: `Borrar ${entityName}`,
+        icon: trash,
         danger: true,
         onSelect: () => void remove(entity),
       });

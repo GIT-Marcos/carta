@@ -1,4 +1,8 @@
 @layer components {
+  .icon {
+    flex: none;
+  }
+
   .header {
     position: sticky;
     top: 0;
@@ -54,6 +58,9 @@
   .header__cart {
     display: inline-flex;
     align-items: center;
+  }
+
+  .header__cart.btn {
     gap: var(--space-2);
   }
 
@@ -326,6 +333,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: var(--space-1);
     padding: var(--space-2) var(--space-4);
     border: 1px solid transparent;
     border-radius: var(--radius-md);
@@ -398,6 +406,9 @@
   }
 
   .stepper__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     width: 2rem;
     height: 2rem;
     border: 1px solid var(--color-border);
@@ -549,6 +560,10 @@
   }
 
   .hours__title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
     margin: 0 0 var(--space-2);
     color: var(--color-text);
     font-size: var(--font-size-md);
@@ -610,7 +625,9 @@
   }
 
   .footer__address-link {
-    display: block;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
     margin-top: var(--space-2);
   }
 
@@ -692,19 +709,33 @@
     font-weight: 600;
   }
 
-  .catalog-filters__input {
+  .catalog-filters__field {
+    display: flex;
     flex: 1 1 12rem;
+    align-items: center;
+    gap: var(--space-2);
     min-width: 0;
     padding: var(--space-2) var(--space-3);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
     background: var(--color-bg);
+    color: var(--color-text-muted);
+  }
+
+  .catalog-filters__input {
+    flex: 1;
+    padding: 0;
+    border: 0;
+    background: none;
     color: var(--color-text);
     font: inherit;
   }
 
   .catalog-filters__clear,
   .catalog-filters__button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
     padding: var(--space-2) var(--space-3);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
@@ -944,12 +975,14 @@
     .chip,
     .filter-chip__remove,
     .catalog-filters__clear,
-    .catalog-filters__button {
+    .catalog-filters__button,
+    .drawer__close {
       min-height: var(--tap-target);
     }
 
     .stepper__button,
-    .filter-chip__remove {
+    .filter-chip__remove,
+    .drawer__close {
       min-width: var(--tap-target);
     }
   }

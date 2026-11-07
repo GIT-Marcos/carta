@@ -1,5 +1,6 @@
 import type { Business } from '@carta/core';
 import { h } from './dom';
+import { createIcon, mapPin } from './icons';
 import type { RenderOptions } from './render-catalog';
 
 export interface ShellOptions extends RenderOptions {
@@ -53,6 +54,7 @@ export function renderShell(business: Business, options: ShellOptions): void {
             target: '_blank',
             rel: 'noopener',
           },
+          createIcon(mapPin),
           'Cómo llegar',
         ),
       );

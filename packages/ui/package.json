@@ -5,6 +5,7 @@
   "version": "0.0.1",
   "exports": {
     ".": "./src/index.ts",
+    "./icons": "./src/icons.ts",
     "./styles.css": "./src/styles/global.css"
   },
   "types": "./src/index.ts",
@@ -13,6 +14,7 @@
   },
   "dependencies": {
     "@carta/core": "*",
+    "@lucide/icons": "^1.70.0",
     "@supabase/supabase-js": "^2.117.1"
   },
   "devDependencies": {

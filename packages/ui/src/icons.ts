@@ -1,0 +1,65 @@
+import { buildLucideIconElement, buildLucideSvg } from '@lucide/icons/build';
+
+export interface IconOptions {
+  size?: number | string;
+  strokeWidth?: number | string;
+  label?: string;
+  className?: string;
+}
+
+export type IconSource = Parameters<typeof buildLucideSvg>[0];
+
+function buildParams(options: IconOptions = {}) {
+  const className = options.className ? `icon ${options.className}` : 'icon';
+  const hasLabel = typeof options.label === 'string' && options.label.length > 0;
+
+  return {
+    size: options.size ?? '1em',
+    strokeWidth: options.strokeWidth ?? 2,
+    className,
+    includeDefaultClasses: false,
+    hasA11yProp: true,
+    attributes: hasLabel
+      ? { role: 'img', 'aria-label': options.label, focusable: 'false' }
+      : { 'aria-hidden': 'true', focusable: 'false' },
+  };
+}
+
+export function createIcon(icon: IconSource, options?: IconOptions): SVGElement {
+  return buildLucideIconElement(document, icon, buildParams(options)) as SVGElement;
+}
+
+export function iconSvg(icon: IconSource, options?: IconOptions): string {
+  return buildLucideSvg(icon, buildParams(options));
+}
+
+export {
+  ShoppingCart as cart,
+  X as x,
+  Plus as plus,
+  Minus as minus,
+  Trash2 as trash,
+  Search as search,
+  SlidersHorizontal as filters,
+  MapPin as mapPin,
+  Clock as clock,
+  Image as image,
+  Tags as tags,
+  Package as packageIcon,
+  BadgePercent as percent,
+  Store as store,
+  QrCode as qrCode,
+  CircleUser as user,
+  LogOut as logOut,
+  Pencil as pencil,
+  Copy as copy,
+  ArrowUp as arrowUp,
+  ArrowDown as arrowDown,
+  Ellipsis as ellipsis,
+  ArrowLeft as arrowLeft,
+  Upload as upload,
+  Download as download,
+  ExternalLink as externalLink,
+  Check as check,
+  TriangleAlert as alert,
+} from '@lucide/icons';

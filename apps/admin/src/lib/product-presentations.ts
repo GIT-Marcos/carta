@@ -6,6 +6,7 @@ import { supabase } from './supabase';
 import { h, clear, confirmDelete, createTable } from './ui';
 import { listPresentations } from './presentations';
 import type { Product, Presentation } from './types';
+import { createIcon, check, pencil, plus, trash, x } from '@carta/ui/icons';
 
 const PRESETS = ['Unidad', 'Docena', 'Chica', 'Mediana', 'Grande', 'Simple', 'Doble', '250 g', '500 g', '1 kg'];
 
@@ -65,7 +66,12 @@ export async function mountProductPresentations(
     chips.append(chip);
   }
 
-  const addButton = h('button', { class: 'btn btn--primary', type: 'button' }, 'Agregar');
+  const addButton = h(
+    'button',
+    { class: 'btn btn--primary', type: 'button' },
+    createIcon(plus),
+    h('span', {}, 'Agregar'),
+  );
   addButton.addEventListener('click', () => void addPresentation());
 
   const addRow = h(
@@ -122,7 +128,8 @@ export async function mountProductPresentations(
         type: 'button',
         'aria-label': `Editar presentación ${presentation.name}`,
       },
-      'Editar',
+      createIcon(pencil),
+      h('span', {}, 'Editar'),
     );
     edit.addEventListener('click', () => {
       clearError();
@@ -138,7 +145,8 @@ export async function mountProductPresentations(
         type: 'button',
         'aria-label': `${toggleLabel} presentación ${presentation.name}`,
       },
-      toggleLabel,
+      createIcon(presentation.is_active ? x : check),
+      h('span', {}, toggleLabel),
     );
     toggle.addEventListener('click', () => void togglePresentation(presentation));
     const remove = h(
@@ -148,7 +156,8 @@ export async function mountProductPresentations(
         type: 'button',
         'aria-label': `Borrar presentación ${presentation.name}`,
       },
-      'Borrar',
+      createIcon(trash),
+      h('span', {}, 'Borrar'),
     );
     remove.addEventListener('click', () => void removePresentation(presentation));
     actions.append(edit, toggle, remove);
@@ -178,7 +187,12 @@ export async function mountProductPresentations(
       available.disabled = !presentation.is_active;
     }
 
-    const save = h('button', { class: 'btn btn--primary', type: 'button' }, 'Guardar');
+    const save = h(
+      'button',
+      { class: 'btn btn--primary', type: 'button' },
+      createIcon(check),
+      h('span', {}, 'Guardar'),
+    );
     save.addEventListener('click', () => void saveEdit(presentation, name, price, available));
     const cancel = h('button', { class: 'btn btn--ghost', type: 'button' }, 'Cancelar');
     cancel.addEventListener('click', () => {

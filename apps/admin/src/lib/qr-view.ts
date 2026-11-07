@@ -5,6 +5,7 @@ import { generatePlacaArtifacts } from './qr-placa';
 import type { PlacaArtifacts } from './qr-placa';
 import { supabase } from './supabase';
 import type { AppContext } from './types';
+import { createIcon, download } from '@carta/ui/icons';
 
 interface QrBusiness {
   name: string;
@@ -94,7 +95,8 @@ export async function mountQr(root: HTMLElement, ctx: AppContext): Promise<void>
     const button = h(
       'button',
       { class: primary ? 'btn btn--primary' : 'btn btn--ghost', type: 'button' },
-      label,
+      createIcon(download),
+      h('span', {}, label),
     );
     button.addEventListener('click', () => {
       void (async () => {

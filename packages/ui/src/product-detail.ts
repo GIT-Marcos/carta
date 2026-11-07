@@ -1,6 +1,7 @@
 import { allergenLabel, dietaryTagLabel, formatPrice, isCategoryUnavailable } from '@carta/core';
 import type { CatalogOptionGroup, CatalogProduct, Presentation } from '@carta/core';
 import { h } from './dom';
+import { createIcon, minus, plus } from './icons';
 
 export interface ProductDetailOptions {
   imageUrl: (path: string | null) => string | null;
@@ -157,19 +158,27 @@ export function openProductDetail(
     content.append(groupEl);
   }
 
-  const minus = h('button', { class: 'stepper__button', type: 'button', 'aria-label': 'Restar' }, '−');
-  const plus = h('button', { class: 'stepper__button', type: 'button', 'aria-label': 'Sumar' }, '+');
-  minus.addEventListener('click', () => {
+  const minusButton = h(
+    'button',
+    { class: 'stepper__button', type: 'button', 'aria-label': 'Restar' },
+    createIcon(minus),
+  );
+  const plusButton = h(
+    'button',
+    { class: 'stepper__button', type: 'button', 'aria-label': 'Sumar' },
+    createIcon(plus),
+  );
+  minusButton.addEventListener('click', () => {
     if (quantity > 1) {
       quantity -= 1;
       refreshQuantity();
     }
   });
-  plus.addEventListener('click', () => {
+  plusButton.addEventListener('click', () => {
     quantity += 1;
     refreshQuantity();
   });
-  const stepper = h('div', { class: 'stepper' }, minus, quantityEl, plus);
+  const stepper = h('div', { class: 'stepper' }, minusButton, quantityEl, plusButton);
 
   content.append(h('div', { class: 'detail__row' }, h('span', {}, 'Cantidad'), stepper));
   content.append(h('div', { class: 'detail__row' }, h('span', {}, 'Precio'), priceEl));

@@ -18,6 +18,7 @@ import {
   readBoolean,
 } from './form';
 import type { AppContext } from './types';
+import { createIcon, check } from '@carta/ui/icons';
 
 export async function mountBusiness(root: HTMLElement, ctx: AppContext): Promise<void> {
   const businessId = ctx.business.id;
@@ -42,7 +43,12 @@ export async function mountBusiness(root: HTMLElement, ctx: AppContext): Promise
     labeledField('Costo de envío', numberInput('delivery_fee', ctx.business.delivery_fee, 0, '0.01')),
     checkboxField('delivery_fee_enabled', 'Mostrar costo de envío en el sitio', ctx.business.delivery_fee_enabled),
     labeledBlock('Logo', imageField('business', businessId, businessId, ctx.business.logo_path, ctx.business.name)),
-    h('button', { class: 'btn btn--primary', type: 'submit' }, 'Guardar'),
+    h(
+      'button',
+      { class: 'btn btn--primary', type: 'submit' },
+      createIcon(check),
+      h('span', {}, 'Guardar'),
+    ),
   );
 
   form.addEventListener('submit', async (event) => {

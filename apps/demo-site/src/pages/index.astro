@@ -1,5 +1,8 @@
 ---
 import Layout from '@/layouts/layout.astro';
+import { cart, iconSvg } from '@carta/ui/icons';
+
+const cartIcon = iconSvg(cart);
 ---
 
 <Layout title="Catálogo">
@@ -17,6 +20,7 @@ import Layout from '@/layouts/layout.astro';
 			aria-controls="cart-drawer"
 			aria-expanded="false"
 		>
+			<Fragment set:html={cartIcon} />
 			Carrito
 			<span class="header__count" id="cart-count" hidden>0</span>
 		</button>

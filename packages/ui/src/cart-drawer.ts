@@ -1,6 +1,7 @@
 import { DELIVERY_FEE_LABEL, DELIVERY_OPTION_LABEL, PICKUP_OPTION_LABEL, formatPrice } from '@carta/core';
 import type { DeliveryMode, ResolvedLine } from '@carta/core';
 import { h, clear } from './dom';
+import { createIcon, minus, plus, trash, x } from './icons';
 
 export interface CartDrawerDelivery {
   fee: number;
@@ -115,8 +116,13 @@ export function renderCartDrawer(
   header.append(h('strong', { id: 'cart-drawer-title' }, 'Carrito'));
   const closeButton = h(
     'button',
-    { class: 'btn btn--ghost', type: 'button', 'data-cart-close': true },
-    'Cerrar',
+    {
+      class: 'btn btn--ghost drawer__close',
+      type: 'button',
+      'aria-label': 'Cerrar carrito',
+      'data-cart-close': true,
+    },
+    createIcon(x),
   );
   closeButton.addEventListener('click', () => {
     root.close();
@@ -145,7 +151,7 @@ export function renderCartDrawer(
       ),
     );
 
-    const minus = h(
+    const minusButton = h(
       'button',
       {
         class: 'stepper__button',
@@ -154,18 +160,18 @@ export function renderCartDrawer(
         'data-cart-action': 'minus',
         disabled: line.quantity <= 1,
       },
-      '−',
+      createIcon(minus),
     );
     const quantity = h('span', { 'data-cart-quantity': true }, String(line.quantity));
     const currentQuantity = (): number => {
       const value = Number(quantity.textContent);
       return Number.isInteger(value) && value > 0 ? value : line.quantity;
     };
-    minus.addEventListener('click', () => {
+    minusButton.addEventListener('click', () => {
       const value = currentQuantity();
       if (value > 1) handlers.onSetQuantity(index, value - 1);
     });
-    const plus = h(
+    const plusButton = h(
       'button',
       {
         class: 'stepper__button',
@@ -173,15 +179,16 @@ export function renderCartDrawer(
         'aria-label': 'Sumar',
         'data-cart-action': 'plus',
       },
-      '+',
+      createIcon(plus),
     );
-    plus.addEventListener('click', () => handlers.onSetQuantity(index, currentQuantity() + 1));
-    const stepper = h('div', { class: 'stepper' }, minus, quantity, plus);
+    plusButton.addEventListener('click', () => handlers.onSetQuantity(index, currentQuantity() + 1));
+    const stepper = h('div', { class: 'stepper' }, minusButton, quantity, plusButton);
 
     const removeButton = h(
       'button',
       { class: 'btn btn--ghost', type: 'button', 'data-cart-action': 'remove' },
-      'Quitar',
+      createIcon(trash),
+      h('span', {}, 'Quitar'),
     );
     removeButton.addEventListener('click', () => handlers.onRemove(index));
 

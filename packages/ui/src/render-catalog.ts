@@ -16,6 +16,7 @@ import type {
   PromotionEvaluation,
 } from '@carta/core';
 import { h, clear } from './dom';
+import { createIcon, image } from './icons';
 
 export interface RenderOptions {
   imageUrl: (path: string | null) => string | null;
@@ -36,47 +37,13 @@ function productImage(
   return imageUrl(catalogProduct.product.image_path);
 }
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
-
-function imagePlaceholderIcon(): SVGElement {
-  const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('width', '32');
-  svg.setAttribute('height', '32');
-  svg.setAttribute('fill', 'none');
-  svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '1.5');
-  svg.setAttribute('stroke-linecap', 'round');
-  svg.setAttribute('stroke-linejoin', 'round');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('focusable', 'false');
-
-  const frame = document.createElementNS(SVG_NS, 'rect');
-  frame.setAttribute('x', '3');
-  frame.setAttribute('y', '3');
-  frame.setAttribute('width', '18');
-  frame.setAttribute('height', '18');
-  frame.setAttribute('rx', '2');
-
-  const sun = document.createElementNS(SVG_NS, 'circle');
-  sun.setAttribute('cx', '9');
-  sun.setAttribute('cy', '9');
-  sun.setAttribute('r', '2');
-
-  const landscape = document.createElementNS(SVG_NS, 'path');
-  landscape.setAttribute('d', 'M21 15l-3.086-3.086a2 2 0 0 0-2.828 0L6 21');
-
-  svg.append(frame, sun, landscape);
-  return svg;
-}
-
 function imagePlaceholder(): HTMLElement {
   const placeholder = h('span', {
     class: 'card__image card__image--placeholder',
     'aria-hidden': 'true',
   });
   placeholder.append(
-    imagePlaceholderIcon(),
+    createIcon(image, { size: '32' }),
     h('span', { class: 'card__image-label' }, 'Sin foto'),
   );
   return placeholder;
