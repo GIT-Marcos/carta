@@ -43,6 +43,18 @@
     /* Índice de secciones: tab de 44px (--tap-target) + borde inferior de 1px. */
     --catalog-index-height: calc(var(--tap-target) + 1px);
 
+    /* Geometría del catálogo: el ancho del container es derivado, no elegido.
+       Mide exactamente lo que permite N tarjetas al ancho mínimo:
+       N × min + (N−1) gaps + 2 paddings = 76rem (N=5, min=14rem, space-4=1rem).
+       Cambiar --catalog-columns o --catalog-card-min re-deriva container,
+       columnas del .grid y .catalog-skeleton, y el alineado de .catalog-index. */
+    --catalog-columns: 5;
+    --catalog-card-min: 14rem;
+    --catalog-max: calc(
+      var(--catalog-columns) * var(--catalog-card-min) +
+        (var(--catalog-columns) + 1) * var(--space-4)
+    );
+
     /* Target de toque (Apple HIG): 44px con root 16px */
     --tap-target: 2.75rem;
   }

@@ -98,6 +98,8 @@ El negocio se identifica con `businessSlug` horneado en el build (`src/data/site
 
 CSS nativo (sin frameworks, CSS-in-JS ni preprocesadores), BEM (`.card__title`, `.btn--primary`), design tokens como variables CSS (`--color-*`, `--space-*`, sin valores hardcodeados) y `@layer base, tokens, components, utilities`. Estilos de componente scoped en `.astro`; lo compartido entre ≥2 apps se extrae a `packages/ui`. Razón: control total, theming simple, 0 build overhead.
 
+**Layout de storefront (todos los menúes)**: la geometría del catálogo es plataforma, no identidad del sitio — el ancho del container es un token derivado (`--catalog-max`, de `--catalog-columns` × `--catalog-card-min` + gaps/paddings, en `packages/ui/tokens.css`), la grilla es intrínseca (`auto-fill, minmax(var(--catalog-card-min), 1fr)`) y el texto está limitado por medida (`65ch`). Los `site-<slug>` aportan identidad visual a medida (colores, fuentes, markup; ADR 0007) pero **no redefinen `.catalog` ni `.grid` ni hardcodean anchos**: reutilizan los tokens o amplían las palancas. Alineado con el trade-off del ADR 0007 (coherencia por convención documentada, sin scaffold).
+
 **Accesibilidad (mínimo)**: teclado completo, foco visible, `alt`, labels y semántica correcta; verificación manual en cada feature (skill `web-design-guidelines`). Sin WCAG AA formal por ahora.
 
 # 15. Panel

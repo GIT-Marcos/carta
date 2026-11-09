@@ -76,8 +76,9 @@
     font-size: var(--font-size-sm);
   }
 
+  /* Ancho derivado de la grilla: ver --catalog-max en tokens.css. */
   .catalog {
-    max-width: 64rem;
+    max-width: var(--catalog-max);
     margin: 0 auto;
     padding: var(--space-4);
   }
@@ -87,10 +88,11 @@
     position: sticky;
     top: var(--header-height);
     z-index: 5;
-    /* Full-bleed hasta los bordes del viewport; 32rem = mitad de la columna de .catalog (64rem). */
+    /* Full-bleed hasta los bordes del viewport; la columna de .catalog se
+       centra con la mitad de --catalog-max (tokens.css). */
     margin-inline: calc(50% - 50vw);
     /* Mantiene los tabs alineados con la columna de contenido. */
-    padding-inline: max(var(--space-4), calc(50vw - 32rem + var(--space-4)));
+    padding-inline: max(var(--space-4), calc(50vw - var(--catalog-max) / 2 + var(--space-4)));
     overflow-x: auto;
     overscroll-behavior-x: contain;
     border-bottom: 1px solid var(--color-border);
@@ -176,13 +178,13 @@
 
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(var(--catalog-card-min), 1fr));
     gap: var(--space-4);
   }
 
   .catalog-skeleton {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(var(--catalog-card-min), 1fr));
     gap: var(--space-4);
   }
 
@@ -539,7 +541,7 @@
   }
 
   .status {
-    max-width: 64rem;
+    max-width: var(--catalog-max); /* mismo spine que .catalog */
     margin: 0 auto;
     padding: var(--space-8) var(--space-4);
     color: var(--color-text-muted);
@@ -547,7 +549,7 @@
   }
 
   .footer {
-    max-width: 64rem;
+    max-width: var(--catalog-max); /* mismo spine que .catalog */
     margin: 0 auto;
     padding: var(--space-6) var(--space-4);
     color: var(--color-text-muted);
