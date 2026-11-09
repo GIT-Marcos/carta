@@ -549,12 +549,19 @@
   }
 
   .footer {
-    max-width: var(--catalog-max); /* mismo spine que .catalog */
-    margin: 0 auto;
-    padding: var(--space-6) var(--space-4);
+    padding: var(--space-6) 0;
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
     text-align: center;
+  }
+
+  /* Wrapper/container: la banda del footer corre de borde a borde del
+     viewport (como el nav) y .footer__inner alinea las columnas con el
+     spine del catálogo (--catalog-max). */
+  .footer__inner {
+    max-width: var(--catalog-max);
+    margin-inline: auto;
+    padding-inline: var(--space-4);
   }
 
   .hours {
@@ -607,6 +614,35 @@
     margin: 0;
   }
 
+  .contact {
+    margin-top: var(--space-6);
+  }
+
+  .contact__title {
+    margin: 0 0 var(--space-2);
+    color: var(--color-text);
+    font-size: var(--font-size-md);
+    font-weight: 600;
+  }
+
+  .contact__list {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .contact__item {
+    margin: 0;
+  }
+
+  .contact__link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
   .footer__address {
     margin-top: var(--space-6);
   }
@@ -633,56 +669,42 @@
     margin-top: var(--space-2);
   }
 
-  .footer__meta {
-    margin-top: var(--space-6);
-  }
-
-  .footer__meta-link {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
+  /* Los títulos quedan centrados a su columna incluso si el contenido de
+     la misma cambia de alineación (el default de .footer__inner es center). */
+  .footer__address-title,
+  .payments__title,
+  .contact__title {
+    text-align: center;
   }
 
   /* Seam del sistema móvil/desktop: 40rem (espeja el max-width: 40rem del drawer). */
   @media (min-width: 40rem) {
     .footer {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-6) var(--space-8);
-      align-items: start;
-      text-align: left;
       border-top: 1px solid var(--color-border);
       background: var(--color-surface);
     }
 
+    .footer__inner {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-6) var(--space-8);
+      align-items: start;
+      text-align: center;
+    }
+
     .footer__address,
     .hours,
-    .payments {
-      flex: 1 1 18rem;
+    .payments,
+    .contact {
+      flex: 1 1 16rem;
       margin-top: 0;
     }
 
+    /* El orden visual es explícito: renderHours inyecta .hours de forma asíncrona. */
     .footer__address { order: 1; }
     .hours { order: 2; }
     .payments { order: 3; }
-
-    .footer__meta {
-      order: 4;
-      flex: 0 0 100%;
-      margin-top: 0;
-      padding-top: var(--space-4);
-      border-top: 1px solid var(--color-border);
-    }
-
-    .hours__title {
-      justify-content: flex-start;
-    }
-
-    .payments__list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-1) var(--space-4);
-    }
+    .contact { order: 4; }
   }
 
   .tags {

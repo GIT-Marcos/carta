@@ -1,6 +1,6 @@
 import type { Business } from '@carta/core';
 import { h } from './dom';
-import { createIcon, atSign, mapPin } from './icons';
+import { createIcon, atSign, mapPin, messageCircle } from './icons';
 import type { RenderOptions } from './render-catalog';
 
 export interface ShellOptions extends RenderOptions {
@@ -8,6 +8,8 @@ export interface ShellOptions extends RenderOptions {
 }
 
 // Contrato: opera sobre #store-name, #store-logo y #store-footer del sitio.
+// El footer es full-bleed (banda); .footer__inner centra las columnas en el
+// spine del catálogo (--catalog-max). Horarios se inyecta luego por renderHours.
 export function renderShell(business: Business, options: ShellOptions): void {
   const nameEl = document.getElementById('store-name');
   if (nameEl) nameEl.textContent = business.name;
@@ -27,23 +29,7 @@ export function renderShell(business: Business, options: ShellOptions): void {
   const footer = document.getElementById('store-footer');
   if (footer) {
     footer.replaceChildren();
-    if (business.instagram) {
-      const meta = h('section', { class: 'footer__meta' });
-      meta.append(
-        h(
-          'a',
-          {
-            class: 'footer__meta-link',
-            href: `https://instagram.com/${business.instagram}`,
-            target: '_blank',
-            rel: 'noopener',
-          },
-          createIcon(atSign),
-          `@${business.instagram}`,
-        ),
-      );
-      footer.append(meta);
-    }
+    const inner = h('div', { class: 'footer__inner' });
     if (business.address || business.locality) {
       const addressLines = [business.address, business.locality].filter(
         (line): line is string => Boolean(line),
@@ -67,7 +53,7 @@ export function renderShell(business: Business, options: ShellOptions): void {
           'Cómo llegar',
         ),
       );
-      footer.append(section);
+      inner.append(section);
     }
     if (options.payments && options.payments.length > 0) {
       const section = h('section', { class: 'payments' });
@@ -75,8 +61,57 @@ export function renderShell(business: Business, options: ShellOptions): void {
       const list = h('ul', { class: 'payments__list' });
       for (const item of options.payments) list.append(h('li', { class: 'payments__item' }, item));
       section.append(list);
-      footer.append(section);
+      inner.append(section);
     }
+    const contactItems: HTMLElement[] = [];
+    if (business.whatsapp) {
+      // wa.me espera el número en dígitos, sin "+".
+      contactItems.push(
+        h(
+          'li',
+          { class: 'contact__item' },
+          h(
+            'a',
+            {
+              class: 'contact__link',
+              href: `https://wa.me/${business.whatsapp.replace(/\D/g, '')}`,
+              target: '_blank',
+              rel: 'noopener',
+            },
+            createIcon(messageCircle),
+            'WhatsApp',
+          ),
+        ),
+      );
+    }
+    if (business.instagram) {
+      contactItems.push(
+        h(
+          'li',
+          { class: 'contact__item' },
+          h(
+            'a',
+            {
+              class: 'contact__link',
+              href: `https://instagram.com/${business.instagram}`,
+              target: '_blank',
+              rel: 'noopener',
+            },
+            createIcon(atSign),
+            `@${business.instagram}`,
+          ),
+        ),
+      );
+    }
+    if (contactItems.length > 0) {
+      const contact = h('section', { class: 'contact' });
+      contact.append(h('h2', { class: 'contact__title' }, 'Contacto'));
+      const list = h('ul', { class: 'contact__list' });
+      for (const item of contactItems) list.append(item);
+      contact.append(list);
+      inner.append(contact);
+    }
+    footer.append(inner);
   }
 
   document.title = business.name;

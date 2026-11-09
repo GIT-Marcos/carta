@@ -78,7 +78,10 @@ export function hoursLines(hours: readonly BusinessHour[]): string[] {
 export function renderHours(hours: readonly BusinessHour[]): void {
   const footer = document.getElementById('store-footer');
   if (!footer) return;
-  const existing = footer.querySelector<HTMLElement>('.hours');
+  // renderShell ubica las columnas en .footer__inner; si aún no existe,
+  // el propio footer mantiene el comportamiento anterior.
+  const target = footer.querySelector<HTMLElement>('.footer__inner') ?? footer;
+  const existing = target.querySelector<HTMLElement>('.hours');
   const lines = hoursLines(hours);
   if (lines.length === 0) {
     existing?.remove();
@@ -91,5 +94,5 @@ export function renderHours(hours: readonly BusinessHour[]): void {
   for (const line of lines) list.append(h('li', { class: 'hours__item' }, line));
   section.append(list);
   if (existing) existing.replaceWith(section);
-  else footer.append(section);
+  else target.append(section);
 }
