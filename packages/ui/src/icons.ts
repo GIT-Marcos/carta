@@ -56,6 +56,7 @@ export {
   ArrowUp as arrowUp,
   ArrowDown as arrowDown,
   Ellipsis as ellipsis,
+  AtSign as atSign,
   ArrowLeft as arrowLeft,
   Upload as upload,
   Download as download,
