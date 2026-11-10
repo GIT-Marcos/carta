@@ -40,6 +40,8 @@ export interface TableCell {
   className?: string;
   /** Id de entidad para marcar la fila (data-row-id) y re-enfocarla tras re-render. */
   rowId?: number;
+  /** Span horizontal (fila de edición in-place de presentaciones). */
+  colspan?: number;
 }
 
 export interface TableOptions {
@@ -58,12 +60,7 @@ function cellClass(column: TableColumn | undefined, cell?: TableCell): string | 
   return classes.length > 0 ? classes.join(' ') : undefined;
 }
 
-export function createTable(options: TableOptions): HTMLTableElement;
-export function createTable(headers: string[], rows: HTMLElement[][]): HTMLTableElement;
-export function createTable(
-  optionsOrHeaders: TableOptions | string[],
-  legacyRows?: HTMLElement[][],
-): HTMLTableElement {
+export function createTable(options: TableOptions): HTMLTableElement {
   const table = h('table', { class: 'table' });
 
   const thead = h('thead');
@@ -71,34 +68,24 @@ export function createTable(
   thead.append(headRow);
   const tbody = h('tbody');
 
-  if (Array.isArray(optionsOrHeaders)) {
-    for (const label of optionsOrHeaders) {
-      headRow.append(h('th', { scope: 'col' }, label));
-    }
-    for (const cells of legacyRows ?? []) {
-      const tr = h('tr');
-      for (const cell of cells) tr.append(cell);
-      tbody.append(tr);
-    }
-    table.append(thead, tbody);
-    return table;
-  }
-
-  const { caption, columns, rows, rowHeader } = optionsOrHeaders;
-  table.append(h('caption', { class: 'visually-hidden' }, caption));
-  for (const column of columns) {
+  table.append(h('caption', { class: 'visually-hidden' }, options.caption));
+  for (const column of options.columns) {
     headRow.append(h('th', { scope: 'col', class: cellClass(column) }, column.label));
   }
-  for (const cells of rows) {
+  for (const cells of options.rows) {
     const tr = h('tr');
     const rowId = cells.find((cell) => cell.rowId != null)?.rowId;
     if (rowId != null) tr.setAttribute('data-row-id', String(rowId));
     cells.forEach((cell, index) => {
-      const isRowHeader = rowHeader === true && index === 0;
+      const isRowHeader = options.rowHeader === true && index === 0;
       tr.append(
         h(
           isRowHeader ? 'th' : 'td',
-          { scope: isRowHeader ? 'row' : undefined, class: cellClass(columns[index], cell) },
+          {
+            scope: isRowHeader ? 'row' : undefined,
+            class: cellClass(options.columns[index], cell),
+            colspan: cell.colspan,
+          },
           cell.content,
         ),
       );

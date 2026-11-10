@@ -4,6 +4,7 @@ import { checkboxField, numberInput, textInput } from './form';
 import { MAX_PRICE } from './limits';
 import { supabase } from './supabase';
 import { h, clear, confirmDelete, createTable } from './ui';
+import type { TableCell } from './ui';
 import { listPresentations } from './presentations';
 import type { Product, Presentation } from './types';
 import { createIcon, check, pencil, plus, trash, x } from '@carta/ui/icons';
@@ -114,7 +115,7 @@ export async function mountProductPresentations(
     }
   }
 
-  function readRow(presentation: Presentation): HTMLElement[] {
+  function readRow(presentation: Presentation): TableCell[] {
     const label = h('div', { class: 'presentation-row' }, presentation.name);
     if (!presentation.is_active) {
       label.append(h('span', { class: 'state-badge state-badge--draft' }, 'Inactiva'));
@@ -163,14 +164,14 @@ export async function mountProductPresentations(
     actions.append(edit, toggle, remove);
 
     return [
-      h('td', {}, label),
-      h('td', {}, formatPrice(presentation.price)),
-      h('td', {}, presentation.is_available ? 'Sí' : 'No'),
-      h('td', {}, actions),
+      { content: label },
+      { content: formatPrice(presentation.price) },
+      { content: presentation.is_available ? 'Sí' : 'No' },
+      { content: actions },
     ];
   }
 
-  function editRow(presentation: Presentation): HTMLElement[] {
+  function editRow(presentation: Presentation): TableCell[] {
     const name = textInput('edit-name', presentation.name);
     name.dataset.field = 'edit-name';
     name.setAttribute('aria-label', 'Nombre de la presentación');
@@ -211,7 +212,7 @@ export async function mountProductPresentations(
       h('div', { class: 'table__actions' }, save, cancel),
     );
 
-    return [h('td', { colspan: '4' }, editWrap)];
+    return [{ content: editWrap, colspan: 4 }];
   }
 
   function renderBody(): void {
@@ -237,7 +238,16 @@ export async function mountProductPresentations(
           'aria-label': 'Presentaciones',
           tabindex: '0',
         },
-        createTable(['Nombre', 'Precio', 'Disponible', 'Acciones'], rows),
+        createTable({
+          caption: 'Presentaciones',
+          columns: [
+            { label: 'Nombre' },
+            { label: 'Precio', align: 'end' },
+            { label: 'Disponible' },
+            { label: 'Acciones' },
+          ],
+          rows,
+        }),
       ),
     );
 

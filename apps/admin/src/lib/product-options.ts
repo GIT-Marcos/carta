@@ -193,7 +193,6 @@ export async function mountProductOptions(
       card.append(h('p', { class: 'empty' }, 'Sin opciones.'));
     } else {
       const rows = options.map((option) => {
-        const actionsCell = h('td', {});
         const optionActions = h('div', { class: 'table__actions' });
         optionActions.append(
           linkButton(
@@ -211,12 +210,11 @@ export async function mountProductOptions(
             trash,
           ),
         );
-        actionsCell.append(optionActions);
         return [
-          h('td', {}, option.name),
-          h('td', {}, deltaLabel(Number(option.price_delta))),
-          h('td', {}, option.is_default ? 'Sí' : '—'),
-          actionsCell,
+          { content: option.name },
+          { content: deltaLabel(Number(option.price_delta)) },
+          { content: option.is_default ? 'Sí' : '—' },
+          { content: optionActions },
         ];
       });
       card.append(
@@ -228,7 +226,16 @@ export async function mountProductOptions(
             'aria-label': `Opciones de ${group.name}`,
             tabindex: '0',
           },
-          createTable(['Nombre', 'Precio', 'Por defecto', 'Acciones'], rows),
+          createTable({
+            caption: 'Opciones',
+            columns: [
+              { label: 'Nombre' },
+              { label: 'Precio', align: 'end' },
+              { label: 'Por defecto' },
+              { label: 'Acciones' },
+            ],
+            rows,
+          }),
         ),
       );
     }
