@@ -12,9 +12,10 @@ export interface StatusDisplay {
 export function statusContent(status: StatusDisplay): HTMLElement {
   const wrap = h('div', { class: 'table__status' });
   wrap.append(h('span', { class: `state-badge state-badge--${status.kind}` }, status.label));
-  const notes = [...status.reasons, ...(status.warnings ?? [])];
-  if (notes.length > 0) {
-    wrap.append(h('span', { class: 'table__meta' }, notes.join(' · ')));
+  // Un motivo por línea: sin concat de ' · ', el grid de .table__status apila
+  // y cada motivo se lee y escanea solo.
+  for (const note of [...status.reasons, ...(status.warnings ?? [])]) {
+    wrap.append(h('span', { class: 'table__meta' }, note));
   }
   return wrap;
 }

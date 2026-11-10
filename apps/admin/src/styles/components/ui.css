@@ -299,6 +299,10 @@
   .table__status {
     display: grid;
     gap: var(--space-1);
+    /* Techo del ancho que la columna subasta en table-layout: auto; las
+       razones largas (un solo span con ' · ') parten en vez de ensancharla. */
+    max-width: 16rem;
+    overflow-wrap: anywhere;
   }
 
   .table tbody tr:hover,
