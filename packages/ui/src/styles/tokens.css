@@ -14,6 +14,10 @@
     --color-available: #16a34a;
     /* Texto del badge de estado "Abierto": verde AA (5.0:1) sobre --color-bg. */
     --color-available-text: #15803d;
+    /* WhatsApp FAB: verde de marca; blanco sobre #128c7e ≈4.1:1 (≥3:1 no textual). */
+    --color-whatsapp: #128c7e;
+    --color-whatsapp-hover: #075e54;
+    --color-whatsapp-text: #ffffff;
 
     /* Espaciado */
     --space-1: 0.25rem;
@@ -57,5 +61,6 @@
 
     /* Target de toque (Apple HIG): 44px con root 16px */
     --tap-target: 2.75rem;
+    --fab-size: 3.5rem; /* 56px */
   }
 }

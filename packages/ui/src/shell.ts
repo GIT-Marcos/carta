@@ -1,6 +1,7 @@
 import type { Business } from '@carta/core';
+import { whatsappUrl } from '@carta/core';
 import { h } from './dom';
-import { createIcon, atSign, mapPin, messageCircle } from './icons';
+import { createIcon, atSign, mapPin, messageCircle, whatsapp } from './icons';
 import type { RenderOptions } from './render-catalog';
 
 export interface ShellOptions extends RenderOptions {
@@ -8,6 +9,8 @@ export interface ShellOptions extends RenderOptions {
 }
 
 // Contrato: opera sobre #store-name, #store-logo y #store-footer del sitio.
+// Además crea/actualiza .whatsapp-fab en <body> (solo si business.whatsapp)
+// y alterna .footer--with-fab en #store-footer.
 // El footer es full-bleed (banda); .footer__inner centra las columnas en el
 // spine del catálogo (--catalog-max). Horarios se inyecta luego por renderHours.
 export function renderShell(business: Business, options: ShellOptions): void {
@@ -115,4 +118,29 @@ export function renderShell(business: Business, options: ShellOptions): void {
   }
 
   document.title = business.name;
+  renderWhatsAppFab(business);
+}
+
+function renderWhatsAppFab(business: Business): void {
+  document.querySelector('.whatsapp-fab')?.remove();
+  const footer = document.getElementById('store-footer');
+  footer?.classList.remove('footer--with-fab');
+
+  const phone = business.whatsapp;
+  if (!phone) return;
+
+  const message = `Hola, te escribo desde el catálogo de ${business.name}. Quisiera hacer una consulta.`;
+  const fab = h(
+    'a',
+    {
+      class: 'whatsapp-fab',
+      href: whatsappUrl(phone, message),
+      target: '_blank',
+      rel: 'noopener',
+      'aria-label': 'Consultanos por WhatsApp',
+    },
+    createIcon(whatsapp, { size: '1.75rem' }),
+  );
+  document.body.append(fab);
+  footer?.classList.add('footer--with-fab');
 }

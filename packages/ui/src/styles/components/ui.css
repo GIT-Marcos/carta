@@ -564,6 +564,30 @@
     padding-inline: var(--space-4);
   }
 
+  .whatsapp-fab {
+    position: fixed;
+    right: var(--space-4);
+    bottom: var(--space-4);
+    z-index: 15;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--fab-size);
+    height: var(--fab-size);
+    border-radius: 50%;
+    background: var(--color-whatsapp);
+    color: var(--color-whatsapp-text);
+    text-decoration: none;
+  }
+
+  .whatsapp-fab:hover {
+    background: var(--color-whatsapp-hover);
+  }
+
+  .footer--with-fab {
+    padding-bottom: calc(var(--space-4) + var(--fab-size) + var(--space-2));
+  }
+
   .hours {
     margin-top: var(--space-6);
   }
