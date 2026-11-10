@@ -1,7 +1,7 @@
 import type { Business } from '@carta/core';
 import { whatsappUrl } from '@carta/core';
 import { h } from './dom';
-import { createIcon, atSign, mapPin, messageCircle, whatsapp } from './icons';
+import { createIcon, instagram, mapPin, whatsapp } from './icons';
 import type { RenderOptions } from './render-catalog';
 
 export interface ShellOptions extends RenderOptions {
@@ -81,7 +81,7 @@ export function renderShell(business: Business, options: ShellOptions): void {
               target: '_blank',
               rel: 'noopener',
             },
-            createIcon(messageCircle),
+            createIcon(whatsapp),
             'WhatsApp',
           ),
         ),
@@ -100,7 +100,7 @@ export function renderShell(business: Business, options: ShellOptions): void {
               target: '_blank',
               rel: 'noopener',
             },
-            createIcon(atSign),
+            createIcon(instagram),
             `@${business.instagram}`,
           ),
         ),
