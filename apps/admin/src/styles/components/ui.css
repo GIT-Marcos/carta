@@ -229,6 +229,12 @@
     font-size: var(--font-size-lg);
   }
 
+  .section__title-group {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
   .table {
     width: 100%;
     border-collapse: collapse;
@@ -373,6 +379,54 @@
 
   .row-menu__item--danger {
     color: var(--color-danger);
+  }
+
+  .column-hint__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: var(--space-1);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .column-hint__button:hover {
+    color: var(--color-text);
+  }
+
+  .column-hint__legend {
+    /* Fallback del UA (popovers sin soporte de anclaje): centrado con
+       inset/margin por defecto — no sobreescribirlos acá. */
+    max-width: min(20rem, calc(100vw - 1rem));
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: var(--font-size-sm);
+    line-height: 1.4;
+  }
+
+  .column-hint__legend p {
+    margin: 0 0 var(--space-1);
+  }
+
+  .column-hint__legend p:last-child {
+    margin-bottom: 0;
+  }
+
+  @supports (position-area: bottom) {
+    .column-hint__legend {
+      position: fixed;
+      inset: auto;
+      margin: var(--space-1);
+      position-area: bottom span-right;
+      position-try-fallbacks: flip-block, flip-inline;
+    }
   }
 
   .empty-state {
@@ -949,11 +1003,13 @@
     .nav__item,
     .row-menu__trigger,
     .row-menu__item,
+    .column-hint__button,
     .order-actions .btn {
       min-height: var(--tap-target);
     }
 
     .row-menu__trigger,
+    .column-hint__button,
     .order-actions .btn {
       min-width: var(--tap-target);
     }

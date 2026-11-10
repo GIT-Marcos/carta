@@ -1,5 +1,5 @@
 import type { ImageEntity } from './images';
-import { createIcon, arrowDown, arrowUp, x } from '@carta/ui/icons';
+import { createIcon, arrowDown, arrowUp, info, x } from '@carta/ui/icons';
 
 export type Attrs = Record<string, string | number | boolean | null | undefined>;
 
@@ -29,10 +29,18 @@ export function confirmDelete(message: string): boolean {
   return window.confirm(message);
 }
 
+export interface ColumnHint {
+  /** Nombre accesible del botón de ayuda. */
+  label: string;
+  /** Líneas de la leyenda (una por <p>). */
+  lines: string[];
+}
+
 export interface TableColumn {
   label: string;
   className?: string;
   align?: 'start' | 'end';
+  hint?: ColumnHint;
 }
 
 export interface TableCell {
@@ -60,6 +68,74 @@ function cellClass(column: TableColumn | undefined, cell?: TableCell): string | 
   return classes.length > 0 ? classes.join(' ') : undefined;
 }
 
+let columnHintSequence = 0;
+
+// Leyenda de ayuda en un popover nativo: el click/tap la abre y cierra (light
+// dismiss y Escape del UA, top-layer sin z-index), el hover la abre solo en
+// pointer fino, y el anclaje al botón es CSS (@supports position-area con
+// fallback centrado del UA) — sin posicionamiento por JS.
+export function columnHint(hint: ColumnHint): DocumentFragment {
+  const fragment = document.createDocumentFragment();
+  // Sin Popover API el popover no existe y el botón queda inerte: sin ayuda.
+  if (!('showPopover' in HTMLElement.prototype)) return fragment;
+
+  const index = ++columnHintSequence;
+  const id = `column-hint-${index}`;
+  const anchorName = `--column-hint-${index}`;
+
+  const button = h(
+    'button',
+    {
+      class: 'column-hint__button',
+      type: 'button',
+      'aria-label': hint.label,
+      'aria-describedby': id,
+      'aria-expanded': 'false',
+    },
+    createIcon(info),
+  );
+  button.style.setProperty('anchor-name', anchorName);
+
+  const legend = h('div', { popover: 'auto', id, class: 'column-hint__legend' });
+  legend.style.setProperty('position-anchor', anchorName);
+  for (const line of hint.lines) legend.append(h('p', {}, line));
+
+  const isOpen = () => legend.matches(':popover-open');
+  const show = () => {
+    if (!isOpen()) legend.showPopover();
+  };
+  const hide = () => {
+    if (isOpen()) legend.hidePopover();
+  };
+  let hoverOpen = false;
+  if (matchMedia('(pointer: fine)').matches) {
+    button.addEventListener('pointerenter', () => {
+      hoverOpen = true;
+      show();
+    });
+    button.addEventListener('pointerleave', () => {
+      hoverOpen = false;
+      hide();
+    });
+  }
+  button.addEventListener('click', (event) => {
+    if (hoverOpen) {
+      // El click no anula la apertura por hover: se cierra al salir del hover,
+      // con click-afuera (light dismiss) o con Escape.
+      event.preventDefault();
+      return;
+    }
+    if (isOpen()) hide();
+    else show();
+  });
+  legend.addEventListener('toggle', () => {
+    button.setAttribute('aria-expanded', String(isOpen()));
+  });
+
+  fragment.append(button, legend);
+  return fragment;
+}
+
 export function createTable(options: TableOptions): HTMLTableElement {
   const table = h('table', { class: 'table' });
 
@@ -70,7 +146,10 @@ export function createTable(options: TableOptions): HTMLTableElement {
 
   table.append(h('caption', { class: 'visually-hidden' }, options.caption));
   for (const column of options.columns) {
-    headRow.append(h('th', { scope: 'col', class: cellClass(column) }, column.label));
+    const th = h('th', { scope: 'col', class: cellClass(column) });
+    th.append(column.label);
+    if (column.hint) th.append(columnHint(column.hint));
+    headRow.append(th);
   }
   for (const cells of options.rows) {
     const tr = h('tr');

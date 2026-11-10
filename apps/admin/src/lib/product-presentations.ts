@@ -3,7 +3,7 @@ import { formatError } from './errors';
 import { checkboxField, numberInput, textInput } from './form';
 import { MAX_PRICE } from './limits';
 import { supabase } from './supabase';
-import { h, clear, confirmDelete, createTable } from './ui';
+import { h, clear, confirmDelete, columnHint, createTable } from './ui';
 import type { TableCell } from './ui';
 import { listPresentations } from './presentations';
 import type { Product, Presentation } from './types';
@@ -34,7 +34,19 @@ export async function mountProductPresentations(
   const header = h(
     'div',
     { class: 'section__header' },
-    h('h3', { class: 'section__title' }, 'Presentaciones'),
+    h(
+      'div',
+      { class: 'section__title-group' },
+      h('h3', { class: 'section__title' }, 'Presentaciones'),
+      columnHint({
+        label: 'Qué significa el estado de las presentaciones',
+        lines: [
+          'Inactiva: no se ve en el sitio.',
+          'No disponible: se ve con aviso, sin venta.',
+          'Sin presentaciones activas el producto queda Borrador.',
+        ],
+      }),
+    ),
   );
   const hint = h(
     'p',

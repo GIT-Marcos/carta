@@ -64,6 +64,7 @@ export {
   ExternalLink as externalLink,
   Check as check,
   TriangleAlert as alert,
+  Info as info,
 } from '@lucide/icons';
 
 // Glifos de marca desde simple-icons (CC0); WhatsApp/Instagram son marcas de Meta.

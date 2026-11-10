@@ -405,7 +405,18 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
           { label: 'Nombre' },
           { label: 'Categoría' },
           { label: 'Orden' },
-          { label: 'Estado' },
+          {
+            label: 'Estado',
+            hint: {
+              label: 'Qué significa el estado del producto',
+              lines: [
+                'Disponible: visible y a la venta.',
+                'No disponible: visible con aviso, sin venta.',
+                'Oculta: no aparece en el sitio.',
+                'Borrador: activo sin presentaciones — agregá variantes para venderlo.',
+              ],
+            },
+          },
           { label: 'Acciones' },
         ],
         rows: visible.map((row) => {

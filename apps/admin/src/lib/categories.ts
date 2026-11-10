@@ -117,7 +117,17 @@ export async function mountCategories(root: HTMLElement, ctx: AppContext): Promi
     columns: [
       { label: 'Nombre' },
       { label: 'Orden' },
-      { label: 'Estado' },
+      {
+        label: 'Estado',
+        hint: {
+          label: 'Qué significa el estado de la categoría',
+          lines: [
+            'Disponible: visible y a la venta.',
+            'No disponible: activa, sin venta.',
+            'Oculta: no aparece en el sitio (tampoco sus productos).',
+          ],
+        },
+      },
       { label: 'Acciones' },
     ],
     list: (id) => listCategories(id),

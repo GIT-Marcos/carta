@@ -350,7 +350,18 @@ export async function mountPromotions(root: HTMLElement, ctx: AppContext): Promi
       { label: 'Nombre' },
       { label: 'Precio', align: 'end' },
       { label: 'Días' },
-      { label: 'Estado' },
+      {
+        label: 'Estado',
+        hint: {
+          label: 'Qué significa el estado de la promoción',
+          lines: [
+            'Disponible: activa y vendible hoy.',
+            'No disponible: fuera de sus días o con ítems no vendibles.',
+            'Oculta: desactivada o con componentes ocultos.',
+            'Borrador: sin ítems todavía.',
+          ],
+        },
+      },
       { label: 'Acciones' },
     ],
     list: (id) => listPromotions(id),
