@@ -332,13 +332,19 @@
   }
 
   .row-menu__list {
+    /* Popover anclado por JS en table-cells: position fixed lo saca del flujo
+       (la fila no crece) y del scroll container de mobile (sin clipping).
+       visibility lo controla el JS: oculto hasta estar anclado (sin flash). */
+    position: fixed;
+    z-index: 2;
+    visibility: hidden;
     display: grid;
     gap: var(--space-1);
-    margin-top: var(--space-2);
     padding: var(--space-2);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
     background: var(--color-surface);
+    max-width: calc(100vw - 0.5rem);
   }
 
   .row-menu__item {

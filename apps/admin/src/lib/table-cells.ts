@@ -28,21 +28,56 @@ export interface TableActionItem {
   onSelect: () => void;
 }
 
-let rowMenuDismissInstalled = false;
+let rowMenuBehaviorsInstalled = false;
 
 // El toggle del summary corre como default action después del bubbling, así que
-// el click que abre un menú no cierra a los restantes con `closest`.
-function installRowMenuDismiss(): void {
-  if (rowMenuDismissInstalled) return;
-  rowMenuDismissInstalled = true;
+// el click que abre un menú no cierra a los otros (closest excluye al propio
+// target). El panel es fixed: cualquier scroll o resize lo desancla → cerrarlo.
+function installRowMenuBehaviors(): void {
+  if (rowMenuBehaviorsInstalled) return;
+  rowMenuBehaviorsInstalled = true;
+
+  function closeOpenMenus(except?: Element): void {
+    for (const open of document.querySelectorAll<HTMLDetailsElement>('details.row-menu[open]')) {
+      if (open !== except) open.open = false;
+    }
+  }
+
   document.addEventListener('click', (event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
-    const menu = target.closest('details.row-menu');
-    for (const open of document.querySelectorAll<HTMLDetailsElement>('details.row-menu[open]')) {
-      if (open !== menu) open.open = false;
-    }
+    closeOpenMenus(target.closest('details.row-menu') ?? undefined);
   });
+  document.addEventListener('scroll', () => closeOpenMenus(), { capture: true, passive: true });
+  window.addEventListener('resize', () => closeOpenMenus());
+}
+
+// El panel es medible recién con open === true. El toggle llega en una tarea en
+// cola (no en el mismo tick del click): visibility:hidden en CSS evita el flash
+// en la posición natural y el JS lo revela al terminar de anclar.
+function placeRowMenu(list: HTMLElement, anchor: HTMLElement): void {
+  const anchorRect = anchor.getBoundingClientRect();
+  const listRect = list.getBoundingClientRect();
+  // px ≈ --space-1 (0.25rem con root 16px).
+  const gap = 4;
+  const spaceBelow = window.innerHeight - anchorRect.bottom;
+  const top =
+    spaceBelow >= listRect.height + gap
+      ? anchorRect.bottom + gap
+      : Math.max(gap, anchorRect.top - listRect.height - gap);
+  const left = Math.min(
+    Math.max(anchorRect.right - listRect.width, gap),
+    Math.max(gap, window.innerWidth - listRect.width - gap),
+  );
+  list.style.top = `${Math.round(top)}px`;
+  list.style.left = `${Math.round(left)}px`;
+  list.style.visibility = 'visible';
+}
+
+function resetRowMenu(list: HTMLElement): void {
+  list.style.top = '';
+  list.style.left = '';
+  list.style.visibility = '';
 }
 
 export function tableActions(options: {
@@ -62,7 +97,7 @@ export function tableActions(options: {
 
   if (options.items.length === 0) return wrap;
 
-  installRowMenuDismiss();
+  installRowMenuBehaviors();
   const details = h('details', { class: 'row-menu' });
   const summary = h(
     'summary',
@@ -77,6 +112,13 @@ export function tableActions(options: {
     }
   });
   const list = h('div', { class: 'row-menu__list' });
+  details.addEventListener('toggle', () => {
+    if (details.open) {
+      placeRowMenu(list, summary);
+    } else {
+      resetRowMenu(list);
+    }
+  });
   for (const item of options.items) {
     const button = h(
       'button',
