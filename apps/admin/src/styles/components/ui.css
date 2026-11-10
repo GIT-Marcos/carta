@@ -245,6 +245,18 @@
   .table th {
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
+    /* Solo thead (los th de fila del tbody quedan en flujo). */
+  }
+
+  /* Sticky en desktop: el thead sigue visible al scrollear la página.
+     Requiere que .table-wrap NO sea scroll container (overflow-x va al
+     media del viewport móvil): un overflow-x auto computa overflow-y auto
+     y el sticky quedaría pegado al wrapper, sin efecto. */
+  .table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--color-bg);
   }
 
   .table__actions {
@@ -270,6 +282,20 @@
     font-size: var(--font-size-sm);
   }
 
+  /* Versión botón del meta (conteo de categorías → Productos filtrado). */
+  .table__meta--link {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: var(--color-primary);
+    cursor: pointer;
+  }
+
+  .table__meta--link:hover {
+    text-decoration: underline;
+  }
+
   .table__status {
     display: grid;
     gap: var(--space-1);
@@ -277,7 +303,7 @@
 
   .table tbody tr:hover,
   .table tbody tr:focus-within {
-    background: var(--color-bg);
+    background: var(--color-surface);
   }
 
   .row-menu__trigger {
@@ -675,9 +701,7 @@
     margin: 0;
   }
 
-  .table-wrap {
-    overflow-x: auto;
-  }
+
 
   .preset-chips {
     display: flex;
@@ -841,6 +865,12 @@
     .presentation-add,
     .presentation-edit {
       grid-template-columns: 1fr;
+    }
+
+    .table-wrap {
+      /* El wrapper como scroll container solo en mobile: en desktop mata el
+         sticky del thead (un overflow-x auto computa overflow-y auto). */
+      overflow-x: auto;
     }
 
     .table-wrap .table {

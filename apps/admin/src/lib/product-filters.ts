@@ -25,6 +25,20 @@ export function hasActiveFilters(filters: ProductFilters): boolean {
   return filters.query.trim() !== '' || filters.category !== 'all' || filters.status !== 'all';
 }
 
+// Filtro pendiente armado desde otra vista (Categorías → Productos):
+// requestCategoryFilter lo siembra; mountProducts lo consume y lo limpia.
+let pendingCategoryFilter: number | null = null;
+
+export function requestCategoryFilter(categoryId: number): void {
+  pendingCategoryFilter = categoryId;
+}
+
+export function consumeCategoryFilter(): number | null {
+  const value = pendingCategoryFilter;
+  pendingCategoryFilter = null;
+  return value;
+}
+
 export function filterProducts<T extends FilterableProduct>(
   items: readonly T[],
   filters: ProductFilters,

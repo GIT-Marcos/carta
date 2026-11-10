@@ -13,6 +13,7 @@ import {
   textInput,
 } from './form';
 import {
+  consumeCategoryFilter,
   createEmptyFilters,
   filterProducts,
   hasActiveFilters,
@@ -97,6 +98,9 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
   let focusTitle = false;
   let listErrorBox: HTMLParagraphElement | null = null;
   let filters: ProductFilters = createEmptyFilters();
+  // Link cruzado desde Categorías: siembra el filtro de categoría del conteo.
+  const seededCategory = consumeCategoryFilter();
+  if (seededCategory != null) filters = { ...filters, category: seededCategory };
   let rows: ProductRow[] = [];
   let tableWrap: HTMLDivElement | null = null;
   let categories: Category[] = [];

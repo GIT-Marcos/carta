@@ -19,4 +19,6 @@ export interface AppContext {
   business: Business;
   updateBusinessName: (name: string) => void;
   setDirty: (dirty: boolean) => void;
+  /** Navega a otra vista respetando el guard de cambios sin guardar. */
+  goto?: (view: string) => void;
 }

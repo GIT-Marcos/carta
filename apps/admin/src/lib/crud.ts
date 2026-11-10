@@ -16,6 +16,19 @@ export interface CrudEntity {
   is_available: boolean;
 }
 
+export interface TableRowFocus {
+  id: number;
+  dir?: 'up' | 'down';
+}
+
+export interface CrudHelpers<TEntity> {
+  rows: TEntity[];
+  reload: () => Promise<void>;
+  /** Re-renderiza solo la tabla con el nuevo orden, sin reconstruct la
+      sección (scroll y foco preservados) y re-enfoca la fila movida. */
+  applyRows(next: TEntity[], focus?: TableRowFocus): void;
+}
+
 export interface CrudSaveArgs<TEntity extends CrudEntity, TPayload> {
   form: HTMLFormElement;
   entity: TEntity | null;
@@ -33,10 +46,7 @@ export interface CrudConfig<TEntity extends CrudEntity, TPayload> {
   table: string;
   columns: TableColumn[];
   list(businessId: number): Promise<TEntity[]>;
-  cells(
-    entity: TEntity,
-    helpers: { rows: TEntity[]; reload: () => Promise<void> },
-  ): TableCell[];
+  cells(entity: TEntity, helpers: CrudHelpers<TEntity>): TableCell[];
   buildForm(
     entity: TEntity | null,
     businessId: number,
@@ -186,14 +196,70 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
       });
     }
 
+    let rows: TEntity[] = [];
+    let listZone: HTMLDivElement | null = null;
+
+    function buildCount(): HTMLElement {
+      return h(
+        'p',
+        { class: 'toolbar__count', role: 'status' },
+        `${rows.length} ${rows.length === 1 ? config.entityLabel : config.entityPlural}`,
+      );
+    }
+
+    function buildRows(): HTMLElement {
+      return rows.length === 0
+        ? emptyState(config.emptyLabel, config.addLabel, () => void openForm(null))
+        : h(
+            'div',
+            {
+              class: 'table-wrap',
+              role: 'region',
+              'aria-label': config.title,
+              tabindex: '0',
+            },
+            createTable({
+              caption: config.title,
+              columns: config.columns,
+              rows: rows.map((row) => [
+                ...config.cells(row, { rows, reload, applyRows }),
+                { content: rowActions(row) },
+              ]),
+              rowHeader: true,
+            }),
+          );
+    }
+
+    function restoreRowFocus(focus: TableRowFocus): void {
+      if (!listZone) return;
+      const row = listZone.querySelector<HTMLElement>(`tr[data-row-id="${focus.id}"]`);
+      if (!row) return;
+      const byMove = (dir: string) =>
+        row.querySelector<HTMLButtonElement>(`button[data-move="${dir}"]`);
+      const target =
+        (focus.dir ? byMove(focus.dir) : null) ??
+        (focus.dir ? byMove(focus.dir === 'up' ? 'down' : 'up') : null) ??
+        row.querySelector<HTMLButtonElement>('button:not([disabled])') ??
+        row.querySelector('button');
+      target?.focus();
+    }
+
+    /** Reposición optimista: pinta el nuevo orden sin reconstruir la sección. */
+    function applyRows(next: TEntity[], focus?: TableRowFocus): void {
+      rows = next;
+      if (listZone) listZone.replaceChildren(buildCount(), buildRows());
+      if (focus) restoreRowFocus(focus);
+    }
+
     async function reload(): Promise<void> {
       clear(root);
       errorBox = h('p', { class: 'form__error', role: 'alert' });
       errorBox.hidden = true;
+      listZone = null;
 
-      let rows: TEntity[];
+      let nextRows: TEntity[];
       try {
-        rows = await config.list(businessId);
+        nextRows = await config.list(businessId);
       } catch (error) {
         console.error('[admin:crud-list]', error);
         root.append(renderHeader(), errorBox);
@@ -202,35 +268,10 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
         return;
       }
 
-      const count = h(
-        'p',
-        { class: 'toolbar__count', role: 'status' },
-        `${rows.length} ${rows.length === 1 ? config.entityLabel : config.entityPlural}`,
-      );
-
-      const body =
-        rows.length === 0
-          ? emptyState(config.emptyLabel, config.addLabel, () => void openForm(null))
-          : h(
-              'div',
-              {
-                class: 'table-wrap',
-                role: 'region',
-                'aria-label': config.title,
-                tabindex: '0',
-              },
-              createTable({
-                caption: config.title,
-                columns: config.columns,
-                rows: rows.map((row) => [
-                  ...config.cells(row, { rows, reload }),
-                  { content: rowActions(row) },
-                ]),
-                rowHeader: true,
-              }),
-            );
-
-      root.append(renderHeader(), errorBox, count, body);
+      rows = nextRows;
+      listZone = h('div', {});
+      listZone.append(buildCount(), buildRows());
+      root.append(renderHeader(), errorBox, listZone);
     }
 
     async function openForm(entity: TEntity | null): Promise<void> {

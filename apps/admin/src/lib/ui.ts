@@ -38,6 +38,8 @@ export interface TableColumn {
 export interface TableCell {
   content: Node | string;
   className?: string;
+  /** Id de entidad para marcar la fila (data-row-id) y re-enfocarla tras re-render. */
+  rowId?: number;
 }
 
 export interface TableOptions {
@@ -89,6 +91,8 @@ export function createTable(
   }
   for (const cells of rows) {
     const tr = h('tr');
+    const rowId = cells.find((cell) => cell.rowId != null)?.rowId;
+    if (rowId != null) tr.setAttribute('data-row-id', String(rowId));
     cells.forEach((cell, index) => {
       const isRowHeader = rowHeader === true && index === 0;
       tr.append(
@@ -138,6 +142,7 @@ export function reorderCell(options: {
       type: 'button',
       'aria-label': `Subir ${options.label}`,
       title: 'Subir',
+      'data-move': 'up',
     },
     createIcon(arrowUp),
   );
@@ -151,6 +156,7 @@ export function reorderCell(options: {
       type: 'button',
       'aria-label': `Bajar ${options.label}`,
       title: 'Bajar',
+      'data-move': 'down',
     },
     createIcon(arrowDown),
   );

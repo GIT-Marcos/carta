@@ -1,6 +1,8 @@
 import { getCategoryStatus } from './category-status';
 import { createCrudSection } from './crud';
+import type { CrudHelpers } from './crud';
 import { formatError } from './errors';
+import { requestCategoryFilter } from './product-filters';
 import { supabase } from './supabase';
 import { statusContent } from './table-cells';
 import { h, reorderCell } from './ui';
@@ -74,24 +76,33 @@ export async function mountCategories(root: HTMLElement, ctx: AppContext): Promi
   let reordering = false;
 
   async function moveCategory(
-    category: Category,
-    newIndex: number,
-    reload: () => Promise<void>,
+    category: CategoryRow,
+    from: number,
+    delta: -1 | 1,
+    helpers: CrudHelpers<CategoryRow>,
   ): Promise<void> {
     if (reordering) return;
+    const to = from + delta;
+    if (to < 0 || to >= helpers.rows.length) return;
     reordering = true;
     try {
+      const next = [...helpers.rows];
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved);
+      // Swap optimista: se pinta ya; el rpc persiste y, si falla, reload
+      // restaura el orden real del servidor.
+      helpers.applyRows(next, { id: category.id, dir: delta < 0 ? 'up' : 'down' });
       const { error } = await supabase.rpc('reorder_category', {
         p_category_id: category.id,
-        p_target_index: newIndex,
+        p_target_index: to,
       });
       if (error) throw error;
     } catch (error) {
       console.error('[admin:category-reorder]', error);
       window.alert(formatError(error, 'category-reorder'));
+      await helpers.reload();
     } finally {
       reordering = false;
-      await reload();
     }
   }
 
@@ -110,31 +121,40 @@ export async function mountCategories(root: HTMLElement, ctx: AppContext): Promi
       { label: 'Acciones' },
     ],
     list: (id) => listCategories(id),
-    cells: (category, { rows, reload }) => {
+    cells: (category, { rows, reload, applyRows }) => {
       const index = rows.findIndex((row) => row.id === category.id);
+      const productCountButton = h(
+        'button',
+        {
+          class: 'table__meta table__meta--link',
+          type: 'button',
+          'aria-label': `Ver productos de "${category.name}"`,
+        },
+        `${category.productCount} ${category.productCount === 1 ? 'producto' : 'productos'}`,
+      );
+      productCountButton.addEventListener('click', () => {
+        requestCategoryFilter(category.id);
+        void ctx.goto?.('products');
+      });
       const nameCell = h(
         'div',
         {},
         h('span', { class: 'table__primary' }, category.name),
-        h(
-          'span',
-          { class: 'table__meta' },
-          `${category.productCount} ${category.productCount === 1 ? 'producto' : 'productos'}`,
-        ),
+        productCountButton,
       );
       const orderCell = h(
         'div',
         {},
-        h('span', { class: 'table__meta' }, `${index + 1}/${rows.length}`),
+        h('span', { class: 'table__meta' }, `${index + 1} de ${rows.length}`),
         reorderCell({
           label: category.name,
           isFirst: index <= 0,
           isLast: index === rows.length - 1,
-          onMove: (delta) => void moveCategory(category, index + delta, reload),
+          onMove: (delta) => void moveCategory(category, index, delta, { rows, reload, applyRows }),
         }),
       );
       return [
-        { content: nameCell },
+        { content: nameCell, rowId: category.id },
         { content: orderCell },
         { content: statusContent(getCategoryStatus(category)) },
       ];

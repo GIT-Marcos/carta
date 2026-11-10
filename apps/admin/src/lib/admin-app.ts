@@ -118,6 +118,7 @@ function renderShell(root: HTMLElement, business: Business): void {
     setDirty: (value) => {
       dirty = value;
     },
+    goto: (view) => void activate(view),
   };
   const buttons = new Map<string, HTMLButtonElement>();
   const content = h('section', { class: 'section', id: 'section-root' });
