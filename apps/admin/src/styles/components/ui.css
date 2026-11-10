@@ -319,6 +319,12 @@
     min-height: 1.5rem;
     list-style: none;
     cursor: pointer;
+    border-radius: var(--radius-sm);
+    touch-action: manipulation;
+  }
+
+  .row-menu__trigger:hover {
+    background: var(--color-bg);
   }
 
   .row-menu__trigger::-webkit-details-marker {
@@ -347,6 +353,7 @@
     font: inherit;
     text-align: left;
     cursor: pointer;
+    touch-action: manipulation;
   }
 
   .row-menu__item:hover {

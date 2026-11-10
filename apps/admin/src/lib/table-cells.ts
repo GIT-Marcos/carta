@@ -28,6 +28,23 @@ export interface TableActionItem {
   onSelect: () => void;
 }
 
+let rowMenuDismissInstalled = false;
+
+// El toggle del summary corre como default action después del bubbling, así que
+// el click que abre un menú no cierra a los restantes con `closest`.
+function installRowMenuDismiss(): void {
+  if (rowMenuDismissInstalled) return;
+  rowMenuDismissInstalled = true;
+  document.addEventListener('click', (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const menu = target.closest('details.row-menu');
+    for (const open of document.querySelectorAll<HTMLDetailsElement>('details.row-menu[open]')) {
+      if (open !== menu) open.open = false;
+    }
+  });
+}
+
 export function tableActions(options: {
   entityName: string;
   onEdit: () => void;
@@ -45,12 +62,20 @@ export function tableActions(options: {
 
   if (options.items.length === 0) return wrap;
 
+  installRowMenuDismiss();
   const details = h('details', { class: 'row-menu' });
   const summary = h(
     'summary',
     { class: 'row-menu__trigger', 'aria-label': `Más acciones para ${options.entityName}` },
     createIcon(ellipsis),
   );
+  details.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && details.open) {
+      event.stopPropagation();
+      details.open = false;
+      summary.focus();
+    }
+  });
   const list = h('div', { class: 'row-menu__list' });
   for (const item of options.items) {
     const button = h(
@@ -64,6 +89,7 @@ export function tableActions(options: {
       h('span', {}, item.label),
     );
     button.addEventListener('click', () => {
+      summary.focus();
       details.open = false;
       item.onSelect();
     });
