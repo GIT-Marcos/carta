@@ -298,6 +298,8 @@
 
   .table__status {
     display: grid;
+    /* El badge mide texto+padding y la columna no se estira al 100% de la celda. */
+    justify-items: start;
     gap: var(--space-1);
     /* Techo del ancho que la columna subasta en table-layout: auto; las
        razones largas (un solo span con ' · ') parten en vez de ensancharla. */
@@ -463,8 +465,8 @@
   }
 
   .state-badge--published {
-    background: var(--color-primary);
-    color: var(--color-primary-text);
+    background: var(--color-success-soft);
+    color: var(--color-success-strong);
   }
 
   .state-badge--draft {
@@ -473,9 +475,14 @@
     color: var(--color-text-muted);
   }
 
+  .state-badge--hidden {
+    background: var(--color-danger-soft);
+    color: var(--color-danger-strong);
+  }
+
   .state-badge--unavailable {
-    background: var(--color-danger);
-    color: var(--color-danger-text);
+    background: var(--color-warning-soft);
+    color: var(--color-warning-strong);
   }
 
   .hours {

@@ -3,7 +3,7 @@ import { createIcon, ellipsis, pencil, plus } from '@carta/ui/icons';
 import type { IconSource } from '@carta/ui/icons';
 
 export interface StatusDisplay {
-  kind: 'published' | 'draft' | 'unavailable';
+  kind: 'published' | 'draft' | 'unavailable' | 'hidden';
   label: string;
   reasons: string[];
   warnings?: string[];

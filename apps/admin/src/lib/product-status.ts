@@ -1,10 +1,10 @@
 import type { Category, Product, Presentation } from './types';
 
-export type ProductStatusKind = 'published' | 'draft' | 'unavailable';
+export type ProductStatusKind = 'published' | 'unavailable' | 'hidden' | 'draft';
 
 export interface ProductStatus {
   kind: ProductStatusKind;
-  label: 'Publicado' | 'Borrador' | 'No disponible';
+  label: 'Disponible' | 'No disponible' | 'Oculto' | 'Borrador';
   reasons: string[];
   warnings: string[];
 }
@@ -22,13 +22,23 @@ export function getProductStatus(
   const visible = product.is_active && categoryActive && activePresentations.length > 0;
 
   if (!visible) {
-    const reasons: string[] = [];
-    if (!product.is_active) reasons.push('Producto inactivo');
-    if (category != null && !category.is_active) {
-      reasons.push(`Categoría "${category.name}" inactiva`);
+    if (!product.is_active || (category != null && !category.is_active)) {
+      const reasons: string[] = [];
+      if (!product.is_active) reasons.push('Producto inactivo');
+      if (category != null && !category.is_active) {
+        reasons.push(`Categoría "${category.name}" inactiva`);
+      }
+      if (activePresentations.length === 0) reasons.push('Sin presentaciones activas');
+      return { kind: 'hidden', label: 'Oculto', reasons, warnings: [] };
     }
-    if (activePresentations.length === 0) reasons.push('Sin presentaciones activas');
-    return { kind: 'draft', label: 'Borrador', reasons, warnings: [] };
+    // Producto activo con categoría activa y 0 presentaciones activas: Borrador
+    // con la frase pedagógica del brief (§4), verbatim.
+    return {
+      kind: 'draft',
+      label: 'Borrador',
+      reasons: ['Un borrador es un producto sin presentaciones'],
+      warnings: [],
+    };
   }
 
   const warnings: string[] =
@@ -57,7 +67,7 @@ export function getProductStatus(
     };
   }
 
-  return { kind: 'published', label: 'Publicado', reasons: [], warnings };
+  return { kind: 'published', label: 'Disponible', reasons: [], warnings };
 }
 
 export function hasActivePresentation(presentations: Presentation[]): boolean {

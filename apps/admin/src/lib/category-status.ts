@@ -1,20 +1,16 @@
 import type { Category } from './types';
 
-export type CategoryStatusKind = 'published' | 'draft' | 'unavailable';
+export type CategoryStatusKind = 'published' | 'unavailable' | 'hidden';
 
 export interface CategoryStatus {
   kind: CategoryStatusKind;
-  label: 'Visible' | 'No disponible' | 'Oculta';
+  label: 'Disponible' | 'No disponible' | 'Oculto';
   reasons: string[];
 }
 
 export function getCategoryStatus(category: Category): CategoryStatus {
   if (!category.is_active) {
-    return {
-      kind: 'draft',
-      label: 'Oculta',
-      reasons: ['Categoría inactiva'],
-    };
+    return { kind: 'hidden', label: 'Oculto', reasons: ['Categoría inactiva'] };
   }
 
   if (!category.is_available) {
@@ -25,5 +21,5 @@ export function getCategoryStatus(category: Category): CategoryStatus {
     };
   }
 
-  return { kind: 'published', label: 'Visible', reasons: [] };
+  return { kind: 'published', label: 'Disponible', reasons: [] };
 }

@@ -89,7 +89,9 @@ function readCategoryFilter(value: string): CategoryFilter {
 }
 
 function readStatusFilter(value: string): StatusFilter {
-  return value === 'published' || value === 'draft' || value === 'unavailable' ? value : 'all';
+  return value === 'published' || value === 'draft' || value === 'unavailable' || value === 'hidden'
+    ? value
+    : 'all';
 }
 
 export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise<void> {
@@ -512,9 +514,10 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
       'status-filter',
       [
         { value: 'all', label: 'Todos' },
-        { value: 'published', label: 'Publicado' },
+        { value: 'published', label: 'Disponible' },
         { value: 'draft', label: 'Borrador' },
         { value: 'unavailable', label: 'No disponible' },
+        { value: 'hidden', label: 'Oculto' },
       ],
       filters.status,
     );

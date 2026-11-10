@@ -15,6 +15,16 @@
     --color-focus: #2563eb;
     --color-overlay: rgb(0 0 0 / 0.4);
 
+    /* Pares soft(fondo)/strong(texto) para badges de estado. Contraste medido
+       en Tarea 5 (texto 0.875rem, AA >= 4.5:1): success ~6.5:1, warning ~6.4:1,
+       danger ~5.3:1, draft (muted sobre bg) ~7:1. */
+    --color-success-soft: #dcfce7;
+    --color-success-strong: #166534;
+    --color-warning-soft: #fef3c7;
+    --color-warning-strong: #92400e;
+    --color-danger-soft: #fee2e2;
+    --color-danger-strong: #b91c1c;
+
     /* Espaciado */
     --space-1: 0.25rem;
     --space-2: 0.5rem;

@@ -118,7 +118,7 @@ export async function mountProductPresentations(
   function readRow(presentation: Presentation): TableCell[] {
     const label = h('div', { class: 'presentation-row' }, presentation.name);
     if (!presentation.is_active) {
-      label.append(h('span', { class: 'state-badge state-badge--draft' }, 'Inactiva'));
+      label.append(h('span', { class: 'state-badge state-badge--hidden' }, 'Inactiva'));
     }
 
     const actions = h('div', { class: 'table__actions' });

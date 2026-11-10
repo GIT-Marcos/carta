@@ -297,11 +297,11 @@ export function evaluatePromotion(
   return { isSellable, referencePrice, unavailableComponents, hiddenComponent };
 }
 
-export type PromotionStatusKind = 'published' | 'draft' | 'unavailable';
+export type PromotionStatusKind = 'published' | 'unavailable' | 'hidden' | 'draft';
 
 export interface PromotionStatus {
   kind: PromotionStatusKind;
-  label: 'Publicada' | 'Borrador' | 'No disponible';
+  label: 'Disponible' | 'No disponible' | 'Oculto' | 'Borrador';
   visible: boolean;
   reasons: string[];
 }
@@ -313,14 +313,24 @@ export function getPromotionStatus(
 ): PromotionStatus {
   const { promotion, items } = entry;
   const evaluation = evaluatePromotion(entry, index, date);
-  const visible = promotion.is_active && items.length > 0 && !evaluation.hiddenComponent;
 
-  if (!visible) {
+  // Estado oculto: desactivada o componentes ocultos (prioridad máxima).
+  if (!promotion.is_active || evaluation.hiddenComponent) {
     const reasons: string[] = [];
     if (!promotion.is_active) reasons.push('Promoción inactiva');
-    if (items.length === 0) reasons.push('Sin ítems');
     if (evaluation.hiddenComponent) reasons.push('Componentes ocultos');
-    return { kind: 'draft', label: 'Borrador', visible: false, reasons };
+    if (items.length === 0) reasons.push('Sin ítems');
+    return { kind: 'hidden', label: 'Oculto', visible: false, reasons };
+  }
+
+  // Borrador: activa con 0 ítems (frase pedagógica del brief, verbatim).
+  if (items.length === 0) {
+    return {
+      kind: 'draft',
+      label: 'Borrador',
+      visible: false,
+      reasons: ['Un borrador es una promoción sin ítems'],
+    };
   }
 
   if (!evaluation.isSellable) {
@@ -331,7 +341,7 @@ export function getPromotionStatus(
     return { kind: 'unavailable', label: 'No disponible', visible: true, reasons };
   }
 
-  return { kind: 'published', label: 'Publicada', visible: true, reasons: [] };
+  return { kind: 'published', label: 'Disponible', visible: true, reasons: [] };
 }
 
 export async function loadBusinessHours(
