@@ -158,6 +158,14 @@
     padding: var(--space-6);
   }
 
+  .app:has(.app-shell) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    padding: 0;
+  }
+
   .login,
   .reset {
     display: grid;
@@ -178,7 +186,8 @@
 
   .app-shell {
     display: flex;
-    min-height: 100vh;
+    flex: 1;
+    min-height: 0;
   }
 
   .app-shell__sidebar {
@@ -933,13 +942,51 @@
       border-bottom: 1px solid var(--color-border);
     }
 
+    .app-shell__brand {
+      display: none;
+    }
+
     .nav {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-padding-inline: var(--space-3);
+      scroll-snap-type: x proximity;
+      scrollbar-color: var(--color-border) transparent;
+      scrollbar-width: thin;
+    }
+
+    .nav__item {
+      flex: 0 0 auto;
+      white-space: nowrap;
+      scroll-snap-align: start;
+    }
+
+    .nav[data-more-left] {
+      mask-image: linear-gradient(to right, transparent, #000 var(--space-6));
+    }
+
+    .nav[data-more-right] {
+      mask-image: linear-gradient(to left, transparent, #000 var(--space-6));
+    }
+
+    .nav[data-more-left][data-more-right] {
+      mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 var(--space-6),
+        #000 calc(100% - var(--space-6)),
+        transparent
+      );
     }
 
     .header {
       flex-wrap: wrap;
+    }
+
+    .header__email {
+      display: none;
     }
 
     .section {
@@ -1015,6 +1062,31 @@
 
     .hours__save-actions .btn {
       width: 100%;
+    }
+  }
+
+  @media (max-width: 48rem) and (pointer: fine) {
+    .nav::-webkit-scrollbar {
+      height: 6px;
+    }
+
+    .nav::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .nav::-webkit-scrollbar-thumb {
+      border-radius: 3px;
+      background: var(--color-border);
+    }
+  }
+
+  @media (max-width: 48rem) and (pointer: coarse) {
+    .nav {
+      scrollbar-width: none;
+    }
+
+    .nav::-webkit-scrollbar {
+      display: none;
     }
   }
 

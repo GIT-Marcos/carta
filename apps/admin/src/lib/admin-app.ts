@@ -24,7 +24,7 @@ const sections: Section[] = [
   { id: 'products', label: 'Productos', icon: packageIcon, mount: mountProducts },
   { id: 'promotions', label: 'Promociones', icon: percent, mount: mountPromotions },
   { id: 'business', label: 'Negocio', icon: store, mount: mountBusiness },
-  { id: 'qr', label: 'QR del catálogo', icon: qrCode, mount: mountQr },
+  { id: 'qr', label: 'QR', icon: qrCode, mount: mountQr },
   { id: 'account', label: 'Cuenta', icon: user, mount: mountAccount },
 ];
 
@@ -133,7 +133,11 @@ function renderShell(root: HTMLElement, business: Business): void {
     activeId = id;
     for (const [key, button] of buttons) {
       button.classList.toggle('nav__item--active', key === id);
+      if (key === id) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
     }
+    const activeButton = buttons.get(id);
+    if (activeButton) ensureNavItemVisible(activeButton);
     const epoch = ++nextEpoch;
     const sectionRoot = h('div', {});
     sectionRoot.append(h('p', { class: 'empty' }, 'Cargando…'));
@@ -162,11 +166,31 @@ function renderShell(root: HTMLElement, business: Business): void {
     nav.append(button);
   }
 
+  function updateNavHint(): void {
+    const atStart = nav.scrollLeft <= 1;
+    const atEnd = nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 1;
+    nav.toggleAttribute('data-more-left', !atStart);
+    nav.toggleAttribute('data-more-right', !atEnd);
+  }
+
+  function ensureNavItemVisible(button: HTMLButtonElement): void {
+    if (!window.matchMedia('(max-width: 48rem)').matches) return;
+    const navRect = nav.getBoundingClientRect();
+    const buttonRect = button.getBoundingClientRect();
+    if (buttonRect.left >= navRect.left && buttonRect.right <= navRect.right) return;
+    nav.scrollLeft += buttonRect.left - navRect.left - (navRect.width - buttonRect.width) / 2;
+    updateNavHint();
+  }
+
+  nav.addEventListener('scroll', updateNavHint, { passive: true });
+  window.addEventListener('resize', updateNavHint);
+
   const sidebar = h('aside', { class: 'app-shell__sidebar' }, brand, nav);
   const shell = h('div', { class: 'app-shell' }, sidebar, content);
   root.replaceChildren(shell);
 
   activate(sections[0].id);
+  updateNavHint();
 }
 
 export async function bootstrapAdmin(root: HTMLElement): Promise<void> {
