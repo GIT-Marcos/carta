@@ -573,12 +573,7 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
     });
     empty.append('No hay productos que coincidan. ', emptyClear);
 
-    const table = h('div', {
-      class: 'table-wrap',
-      role: 'region',
-      'aria-label': 'Productos',
-      tabindex: '0',
-    });
+    const table = h('div', { class: 'table-wrap' });
     tableWrap = table;
     root.append(toolbar, hint, empty, table);
     renderRows();

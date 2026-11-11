@@ -259,6 +259,10 @@
     gap: var(--space-2);
   }
 
+  .table-wrap {
+    container-type: inline-size;
+  }
+
   .table {
     width: 100%;
     border-collapse: collapse;
@@ -335,6 +339,27 @@
        razones largas (un solo span con ' · ') parten en vez de ensancharla. */
     max-width: 16rem;
     overflow-wrap: anywhere;
+  }
+
+  .table-hints {
+    display: none;
+    margin-bottom: var(--space-3);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .table-hints summary {
+    padding-block: var(--space-2);
+    cursor: pointer;
+  }
+
+  .table-hints p {
+    margin: var(--space-1) 0 0;
+  }
+
+  .table-hints__title {
+    color: var(--color-text);
+    font-weight: 600;
   }
 
   .table tbody tr:hover,
@@ -1011,16 +1036,6 @@
       grid-template-columns: 1fr;
     }
 
-    .table-wrap {
-      /* El wrapper como scroll container solo en mobile: en desktop mata el
-         sticky del thead (un overflow-x auto computa overflow-y auto). */
-      overflow-x: auto;
-    }
-
-    .table-wrap .table {
-      min-width: 36rem;
-    }
-
     .toolbar {
       flex-direction: column;
       align-items: stretch;
@@ -1065,6 +1080,98 @@
     }
   }
 
+  @container (max-width: 40rem) {
+    .table-hints {
+      display: block;
+    }
+
+    .table,
+    .table tbody,
+    .table tr,
+    .table th,
+    .table td {
+      display: block;
+    }
+
+    .table thead {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .table thead .column-hint__button {
+      display: none;
+    }
+
+    .table tbody tr {
+      margin-bottom: var(--space-3);
+      padding: var(--space-3);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      background: var(--color-surface);
+    }
+
+    .table tbody th,
+    .table tbody td {
+      padding: var(--space-1) 0;
+      border-bottom: 0;
+    }
+
+    .table tbody th {
+      display: block;
+      padding-bottom: var(--space-2);
+      color: var(--color-text);
+      font-size: var(--font-size-md);
+    }
+
+    .table tbody td {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-2);
+    }
+
+    .table tbody th,
+    .table tbody td {
+      overflow-wrap: anywhere;
+    }
+
+    .table tbody td > * {
+      min-width: 0;
+    }
+
+    .table tbody td::before {
+      /* El label es visual; el thead (oculto visualmente) aporta la semántica. */
+      content: attr(data-label);
+      content: attr(data-label) / "";
+      flex: 0 0 5.5rem;
+      color: var(--color-text-muted);
+      font-size: var(--font-size-sm);
+      text-align: left;
+    }
+
+    .table tbody td:last-child {
+      justify-content: flex-end;
+      padding-top: var(--space-2);
+      border-top: 1px solid var(--color-border);
+    }
+
+    .table tbody td:last-child::before,
+    .table tbody td[colspan]::before {
+      display: none;
+    }
+
+    .table tbody td[colspan] {
+      display: block;
+    }
+
+    .table__status {
+      max-width: none;
+    }
+  }
+
   @media (max-width: 48rem) and (pointer: fine) {
     .nav::-webkit-scrollbar {
       height: 6px;
@@ -1095,14 +1202,27 @@
     .row-menu__trigger,
     .row-menu__item,
     .column-hint__button,
-    .order-actions .btn {
+    .order-actions .btn,
+    .table__actions .btn {
       min-height: var(--tap-target);
     }
 
     .row-menu__trigger,
     .column-hint__button,
-    .order-actions .btn {
+    .order-actions .btn,
+    .table__actions .btn {
       min-width: var(--tap-target);
+    }
+
+    .table__meta--link {
+      display: inline-flex;
+      align-items: center;
+      min-height: var(--tap-target);
+      min-width: var(--tap-target);
+    }
+
+    .table-hints summary {
+      min-height: var(--tap-target);
     }
   }
 }

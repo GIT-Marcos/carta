@@ -136,7 +136,7 @@ export function columnHint(hint: ColumnHint): DocumentFragment {
   return fragment;
 }
 
-export function createTable(options: TableOptions): HTMLTableElement {
+export function createTable(options: TableOptions): DocumentFragment {
   const table = h('table', { class: 'table' });
 
   const thead = h('thead');
@@ -157,6 +157,7 @@ export function createTable(options: TableOptions): HTMLTableElement {
     if (rowId != null) tr.setAttribute('data-row-id', String(rowId));
     cells.forEach((cell, index) => {
       const isRowHeader = options.rowHeader === true && index === 0;
+      const label = options.columns[index]?.label;
       tr.append(
         h(
           isRowHeader ? 'th' : 'td',
@@ -164,6 +165,7 @@ export function createTable(options: TableOptions): HTMLTableElement {
             scope: isRowHeader ? 'row' : undefined,
             class: cellClass(options.columns[index], cell),
             colspan: cell.colspan,
+            'data-label': !isRowHeader && cell.colspan == null ? label : undefined,
           },
           cell.content,
         ),
@@ -173,7 +175,20 @@ export function createTable(options: TableOptions): HTMLTableElement {
   }
 
   table.append(thead, tbody);
-  return table;
+
+  const fragment = document.createDocumentFragment();
+  const hints = options.columns.flatMap((column) => (column.hint ? [column.hint] : []));
+  if (hints.length > 0) {
+    const details = h('details', { class: 'table-hints' });
+    details.append(h('summary', {}, 'Qué significan los estados'));
+    for (const hint of hints) {
+      details.append(h('p', { class: 'table-hints__title' }, hint.label));
+      for (const line of hint.lines) details.append(h('p', {}, line));
+    }
+    fragment.append(details);
+  }
+  fragment.append(table);
+  return fragment;
 }
 
 export function showFormDialog(title: string, form: HTMLFormElement): HTMLDialogElement {

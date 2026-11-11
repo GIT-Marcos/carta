@@ -222,9 +222,6 @@ export async function mountProductOptions(
           'div',
           {
             class: 'table-wrap',
-            role: 'region',
-            'aria-label': `Opciones de ${group.name}`,
-            tabindex: '0',
           },
           createTable({
             caption: 'Opciones',

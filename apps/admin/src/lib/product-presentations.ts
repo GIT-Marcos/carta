@@ -246,9 +246,6 @@ export async function mountProductPresentations(
         'div',
         {
           class: 'table-wrap',
-          role: 'region',
-          'aria-label': 'Presentaciones',
-          tabindex: '0',
         },
         createTable({
           caption: 'Presentaciones',

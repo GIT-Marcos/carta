@@ -214,9 +214,6 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
             'div',
             {
               class: 'table-wrap',
-              role: 'region',
-              'aria-label': config.title,
-              tabindex: '0',
             },
             createTable({
               caption: config.title,
