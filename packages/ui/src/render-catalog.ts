@@ -7,6 +7,7 @@ import {
   indexCatalog,
   isAvailableToday,
   isCategoryUnavailable,
+  minPresentationPrice,
 } from '@carta/core';
 import type {
   Catalog,
@@ -115,8 +116,9 @@ function productCard(catalogProduct: CatalogProduct, options: RenderOptions): HT
     card.append(tags);
   }
 
-  const minPrice = Math.min(...presentations.map((presentation) => Number(presentation.price)));
-  card.append(h('span', { class: 'card__price' }, `desde ${formatPrice(minPrice)}`));
+  card.append(
+    h('span', { class: 'card__price' }, `desde ${formatPrice(minPresentationPrice(catalogProduct))}`),
+  );
 
   const list = h('ul', { class: 'presentations' });
   for (const presentation of presentations) {

@@ -4,6 +4,7 @@ import {
   allergenLabel,
   dietaryTagLabel,
   filterCatalog,
+  formatPrice,
 } from '@carta/core';
 import type {
   Allergen,
@@ -17,7 +18,13 @@ import { createIcon, filters, search, x } from './icons';
 
 export const NO_MATCHES_MESSAGE = 'No hay productos que coincidan con la búsqueda o los filtros.';
 
-const EMPTY_FILTERS: CatalogFilters = { query: '', dietary: [], excludeAllergens: [] };
+const EMPTY_FILTERS: CatalogFilters = {
+  query: '',
+  dietary: [],
+  excludeAllergens: [],
+  priceMin: null,
+  priceMax: null,
+};
 const FILTERS_DIALOG_ID = 'catalog-filters-dialog';
 
 function productCountLabel(value: number): string {
@@ -48,6 +55,40 @@ function readChecked<T extends string>(inputs: readonly HTMLInputElement[]): T[]
 
 function syncChecked(inputs: readonly HTMLInputElement[], values: readonly string[]): void {
   for (const input of inputs) input.checked = values.includes(input.value);
+}
+
+function parsePriceBound(value: string): number | null {
+  const digits = value.replace(/\D/g, '');
+  return digits === '' ? null : Number(digits);
+}
+
+function priceChipLabel(min: number | null, max: number | null): string {
+  if (min !== null && max !== null) return `Precio ${formatPrice(min)} – ${formatPrice(max)}`;
+  if (min !== null) return `Desde ${formatPrice(min)}`;
+  if (max !== null) return `Hasta ${formatPrice(max)}`;
+  return '';
+}
+
+function makePriceField(
+  labelText: string,
+  id: string,
+): { field: HTMLDivElement; input: HTMLInputElement } {
+  const input = h('input', {
+    class: 'filters-dialog__price-input',
+    type: 'text',
+    id,
+    inputmode: 'numeric',
+    autocomplete: 'off',
+    'aria-describedby': 'catalog-price-hint catalog-price-error',
+  });
+  const field = h(
+    'div',
+    { class: 'filters-dialog__price-field' },
+    h('label', { class: 'filters-dialog__price-label', for: id }, labelText),
+    h('span', { class: 'filters-dialog__price-prefix', 'aria-hidden': 'true' }, '$'),
+    input,
+  );
+  return { field, input };
 }
 
 interface FilterGroup {
@@ -112,6 +153,34 @@ export function mountCatalogFilters(
     );
   }
 
+  const priceFieldset = h('fieldset', { class: 'filters-dialog__group' });
+  priceFieldset.append(
+    h('legend', { class: 'filters-dialog__legend' }, 'Precio'),
+    h(
+      'p',
+      { class: 'filters-dialog__price-hint', id: 'catalog-price-hint' },
+      'Filtra por el precio “desde” que muestra cada producto.',
+    ),
+  );
+  const priceMin = makePriceField('Desde', 'catalog-price-min');
+  const priceMax = makePriceField('Hasta', 'catalog-price-max');
+  const priceMinInput = priceMin.input;
+  const priceMaxInput = priceMax.input;
+  const priceError = h(
+    'p',
+    {
+      class: 'filters-dialog__price-error',
+      id: 'catalog-price-error',
+      role: 'alert',
+      hidden: true,
+    },
+    'El precio mínimo no puede ser mayor que el máximo.',
+  );
+  priceFieldset.append(
+    h('div', { class: 'filters-dialog__price' }, priceMin.field, priceMax.field),
+    priceError,
+  );
+
   const dialog = h('dialog', {
     class: 'filters-dialog',
     id: FILTERS_DIALOG_ID,
@@ -140,7 +209,13 @@ export function mountCatalogFilters(
     dialogCount,
     doneButton,
   );
-  dialog.append(dialogTitle, dietaryGroup.fieldset, allergenGroup.fieldset, dialogFooter);
+  dialog.append(
+    dialogTitle,
+    priceFieldset,
+    dietaryGroup.fieldset,
+    allergenGroup.fieldset,
+    dialogFooter,
+  );
   document.body.append(dialog);
 
   const bar = h('div', { class: 'catalog-filters' });
@@ -178,18 +253,51 @@ export function mountCatalogFilters(
     filtersLabel,
   );
 
+  for (const priceInput of [priceMinInput, priceMaxInput]) {
+    priceInput.addEventListener('input', () => {
+      const digits = priceInput.value.replace(/\D/g, '');
+      if (priceInput.value !== digits) priceInput.value = digits;
+    });
+  }
+
+  function applyPriceInputs(): boolean {
+    const priceMinValue = parsePriceBound(priceMinInput.value);
+    const priceMaxValue = parsePriceBound(priceMaxInput.value);
+    if (priceMinValue !== null && priceMaxValue !== null && priceMinValue > priceMaxValue) {
+      priceError.hidden = false;
+      priceMinInput.setAttribute('aria-invalid', 'true');
+      priceMaxInput.setAttribute('aria-invalid', 'true');
+      return false;
+    }
+    priceError.hidden = true;
+    priceMinInput.removeAttribute('aria-invalid');
+    priceMaxInput.removeAttribute('aria-invalid');
+    setFilters({ ...state, priceMin: priceMinValue, priceMax: priceMaxValue });
+    return true;
+  }
+
   input.addEventListener('input', () => setFilters({ ...state, query: input.value }));
   clearButton.addEventListener('click', () => {
     setFilters(EMPTY_FILTERS);
     input.focus();
   });
   filtersButton.addEventListener('click', () => dialog.showModal());
-  doneButton.addEventListener('click', () => dialog.close());
+  doneButton.addEventListener('click', () => {
+    if (!applyPriceInputs()) {
+      priceMinInput.focus();
+      return;
+    }
+    dialog.close();
+  });
   dialog.addEventListener('click', (event) => {
     if (event.target === dialog) dialog.close();
   });
   dialog.addEventListener('close', () => filtersButton.focus());
-  dialog.addEventListener('change', () => {
+  dialog.addEventListener('change', (event) => {
+    if (event.target === priceMinInput || event.target === priceMaxInput) {
+      applyPriceInputs();
+      return;
+    }
     setFilters({
       ...state,
       dietary: readChecked<DietaryTag>(dietaryGroup.inputs),
@@ -227,6 +335,14 @@ export function mountCatalogFilters(
         }),
       );
     }
+    if (state.priceMin !== null || state.priceMax !== null) {
+      chips.append(
+        makeChip(priceChipLabel(state.priceMin, state.priceMax), () => {
+          setFilters({ ...state, priceMin: null, priceMax: null });
+          filtersButton.focus();
+        }),
+      );
+    }
     for (const tag of state.dietary) {
       chips.append(
         makeChip(dietaryTagLabel(tag), () => {
@@ -252,10 +368,17 @@ export function mountCatalogFilters(
   }
 
   function syncDialog(): void {
-    const selected = state.dietary.length + state.excludeAllergens.length;
+    const hasPrice = state.priceMin !== null || state.priceMax !== null;
+    const selected =
+      state.dietary.length + state.excludeAllergens.length + (hasPrice ? 1 : 0);
     filtersLabel.textContent = selected > 0 ? `Filtros (${selected})` : 'Filtros';
     syncChecked(dietaryGroup.inputs, state.dietary);
     syncChecked(allergenGroup.inputs, state.excludeAllergens);
+    priceMinInput.value = state.priceMin === null ? '' : String(state.priceMin);
+    priceMaxInput.value = state.priceMax === null ? '' : String(state.priceMax);
+    priceError.hidden = true;
+    priceMinInput.removeAttribute('aria-invalid');
+    priceMaxInput.removeAttribute('aria-invalid');
     dialogCount.textContent = productCountLabel(result.productCount);
   }
 

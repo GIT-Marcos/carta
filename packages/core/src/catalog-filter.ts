@@ -1,5 +1,6 @@
 // Filtrado client-side del catálogo público. Puro: no muta el catálogo de
 // entrada y mueve las referencias existentes (no clona productos).
+import { minPresentationPrice } from './catalog';
 import type { Catalog, CatalogCategory, CatalogProduct } from './catalog';
 import type { Allergen, DietaryTag } from './types';
 import { normalizeSearchText } from './text';
@@ -8,6 +9,8 @@ export interface CatalogFilters {
   query: string;
   dietary: DietaryTag[];
   excludeAllergens: Allergen[];
+  priceMin: number | null;
+  priceMax: number | null;
 }
 
 export interface CatalogFilterResult extends Catalog {
@@ -24,7 +27,11 @@ function countProducts(catalog: Catalog): number {
 export function filterCatalog(catalog: Catalog, filters: CatalogFilters): CatalogFilterResult {
   const query = filters.query.trim();
   const active =
-    query !== '' || filters.dietary.length > 0 || filters.excludeAllergens.length > 0;
+    query !== '' ||
+    filters.dietary.length > 0 ||
+    filters.excludeAllergens.length > 0 ||
+    filters.priceMin !== null ||
+    filters.priceMax !== null;
 
   if (!active) {
     return { ...catalog, productCount: countProducts(catalog), active: false };
@@ -44,6 +51,12 @@ export function filterCatalog(catalog: Catalog, filters: CatalogFilters): Catalo
       )
     ) {
       return false;
+    }
+    if (filters.priceMin !== null || filters.priceMax !== null) {
+      const price = minPresentationPrice(catalogProduct);
+      if (!Number.isFinite(price)) return false;
+      if (filters.priceMin !== null && price < filters.priceMin) return false;
+      if (filters.priceMax !== null && price > filters.priceMax) return false;
     }
     if (tokens.length === 0) return true;
     const haystack = normalizeSearchText(

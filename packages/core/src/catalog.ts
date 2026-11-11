@@ -43,6 +43,10 @@ export interface Catalog {
   promotions: CatalogPromotion[];
 }
 
+export function minPresentationPrice(catalogProduct: CatalogProduct): number {
+  return Math.min(...catalogProduct.presentations.map((p) => Number(p.price)));
+}
+
 export async function resolveBusiness(
   supabase: SupabaseClient,
   slug: string,
