@@ -92,12 +92,23 @@ function promotionItemsView(
 
 function productCard(catalogProduct: CatalogProduct, options: RenderOptions): HTMLElement {
   const { product, presentations } = catalogProduct;
-  const card = h('button', { class: 'card', type: 'button' });
+  const unavailable =
+    !product.is_available ||
+    presentations.every((presentation) => !presentation.is_available) ||
+    isCategoryUnavailable(catalogProduct);
+  const card = h('button', {
+    class: unavailable ? 'card card--unavailable' : 'card',
+    type: 'button',
+  });
 
   const url = productImage(catalogProduct, options.imageUrl);
   card.append(url ? cardImage(url, product.name) : imagePlaceholder());
 
-  card.append(h('h3', { class: 'card__name' }, product.name));
+  const name = h('h3', { class: 'card__name' }, product.name);
+  if (unavailable) {
+    name.append(h('span', { class: 'card__status' }, 'No disponible'));
+  }
+  card.append(name);
   const description = product.description?.trim();
   if (description) {
     card.append(
@@ -122,20 +133,16 @@ function productCard(catalogProduct: CatalogProduct, options: RenderOptions): HT
 
   const list = h('ul', { class: 'presentations' });
   for (const presentation of presentations) {
-    const item = h('li', { class: 'presentations__item' });
+    const item = h('li', {
+      class: presentation.is_available
+        ? 'presentations__item'
+        : 'presentations__item presentations__item--unavailable',
+    });
     item.append(h('span', { class: 'presentations__label' }, presentation.name));
     item.append(h('span', { class: 'card__price' }, formatPrice(presentation.price)));
     list.append(item);
   }
   card.append(list);
-
-  const unavailable =
-    !product.is_available ||
-    presentations.every((presentation) => !presentation.is_available) ||
-    isCategoryUnavailable(catalogProduct);
-  if (unavailable) {
-    card.append(h('span', { class: 'card__badge' }, 'No disponible por ahora'));
-  }
 
   if (options.onProductClick) {
     card.addEventListener('click', () => options.onProductClick?.(catalogProduct));
@@ -151,7 +158,10 @@ function promotionCard(
   options: RenderOptions,
 ): HTMLElement {
   const { promotion } = catalogPromotion;
-  const card = h('button', { class: 'card', type: 'button' });
+  const card = h('button', {
+    class: evaluation.isSellable ? 'card' : 'card card--unavailable',
+    type: 'button',
+  });
   const items = promotionItemsView(catalogPromotion, index);
 
   const image = items
@@ -159,7 +169,22 @@ function promotionCard(
     .find((url): url is string => Boolean(url));
   card.append(image ? cardImage(image, '') : imagePlaceholder());
 
-  card.append(h('h3', { class: 'card__name' }, promotion.name));
+  const name = h('h3', { class: 'card__name' }, promotion.name);
+  if (!promotion.is_available) {
+    name.append(h('span', { class: 'card__status' }, 'No disponible por ahora'));
+  } else if (!isAvailableToday(promotion.days)) {
+    name.append(h('span', { class: 'card__status' }, 'No disponible hoy'));
+  }
+  if (evaluation.unavailableComponents.length > 0) {
+    name.append(
+      h(
+        'span',
+        { class: 'card__status' },
+        `No disponible: ${evaluation.unavailableComponents.join(', ')}`,
+      ),
+    );
+  }
+  card.append(name);
   if (promotion.description) {
     card.append(h('p', { class: 'card__description' }, promotion.description));
   }
@@ -194,21 +219,6 @@ function promotionCard(
     card.append(h('span', { class: 'card__price' }, formatPrice(promotion.price)));
   }
   card.append(h('span', { class: 'card__badge' }, daysSummary(promotion.days)));
-
-  if (!promotion.is_available) {
-    card.append(h('span', { class: 'card__badge' }, 'No disponible por ahora'));
-  } else if (!isAvailableToday(promotion.days)) {
-    card.append(h('span', { class: 'card__badge' }, 'No disponible hoy'));
-  }
-  if (evaluation.unavailableComponents.length > 0) {
-    card.append(
-      h(
-        'span',
-        { class: 'card__badge' },
-        `No disponible: ${evaluation.unavailableComponents.join(', ')}`,
-      ),
-    );
-  }
 
   card.disabled = !evaluation.isSellable;
   if (evaluation.isSellable && options.onPromotionClick) {

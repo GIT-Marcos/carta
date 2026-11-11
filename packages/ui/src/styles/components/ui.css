@@ -273,6 +273,20 @@
     font-size: var(--font-size-sm);
   }
 
+  .card__status {
+    display: inline-block;
+    margin-left: var(--space-2);
+    padding: 0 var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+  }
+
   .promotion-items {
     display: grid;
     gap: var(--space-1);
@@ -314,6 +328,15 @@
     opacity: 0.5;
   }
 
+  .card--unavailable .card__image {
+    filter: grayscale(1);
+    opacity: 0.6;
+  }
+
+  .card:disabled .card__image {
+    opacity: 1;
+  }
+
   .presentations {
     display: flex;
     flex-direction: column;
@@ -329,6 +352,11 @@
     justify-content: space-between;
     gap: var(--space-3);
     font-size: var(--font-size-sm);
+  }
+
+  .presentations__item--unavailable .presentations__label,
+  .presentations__item--unavailable .card__price {
+    text-decoration: line-through;
   }
 
   .btn {
