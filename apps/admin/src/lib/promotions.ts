@@ -347,11 +347,12 @@ export async function mountPromotions(root: HTMLElement, ctx: AppContext): Promi
     entityPlural: 'promociones',
     table: TABLE,
     columns: [
-      { label: 'Nombre' },
-      { label: 'Precio', align: 'end' },
-      { label: 'Días' },
+      { label: 'Nombre', className: 'table__cell--name' },
+      { label: 'Precio', className: 'table__cell--summary', align: 'end' },
+      { label: 'Días', className: 'table__cell--summary' },
       {
         label: 'Estado',
+        className: 'table__cell--status',
         hint: {
           label: 'Qué significa el estado de la promoción',
           lines: [
@@ -362,21 +363,29 @@ export async function mountPromotions(root: HTMLElement, ctx: AppContext): Promi
           ],
         },
       },
-      { label: 'Acciones' },
+      { label: 'Acciones', className: 'table__cell--actions' },
     ],
     list: (id) => listPromotions(id),
     cells: (promotion) => {
       const nameCell = h(
         'div',
         {},
-        h('span', { class: 'table__primary' }, promotion.name),
+        h('div', { class: 'table__card-header' }, h('span', { class: 'table__primary' }, promotion.name)),
         h(
-          'span',
-          { class: 'table__meta' },
-          `${promotion.itemCount} ${promotion.itemCount === 1 ? 'ítem' : 'ítems'}`,
+          'div',
+          { class: 'table__summary' },
+          h(
+            'span',
+            { class: 'table__meta' },
+            `${promotion.itemCount} ${promotion.itemCount === 1 ? 'ítem' : 'ítems'}`,
+          ),
         ),
       );
-      const priceCell = h('div', {}, h('span', {}, formatPrice(promotion.price)));
+      const priceCell = h(
+        'div',
+        { class: 'table__summary' },
+        h('span', {}, formatPrice(promotion.price)),
+      );
       if (promotion.referencePrice > 0) {
         priceCell.append(
           h('span', { class: 'table__meta' }, `Antes ${formatPrice(promotion.referencePrice)}`),
@@ -385,7 +394,7 @@ export async function mountPromotions(root: HTMLElement, ctx: AppContext): Promi
       return [
         { content: nameCell },
         { content: priceCell },
-        { content: daysSummary(promotion.days) },
+        { content: h('div', { class: 'table__summary' }, daysSummary(promotion.days)) },
         { content: statusContent(promotion.status) },
       ];
     },

@@ -14,8 +14,11 @@ export function statusContent(status: StatusDisplay): HTMLElement {
   wrap.append(h('span', { class: `state-badge state-badge--${status.kind}` }, status.label));
   // Un motivo por línea: sin concat de ' · ', el grid de .table__status apila
   // y cada motivo se lee y escanea solo.
-  for (const note of [...status.reasons, ...(status.warnings ?? [])]) {
-    wrap.append(h('span', { class: 'table__meta' }, note));
+  for (const reason of status.reasons) {
+    wrap.append(h('span', { class: 'table__meta table__status-reason' }, reason));
+  }
+  for (const warning of status.warnings ?? []) {
+    wrap.append(h('span', { class: 'table__meta table__status-warning' }, warning));
   }
   return wrap;
 }

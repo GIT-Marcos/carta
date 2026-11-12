@@ -299,7 +299,7 @@
     gap: var(--space-2);
   }
 
-  .table__cell--numeric {
+  .table .table__cell--numeric {
     text-align: right;
     font-variant-numeric: tabular-nums;
   }
@@ -1114,6 +1114,36 @@
       background: var(--color-surface);
     }
 
+    .table tbody tr:has(> .table__cell--name) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      min-width: 0;
+    }
+
+    .table tbody tr:has(> .table__cell--name) > * {
+      min-width: 0;
+    }
+
+    .table tbody tr:has(> .table__cell--name) > .table__cell--name {
+      order: 1;
+    }
+
+    .table tbody tr:has(> .table__cell--name) > .table__cell--status {
+      order: 3;
+    }
+
+    .table tbody tr:has(> .table__cell--name) > .table__cell--actions {
+      order: 4;
+    }
+
+    .table tbody tr:has(> .table__cell--name) > .table__cell--actions > .table__actions {
+      flex: 0 1 auto;
+    }
+
+    .table tbody tr:has(> .table__cell--name) > .table__cell--summary {
+      order: 2;
+    }
+
     .table tbody th,
     .table tbody td {
       padding: var(--space-1) 0;
@@ -1142,11 +1172,16 @@
       min-width: 0;
     }
 
+    .table tbody tr:has(> .table__cell--name) > td > * {
+      flex: 1 1 auto;
+    }
+
     .table tbody td::before {
       /* El label es visual; el thead (oculto visualmente) aporta la semántica. */
       content: attr(data-label);
       content: attr(data-label) / "";
-      flex: 0 0 5.5rem;
+      flex: 0 1 auto;
+      min-width: 0;
       color: var(--color-text-muted);
       font-size: var(--font-size-sm);
       text-align: left;
@@ -1167,8 +1202,43 @@
       display: block;
     }
 
+    .table__card-header,
+    .table__summary {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--space-1) var(--space-2);
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .table__primary,
+    .table__status-reason,
+    .table__status-warning {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .table tbody tr:has(> .table__cell--name) > .table__cell--status {
+      padding-top: var(--space-3);
+      border-top: 1px solid var(--color-border);
+    }
+
+    .table tbody tr:has(> .table__cell--name) > .table__cell--numeric {
+      text-align: left;
+    }
+
     .table__status {
       max-width: none;
+    }
+
+    .table__status-reason {
+      color: var(--color-text-muted);
+    }
+
+    .table__status-warning {
+      color: var(--color-warning-strong);
+      font-weight: 600;
     }
   }
 

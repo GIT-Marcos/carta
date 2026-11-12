@@ -323,13 +323,13 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
     const nameCell = h(
       'div',
       {},
-      h('span', { class: 'table__primary' }, row.product.name),
-      h('span', { class: 'table__meta' }, metadata),
+      h('div', { class: 'table__card-header' }, h('span', { class: 'table__primary' }, row.product.name)),
+      h('div', { class: 'table__summary' }, h('span', { class: 'table__meta' }, metadata)),
     );
 
     const orderCell = h(
       'div',
-      {},
+      { class: 'table__summary' },
       h('span', { class: 'table__meta' }, `${row.index + 1}/${row.scopeLength}`),
       reorderCell({
         label: row.product.name,
@@ -364,7 +364,13 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
 
     return [
       { content: nameCell },
-      { content: row.categoryName ?? 'Sin categoría' },
+      {
+        content: h(
+          'div',
+          { class: 'table__summary' },
+          h('span', {}, row.categoryName ?? 'Sin categoría'),
+        ),
+      },
       { content: orderCell },
       { content: statusContent(row.status) },
       { content: actions },
@@ -402,11 +408,12 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
       createTable({
         caption: 'Productos',
         columns: [
-          { label: 'Nombre' },
-          { label: 'Categoría' },
-          { label: 'Orden' },
+          { label: 'Nombre', className: 'table__cell--name' },
+          { label: 'Categoría', className: 'table__cell--summary' },
+          { label: 'Orden', className: 'table__cell--summary' },
           {
             label: 'Estado',
+            className: 'table__cell--status',
             hint: {
               label: 'Qué significa el estado del producto',
               lines: [
@@ -417,7 +424,7 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
               ],
             },
           },
-          { label: 'Acciones' },
+          { label: 'Acciones', className: 'table__cell--actions' },
         ],
         rows: visible.map((row) => {
           const neighbors = neighborsByProduct.get(row.product.id) ?? {

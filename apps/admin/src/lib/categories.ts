@@ -115,10 +115,11 @@ export async function mountCategories(root: HTMLElement, ctx: AppContext): Promi
     entityPlural: 'categorías',
     table: TABLE,
     columns: [
-      { label: 'Nombre' },
-      { label: 'Orden' },
+      { label: 'Nombre', className: 'table__cell--name' },
+      { label: 'Orden', className: 'table__cell--summary' },
       {
         label: 'Estado',
+        className: 'table__cell--status',
         hint: {
           label: 'Qué significa el estado de la categoría',
           lines: [
@@ -128,7 +129,7 @@ export async function mountCategories(root: HTMLElement, ctx: AppContext): Promi
           ],
         },
       },
-      { label: 'Acciones' },
+      { label: 'Acciones', className: 'table__cell--actions' },
     ],
     list: (id) => listCategories(id),
     cells: (category, { rows, reload, applyRows }) => {
@@ -149,12 +150,12 @@ export async function mountCategories(root: HTMLElement, ctx: AppContext): Promi
       const nameCell = h(
         'div',
         {},
-        h('span', { class: 'table__primary' }, category.name),
-        productCountButton,
+        h('div', { class: 'table__card-header' }, h('span', { class: 'table__primary' }, category.name)),
+        h('div', { class: 'table__summary' }, productCountButton),
       );
       const orderCell = h(
         'div',
-        {},
+        { class: 'table__summary' },
         h('span', { class: 'table__meta' }, `${index + 1} de ${rows.length}`),
         reorderCell({
           label: category.name,
