@@ -764,11 +764,15 @@
   }
 
   /* Los títulos quedan centrados a su columna incluso si el contenido de
-     la misma cambia de alineación (el default de .footer__inner es center). */
+     la misma cambia de alineación (el default de .footer__inner es center).
+     Flex como .hours__title para alinear icono + texto. */
   .footer__address-title,
   .payments__title,
-  .contact__title,
-  .hours__title {
+  .contact__title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
     text-align: center;
   }
 

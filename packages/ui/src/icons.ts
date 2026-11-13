@@ -45,6 +45,8 @@ export {
   SlidersHorizontal as filters,
   MapPin as mapPin,
   Clock as clock,
+  MessageCircle as messageCircle,
+  Wallet as wallet,
   Image as image,
   Tags as tags,
   Package as packageIcon,

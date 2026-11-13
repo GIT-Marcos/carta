@@ -1,7 +1,7 @@
 import type { Business } from '@carta/core';
 import { whatsappUrl } from '@carta/core';
 import { h } from './dom';
-import { createIcon, instagram, mapPin, whatsapp } from './icons';
+import { createIcon, instagram, mapPin, messageCircle, wallet, whatsapp } from './icons';
 import type { RenderOptions } from './render-catalog';
 
 export interface ShellOptions extends RenderOptions {
@@ -39,7 +39,7 @@ export function renderShell(business: Business, options: ShellOptions): void {
         (line): line is string => Boolean(line),
       );
       const section = h('section', { class: 'footer__address' });
-      section.append(h('h2', { class: 'footer__address-title' }, 'Dirección'));
+      section.append(h('h2', { class: 'footer__address-title' }, createIcon(mapPin), 'Dirección'));
       for (const line of addressLines) {
         section.append(h('p', { class: 'footer__address-line' }, line));
       }
@@ -61,7 +61,7 @@ export function renderShell(business: Business, options: ShellOptions): void {
     }
     if (options.payments && options.payments.length > 0) {
       const section = h('section', { class: 'payments' });
-      section.append(h('h2', { class: 'payments__title' }, 'Formas de pago'));
+      section.append(h('h2', { class: 'payments__title' }, createIcon(wallet), 'Formas de pago'));
       const list = h('ul', { class: 'payments__list' });
       for (const item of options.payments) list.append(h('li', { class: 'payments__item' }, item));
       section.append(list);
@@ -109,7 +109,7 @@ export function renderShell(business: Business, options: ShellOptions): void {
     }
     if (contactItems.length > 0) {
       const contact = h('section', { class: 'contact' });
-      contact.append(h('h2', { class: 'contact__title' }, 'Contacto'));
+      contact.append(h('h2', { class: 'contact__title' }, createIcon(messageCircle), 'Contacto'));
       const list = h('ul', { class: 'contact__list' });
       for (const item of contactItems) list.append(item);
       contact.append(list);
