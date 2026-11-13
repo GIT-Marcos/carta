@@ -425,7 +425,13 @@
   .row-menu__list {
     /* Popover anclado por JS en table-cells: position fixed lo saca del flujo
        (la fila no crece) y del scroll container de mobile (sin clipping).
-       visibility lo controla el JS: oculto hasta estar anclado (sin flash). */
+       visibility lo controla el JS: oculto hasta estar anclado (sin flash).
+       width: max-content — placeRowMenu mide el popover en su posición estática,
+       donde el shrink-to-fit lo recorta a la franja entre la celda de acciones
+       y el borde del viewport: los ítems wrappean, la altura medida queda
+       inflada y el flip (fila abajo) deposita el menú muy arriba. Ancho
+       explícito = mismo ancho en medición y render (max-width sigue cappeando). */
+    width: max-content;
     position: fixed;
     z-index: 2;
     visibility: hidden;
