@@ -102,6 +102,8 @@ CSS nativo (sin frameworks, CSS-in-JS ni preprocesadores), BEM (`.card__title`, 
 
 **Accesibilidad (mínimo)**: teclado completo, foco visible, `alt`, labels y semántica correcta; verificación manual en cada feature (skill `web-design-guidelines`). Sin WCAG AA formal por ahora.
 
+Identidad visual vigente: [DESIGN.md](./DESIGN.md) ("carta impresa", aplicada solo como override del demo-site).
+
 # 15. Panel
 
 CRUD orientado al negocio: productos, categorías, presentaciones y promociones (listar, crear, editar, borrar, activar/desactivar, disponibilidad, precios, días).

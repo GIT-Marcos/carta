@@ -1,0 +1,70 @@
+/* Override de identidad "carta impresa" — solo demo-site.
+   Vive después de `@carta/ui/styles.css` (ver layouts/layout.astro):
+   redefine tokens y añade tratamientos con BEM existente.
+   Prohibido: tocar plataforma, geometría congelada, alturas de layout,
+   anchos derivados y fuentes remotas en runtime. */
+
+@layer tokens {
+  :root {
+    --color-bg: #faf5ec;
+    --color-surface: #f1e7d3;
+    --color-text: #1c1917;
+    --color-text-muted: #57534e;
+    --color-border: #d8c9ae;
+    --color-primary: #7c2d3e;
+    --color-primary-hover: #5c1f2d;
+    --color-primary-text: #ffffff;
+    --color-focus: #7c2d3e;
+    --font-display:
+      'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman',
+      serif;
+    --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  }
+}
+
+@layer components {
+  /* Leaders punteados nombre–precio: el label ocupa el espacio libre y su
+     ::after (contenido vacío, ignorado por lector de pantalla) dibuja los
+     puntos. El precio nunca se trunca: flex none + nowrap. */
+  .presentations__label {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: baseline;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .presentations__label::after {
+    content: '';
+    flex: 1 1 var(--space-4);
+    min-width: var(--space-4);
+    border-bottom: 2px dotted var(--color-border);
+    transform: translateY(-4px);
+  }
+
+  .presentations__item .card__price {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  /* Secciones como capítulos: título serif con filete inferior. */
+  .section__header {
+    border-bottom: 2px solid var(--color-text);
+    padding-bottom: var(--space-2);
+  }
+
+  .section__title {
+    letter-spacing: 0.01em;
+  }
+
+  /* Nombres en display serif (rol de DESIGN.md); precios protagonistas
+     siempre en sans con números tabulares. */
+  .card__name {
+    font-family: var(--font-display);
+  }
+
+  .card__price {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+}

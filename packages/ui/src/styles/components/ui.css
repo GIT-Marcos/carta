@@ -91,6 +91,10 @@
     /* Full-bleed hasta los bordes del viewport; la columna de .catalog se
        centra con la mitad de --catalog-max (tokens.css). */
     margin-inline: calc(50% - 50vw);
+    /* Separa la barra de búsqueda del borde inferior del índice. Va acá (y no
+       como margin-top de .catalog-filters) para que el espacio desaparezca
+       junto con el nav cuando los filtros lo ocultan. */
+    margin-bottom: var(--space-4);
     /* Mantiene los tabs alineados con la columna de contenido. */
     padding-inline: max(var(--space-4), calc(50vw - var(--catalog-max) / 2 + var(--space-4)));
     overflow-x: auto;
