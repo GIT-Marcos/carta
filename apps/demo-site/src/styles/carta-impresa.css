@@ -11,6 +11,9 @@
     --color-text: #1c1917;
     --color-text-muted: #57534e;
     --color-border: #d8c9ae;
+    /* Dorado de contratapa: solo títulos y filete del footer sobre tinta
+       (≈7.5:1 sobre #1c1917). Nunca accionable (ese rol es del vino). */
+    --color-gold: #d4a24e;
     --color-primary: #7c2d3e;
     --color-primary-hover: #5c1f2d;
     --color-primary-text: #ffffff;
@@ -86,7 +89,7 @@
   .contact__title,
   .hours__title {
     font-family: var(--font-display);
-    color: var(--color-bg);
+    color: var(--color-gold);
   }
 
   .footer__address-line,
@@ -98,7 +101,7 @@
   }
 
   .footer__meta {
-    border-top: 1px solid var(--color-border);
+    border-top: 1px solid var(--color-gold);
     padding-top: var(--space-4);
   }
 

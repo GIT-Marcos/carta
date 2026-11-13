@@ -16,9 +16,12 @@ la identidad no se impone como default de plataforma (ADR 0007 intacto).
 | Vino | `#7C2D3E` | Acento: CTA, tab activo, foco (`--color-primary`, `--color-focus`) — **nunca `#D97757`** |
 | Vino profundo | `#5C1F2D` | Hover del acento (`--color-primary-hover`) |
 | Papel sobre vino | `#FFFFFF` | Texto sobre el acento (`--color-primary-text`; AA sobre Vino) |
+| Dorado | `#D4A24E` | Títulos y filete del footer sobre tinta (`--color-gold`; ≈7.5:1 sobre Tinta) — nunca accionable |
 
 El acento es vino/tinta. El terracota `#D97757` está prohibido en valores
 aplicados (solo puede mencionarse en esta prohibición).
+El dorado vive solo en la banda tinta del footer (títulos y filete); jamás
+se usa en CTA, foco, badges ni precios — el único color accionable es el vino.
 
 ## Tipografías y roles
 
