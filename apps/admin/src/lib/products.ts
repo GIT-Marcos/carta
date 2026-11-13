@@ -494,7 +494,7 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
 
     if (rows.length === 0) {
       root.append(
-        emptyState('No hay productos todavía.', 'Nuevo producto', () => openEditor(null)),
+        emptyState('Productos', 'No hay productos todavía.', 'Nuevo producto', () => openEditor(null)),
       );
       return;
     }
@@ -566,7 +566,7 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
 
     const hint = h(
       'p',
-      { class: 'toolbar__hint' },
+      { class: 'hint' },
       'Con filtros, las flechas mueven el producto hasta el visible más cercano de su categoría.',
     );
     reorderHint = hint;

@@ -146,12 +146,14 @@ export function tableActions(options: {
 }
 
 export function emptyState(
+  title: string,
   message: string,
   actionLabel: string,
   onAction: () => void,
 ): HTMLElement {
   const wrap = h('div', { class: 'empty-state' });
-  wrap.append(h('p', { class: 'empty' }, message));
+  wrap.append(h('h2', { class: 'empty-state__title' }, title));
+  wrap.append(h('p', { class: 'empty-state__message' }, message));
   const action = h(
     'button',
     { class: 'btn btn--primary', type: 'button' },

@@ -209,7 +209,7 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
 
     function buildRows(): HTMLElement {
       return rows.length === 0
-        ? emptyState(config.emptyLabel, config.addLabel, () => void openForm(null))
+        ? emptyState(config.title, config.emptyLabel, config.addLabel, () => void openForm(null))
         : h(
             'div',
             {

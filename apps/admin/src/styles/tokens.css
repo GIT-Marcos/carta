@@ -43,6 +43,11 @@
     --font-size-sm: 0.875rem;
     --font-size-md: 1rem;
     --font-size-lg: 1.25rem;
+    --font-size-xl: 1.5rem;
+    --font-mono: ui-monospace, Consolas, monospace;
+
+    /* Sombras */
+    --shadow-pop: 0 0.25rem 0.75rem rgb(0 0 0 / 0.15);
 
     /* Target de toque (Apple HIG): 44px con root 16px */
     --tap-target: 2.75rem;

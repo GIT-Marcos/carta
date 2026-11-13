@@ -139,7 +139,7 @@ function createDayEditor(day: number, existing: BusinessHour[]): DayEditor {
   error.hidden = true;
   const copyHint = h(
     'span',
-    { class: 'hours__copy-hint', id: `hours-${day}-copy-hint` },
+    { class: 'hint', id: `hours-${day}-copy-hint` },
     'Corregí los turnos del día para copiar el horario.',
   );
   copyHint.hidden = true;
@@ -287,7 +287,7 @@ export async function mountBusinessHours(root: HTMLElement, ctx: AppContext): Pr
   const startedEmpty = hours.length === 0;
   const startHint = h(
     'p',
-    { class: 'hours__hint hours__hint--start' },
+    { class: 'hint hint--start' },
     'Agregá al menos un turno en los días que abrís.',
   );
   const allClosedNotice = h(
@@ -665,7 +665,7 @@ export async function mountBusinessHours(root: HTMLElement, ctx: AppContext): Pr
     h('h3', { class: 'hours__title' }, 'Horarios de atención'),
     h(
       'p',
-      { class: 'hours__hint' },
+      { class: 'hint' },
       'Se publican en el pie del sitio. Los días sin turnos se muestran como cerrados; si todos están cerrados, la sección no se publica.',
     ),
     startHint,

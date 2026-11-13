@@ -139,7 +139,7 @@ export async function mountQr(root: HTMLElement, ctx: AppContext): Promise<void>
       { class: 'qr__group' },
       h('h3', { class: 'qr__group-label' }, 'Placa completa'),
       h('div', { class: 'qr__actions' }, placaSvgButton, placaPngButton),
-      h('p', { class: 'qr__hint' }, 'SVG para imprenta · PNG para digital'),
+      h('p', { class: 'hint' }, 'SVG para imprenta · PNG para digital'),
     ),
     h(
       'div',

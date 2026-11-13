@@ -74,7 +74,7 @@ supabase/         migraciones (fuente de verdad del esquema) y tests de RLS
 ### Niveles de tarea
 
 - **Chico** (1-2 archivos, sin tocar RLS ni esquema): agente **Build** directo.
-- **Estética acotada al sitio** (colores, tipografía, tratamientos CSS en ≤2 archivos del sitio, sin tocar geometría congelada, RLS/esquema ni plataforma): tarea **chica → Build directo**, sin brief ni plan. No habilita rediseños no pedidos.
+- **Estética acotada (sitio o admin)** (colores, tipografía, tratamientos CSS en ≤2 archivos del sitio o de `apps/admin`, sin tocar geometría congelada, RLS/esquema, comportamiento ni plataforma): tarea **chica → Build directo**, sin brief ni plan. No habilita rediseños no pedidos.
 - **Riesgoso** (RLS, esquema, multi-archivo, difícil de revertir): flujo de abajo.
 - **Decisión de arquitectura:** ADR en `docs/adr/` (plantilla `template.md`).
 
