@@ -48,6 +48,8 @@ export interface TableCell {
   className?: string;
   /** Id de entidad para marcar la fila (data-row-id) y re-enfocarla tras re-render. */
   rowId?: number;
+  /** Clase de la fila (tr) completa — p.ej. límite de grupo de categoría. */
+  rowClass?: string;
   /** Span horizontal (fila de edición in-place de presentaciones). */
   colspan?: number;
 }
@@ -158,6 +160,8 @@ export function createTable(options: TableOptions): DocumentFragment {
     const tr = h('tr');
     const rowId = cells.find((cell) => cell.rowId != null)?.rowId;
     if (rowId != null) tr.setAttribute('data-row-id', String(rowId));
+    const rowClass = cells.find((cell) => cell.rowClass != null)?.rowClass;
+    if (rowClass) tr.className = rowClass;
     cells.forEach((cell, index) => {
       // La celda colspan de la fila de edición no es header de fila.
       const isRowHeader = options.rowHeader === true && index === 0 && cell.colspan == null;

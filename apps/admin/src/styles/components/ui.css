@@ -398,9 +398,27 @@
     font-weight: 600;
   }
 
-  .table tbody tr:hover,
+  /* Fila/card bajo puntero o teclado: --color-surface sobre --color-bg era
+     imperceptible (y no-op en cards, que ya son surface). El hover se guarda
+     para punteros con hover real (sin sticky-hover táctil); focus-within
+     queda siempre para teclado. */
+  @media (hover: hover) {
+    .table tbody tr:hover {
+      background: var(--color-row-hover);
+    }
+  }
+
   .table tbody tr:focus-within {
-    background: var(--color-surface);
+    background: var(--color-row-hover);
+  }
+
+  /* Límite entre bloques de categoría (products): el border-collapse funde
+     este borde con el border-bottom de la fila anterior — una sola línea,
+     más marcada. Estructural (borde, no fondo): no toca la matriz de
+     contrastes de los badges. */
+  .table tbody tr.table__row--group-start th,
+  .table tbody tr.table__row--group-start td {
+    border-top: 2px solid var(--color-border-strong);
   }
 
   .row-menu__trigger {
@@ -1150,6 +1168,12 @@
       border: 1px solid var(--color-border);
       border-radius: var(--radius-md);
       background: var(--color-surface);
+    }
+
+    /* Card que abre un bloque de categoría: los márgenes colapsan entre
+       hermanos → 1.5rem entre grupos vs 0.75rem dentro del grupo. */
+    .table tbody tr.table__row--group-start {
+      margin-top: var(--space-6);
     }
 
     .table tbody tr:has(> .table__cell--name) {

@@ -313,7 +313,11 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
     return { rows, categories };
   }
 
-  function buildRowCells(row: ProductRow, neighbors: VisibleNeighbors): TableCell[] {
+  function buildRowCells(
+    row: ProductRow,
+    neighbors: VisibleNeighbors,
+    groupStart: boolean,
+  ): TableCell[] {
     const metadata =
       row.minimumPrice == null
         ? 'Sin presentaciones activas'
@@ -363,7 +367,10 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
     });
 
     return [
-      { content: nameCell },
+      {
+        content: nameCell,
+        rowClass: groupStart ? 'table__row--group-start' : undefined,
+      },
       {
         content: h(
           'div',
@@ -426,12 +433,15 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
           },
           { label: 'Acciones', className: 'table__cell--actions' },
         ],
-        rows: visible.map((row) => {
+        rows: visible.map((row, index) => {
           const neighbors = neighborsByProduct.get(row.product.id) ?? {
             previous: null,
             next: null,
           };
-          return buildRowCells(row, neighbors);
+          // Límite de bloque de categoría: la fila visible anterior es de otra
+          // categoría. La primera fila no lleva divisor (el thead ya separa).
+          const groupStart = index > 0 && visible[index - 1].categoryId !== row.categoryId;
+          return buildRowCells(row, neighbors, groupStart);
         }),
         rowHeader: true,
       }),
