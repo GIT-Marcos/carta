@@ -33,6 +33,7 @@ export function renderShell(business: Business, options: ShellOptions): void {
   if (footer) {
     footer.replaceChildren();
     const inner = h('div', { class: 'footer__inner' });
+    inner.append(h('p', { class: 'footer__brand' }, business.name));
     if (business.address || business.locality) {
       const addressLines = [business.address, business.locality].filter(
         (line): line is string => Boolean(line),
@@ -114,6 +115,8 @@ export function renderShell(business: Business, options: ShellOptions): void {
       contact.append(list);
       inner.append(contact);
     }
+    const year = new Date().getFullYear();
+    inner.append(h('p', { class: 'footer__meta' }, `© ${year} ${business.name}`));
     footer.append(inner);
   }
 
