@@ -128,7 +128,13 @@ export async function mountProductPresentations(
   }
 
   function readRow(presentation: Presentation): TableCell[] {
-    const label = h('div', { class: 'presentation-row' }, presentation.name);
+    const label = h(
+      'div',
+      { class: 'presentation-row' },
+      // .table__primary: el th de fila hereda muted/sm de .table th; el nombre
+      // marca la jerarquía como en las demás tablas.
+      h('span', { class: 'table__primary' }, presentation.name),
+    );
     if (!presentation.is_active) {
       label.append(h('span', { class: 'state-badge state-badge--hidden' }, 'Inactiva'));
     }
@@ -249,13 +255,17 @@ export async function mountProductPresentations(
         },
         createTable({
           caption: 'Presentaciones',
+          // rowHeader + clases de celda: en cards el nombre es el encabezado
+          // de la card (th sin label) y el orden name → resumen → acciones
+          // matchea las reglas de .table del container query.
           columns: [
-            { label: 'Nombre' },
-            { label: 'Precio', align: 'end' },
-            { label: 'Disponible' },
-            { label: 'Acciones' },
+            { label: 'Nombre', className: 'table__cell--name' },
+            { label: 'Precio', className: 'table__cell--summary', align: 'end' },
+            { label: 'Disponible', className: 'table__cell--summary' },
+            { label: 'Acciones', className: 'table__cell--actions' },
           ],
           rows,
+          rowHeader: true,
         }),
       ),
     );

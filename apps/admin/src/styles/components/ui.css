@@ -295,6 +295,13 @@
     background: var(--color-bg);
   }
 
+  /* Palabra sin espacios: parte en la celda en vez de forzar el min-content
+     de la columna (desktop no tiene overflow-x: desbordaría el .section). */
+  .table tbody th,
+  .table tbody td {
+    overflow-wrap: anywhere;
+  }
+
   .table__actions {
     display: flex;
     flex-wrap: wrap;
@@ -320,6 +327,8 @@
 
   /* Versión botón del meta (conteo de categorías → Productos filtrado). */
   .table__meta--link {
+    display: inline-flex;
+    align-items: center;
     padding: 0;
     border: 0;
     background: none;
@@ -340,6 +349,31 @@
     /* Techo del ancho que la columna subasta en table-layout: auto; las
        razones largas (un solo span con ' · ') parten en vez de ensancharla. */
     max-width: 16rem;
+    overflow-wrap: anywhere;
+  }
+
+  /* Resumen de la celda como línea flex de baselines (precio + "Antes $X",
+     orden + flechas); en cards los items parten al ancho chico. Mismo
+     tratamiento en desktop y mobile: el widget no cambia con el breakpoint. */
+  .table__card-header,
+  .table__summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* El flex del summary no propaga el text-align: right del td numérico. */
+  .table .table__cell--numeric .table__summary {
+    justify-content: flex-end;
+  }
+
+  .table__primary,
+  .table__status-reason,
+  .table__status-warning {
+    min-width: 0;
     overflow-wrap: anywhere;
   }
 
@@ -807,6 +841,10 @@
   .product-view__section {
     min-width: 0;
     margin-top: var(--space-4);
+    /* Container del alta/edición de presentaciones: colapsan al mismo ancho
+       que vuelve cards a su tabla (la fila de edición consulta el .table-wrap,
+       mismo ancho que esta sección). */
+    container-type: inline-size;
   }
 
   .editor {
@@ -1030,11 +1068,6 @@
       width: 100%;
     }
 
-    .presentation-add,
-    .presentation-edit {
-      grid-template-columns: 1fr;
-    }
-
     .toolbar {
       flex-direction: column;
       align-items: stretch;
@@ -1158,13 +1191,10 @@
 
     .table tbody td {
       display: flex;
-      align-items: flex-start;
+      /* Baseline del label con la primera línea del valor; el multilínea
+         (estado con motivos) cuelga desde ahí. */
+      align-items: first baseline;
       gap: var(--space-2);
-    }
-
-    .table tbody th,
-    .table tbody td {
-      overflow-wrap: anywhere;
     }
 
     .table tbody td > * {
@@ -1176,11 +1206,12 @@
     }
 
     .table tbody td::before {
-      /* El label es visual; el thead (oculto visualmente) aporta la semántica. */
+      /* El label es visual; el thead (oculto visualmente) aporta la semántica.
+         Pista fija: todos los valores de la card arrancan en el mismo x (el
+         label más largo actual, "Categoría", queda en ~4.7rem). */
       content: attr(data-label);
       content: attr(data-label) / "";
-      flex: 0 1 auto;
-      min-width: 0;
+      flex: 0 0 6rem;
       color: var(--color-text-muted);
       font-size: var(--font-size-sm);
       text-align: left;
@@ -1201,23 +1232,6 @@
       display: block;
     }
 
-    .table__card-header,
-    .table__summary {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      gap: var(--space-1) var(--space-2);
-      min-width: 0;
-      overflow-wrap: anywhere;
-    }
-
-    .table__primary,
-    .table__status-reason,
-    .table__status-warning {
-      min-width: 0;
-      overflow-wrap: anywhere;
-    }
-
     .table tbody tr:has(> .table__cell--name) > .table__cell--status {
       padding-top: var(--space-3);
       border-top: 1px solid var(--color-border);
@@ -1225,6 +1239,10 @@
 
     .table tbody tr:has(> .table__cell--name) > .table__cell--numeric {
       text-align: left;
+    }
+
+    .table tbody tr:has(> .table__cell--name) > .table__cell--numeric .table__summary {
+      justify-content: flex-start;
     }
 
     .table__status {
@@ -1238,6 +1256,16 @@
     .table__status-warning {
       color: var(--color-warning-strong);
       font-weight: 600;
+    }
+  }
+
+  /* Alta/edición de presentaciones: colapsa al mismo ancho que vuelve cards
+     a su tabla (la fila de alta consulta el container de la sección y la de
+     edición el .table-wrap, mismo ancho). */
+  @container (max-width: 40rem) {
+    .presentation-add,
+    .presentation-edit {
+      grid-template-columns: 1fr;
     }
   }
 
@@ -1284,8 +1312,6 @@
     }
 
     .table__meta--link {
-      display: inline-flex;
-      align-items: center;
       min-height: var(--tap-target);
       min-width: var(--tap-target);
     }

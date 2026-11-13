@@ -59,11 +59,14 @@ export interface TableOptions {
   rowHeader?: boolean;
 }
 
+// Una celda colspan (fila de edición in-place) atraviesa columnas: no hereda
+// la clase ni la alineación de la columna donde empieza.
 function cellClass(column: TableColumn | undefined, cell?: TableCell): string | undefined {
+  const inColumn = cell?.colspan == null;
   const classes = [
-    column?.className,
+    inColumn ? column?.className : undefined,
     cell?.className,
-    column?.align === 'end' ? 'table__cell--numeric' : undefined,
+    inColumn && column?.align === 'end' ? 'table__cell--numeric' : undefined,
   ].filter((value): value is string => Boolean(value));
   return classes.length > 0 ? classes.join(' ') : undefined;
 }
@@ -156,7 +159,8 @@ export function createTable(options: TableOptions): DocumentFragment {
     const rowId = cells.find((cell) => cell.rowId != null)?.rowId;
     if (rowId != null) tr.setAttribute('data-row-id', String(rowId));
     cells.forEach((cell, index) => {
-      const isRowHeader = options.rowHeader === true && index === 0;
+      // La celda colspan de la fila de edición no es header de fila.
+      const isRowHeader = options.rowHeader === true && index === 0 && cell.colspan == null;
       const label = options.columns[index]?.label;
       tr.append(
         h(
