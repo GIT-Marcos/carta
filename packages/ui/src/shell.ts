@@ -116,12 +116,51 @@ export function renderShell(business: Business, options: ShellOptions): void {
       inner.append(contact);
     }
     const year = new Date().getFullYear();
-    inner.append(h('p', { class: 'footer__meta' }, `© ${year} ${business.name}`));
+    const meta = h('p', { class: 'footer__meta' }, `© ${year} ${business.name} · Creado por `);
+    meta.append(
+      h(
+        'a',
+        {
+          href: 'https://github.com/GIT-Marcos',
+          target: '_blank',
+          rel: 'noopener',
+        },
+        'Marcos',
+      ),
+    );
+    inner.append(meta);
     footer.append(inner);
   }
 
   document.title = business.name;
+  renderJsonLd(business);
   renderWhatsAppFab(business);
+}
+
+// Schema.org para SEO base: mismos datos que el footer (fuente única).
+function renderJsonLd(business: Business): void {
+  document.getElementById('store-jsonld')?.remove();
+  const data: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'Restaurant',
+    name: business.name,
+    url: window.location.href,
+  };
+  if (business.address || business.locality) {
+    data.address = {
+      '@type': 'PostalAddress',
+      ...(business.address ? { streetAddress: business.address } : {}),
+      ...(business.locality ? { addressLocality: business.locality } : {}),
+    };
+  }
+  if (business.instagram) {
+    data.sameAs = [`https://instagram.com/${business.instagram}`];
+  }
+  const script = document.createElement('script');
+  script.id = 'store-jsonld';
+  script.type = 'application/ld+json';
+  script.textContent = JSON.stringify(data);
+  document.head.append(script);
 }
 
 function renderWhatsAppFab(business: Business): void {

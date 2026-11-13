@@ -1202,6 +1202,12 @@
       min-height: var(--tap-target);
     }
 
+    /* Links del footer (contacto, mapas): inline-flex ya centrados. */
+    .footer__address-link,
+    .contact__link {
+      min-height: var(--tap-target);
+    }
+
     .stepper__button,
     .filter-chip__remove,
     .drawer__close {
