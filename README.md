@@ -188,6 +188,7 @@ La plataforma almacena solo datos del negocio (catálogo, membresías, contacto,
 16. **Sin backups automáticos en free**; respaldo manual del operador (§22).
 17. **Sin datos de clientes finales**; solo datos del negocio y sus usuarios (§23).
 18. **Grupos de opciones y etiquetas** (ADR 0009): la presentación aporta el precio base; las opciones lo ajustan.
+19. **Licencia MIT** para todo el monorepo; el contenido publicado es del negocio (ADR 0010).
 
 # 25. Pendiente
 
