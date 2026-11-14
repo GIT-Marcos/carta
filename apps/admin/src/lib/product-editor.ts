@@ -3,14 +3,12 @@ import { ALLERGENS, DIETARY_TAGS } from '@carta/core';
 import { listCategories } from './categories';
 import { formatError } from './errors';
 import {
-  checkboxField,
   checkboxGroup,
   clearFormError,
   formActions,
   formErrorMessage,
   labeledBlock,
   labeledField,
-  readBoolean,
   readId,
   readOptionalString,
   readString,
@@ -27,7 +25,7 @@ import { supabase } from './supabase';
 import { h, clear, imageField } from './ui';
 import { listPresentations } from './presentations';
 import type { AppContext, Category, Product, Presentation } from './types';
-import { createIcon, arrowLeft } from '@carta/ui/icons';
+import { createIcon, alert, arrowLeft, check } from '@carta/ui/icons';
 
 const PRODUCT_SELECT =
   'id, business_id, category_id, name, description, image_path, dietary_tags, allergens, sort_order, is_active, is_available';
@@ -53,8 +51,7 @@ export async function mountProductEditor(
   let noticeEl: HTMLElement | null = null;
   let actionErrorEl: HTMLElement | null = null;
   let publishButton: HTMLButtonElement | null = null;
-  let availabilityInput: HTMLInputElement | null = null;
-  let availabilityHintEl: HTMLElement | null = null;
+  let availabilityButton: HTMLButtonElement | null = null;
 
   function setNotice(message: string | null): void {
     notice = message;
@@ -84,19 +81,25 @@ export async function mountProductEditor(
     }
   }
 
+  /* El toggle de disponibilidad es un botón de acción inmediata junto a
+     Desactivar: escribe el flag al instante (update targeteado, no pisa
+     campos del form sin guardar). Habilitado solo con producto activo
+     (incluye Borradores: prepara la venta antes de activar); oculto →
+     disabled con el porqué. */
   function updateAvailability(): void {
-    if (!current || !availabilityInput || !availabilityHintEl) return;
-    availabilityInput.checked = current.is_available;
-    availabilityInput.disabled = !current.is_active;
-    if (!current.is_active) {
-      availabilityHintEl.textContent = 'Activá el producto para poder marcarlo disponible.';
-    } else if (current.is_available) {
-      availabilityHintEl.textContent =
-        'Desmarcá para marcar el producto como no disponible; seguirá visible en el sitio.';
-    } else {
-      availabilityHintEl.textContent =
-        'Marcá para volver a venderlo; el producto sigue visible con el aviso.';
-    }
+    if (!current || !availabilityButton) return;
+    const label = current.is_available ? 'Marcar no disponible' : 'Marcar disponible';
+    availabilityButton.replaceChildren(
+      createIcon(current.is_available ? alert : check),
+      h('span', {}, label),
+    );
+    availabilityButton.disabled = !current.is_active;
+    availabilityButton.title = !current.is_active
+      ? 'Activá el producto para poder marcarlo disponible.'
+      : current.is_available
+        ? 'Seguirá visible en el sitio, con el aviso.'
+        : 'Vuelve a venderlo; el producto sigue visible con el aviso.';
+    availabilityButton.setAttribute('aria-label', `${label} el producto`);
   }
 
   function applyProductRow(row: Product): void {
@@ -180,6 +183,29 @@ export async function mountProductEditor(
     }
   }
 
+  async function toggleAvailability(): Promise<void> {
+    if (!current || !current.is_active) return;
+    setActionError(null);
+
+    try {
+      const { data, error } = await supabase
+        .from('products')
+        .update({ is_available: !current.is_available })
+        .eq('id', current.id)
+        .eq('business_id', businessId)
+        .select(PRODUCT_SELECT)
+        .single();
+      if (error) throw error;
+      applyProductRow(data as Product);
+      setNotice(
+        current.is_available ? 'Producto disponible.' : 'Producto marcado como no disponible.',
+      );
+    } catch (error) {
+      console.error('[admin:product-save]', error);
+      setActionError(formatError(error, 'product-save'));
+    }
+  }
+
   async function loadProductPresentations(): Promise<boolean> {
     if (!current) return false;
     try {
@@ -240,10 +266,13 @@ export async function mountProductEditor(
 
     const actions = h('div', { class: 'product-view__actions' });
     publishButton = null;
+    availabilityButton = null;
     if (current) {
       publishButton = h('button', { class: 'btn btn--primary', type: 'button' });
       publishButton.addEventListener('click', () => void togglePublication());
-      actions.append(publishButton);
+      availabilityButton = h('button', { class: 'btn btn--ghost', type: 'button' });
+      availabilityButton.addEventListener('click', () => void toggleAvailability());
+      actions.append(publishButton, availabilityButton);
     }
 
     const statusWrap = h('div', {}, statusBadgeEl, statusReasonsEl);
@@ -282,14 +311,6 @@ export async function mountProductEditor(
       { value: '', label: 'Sin categoría' },
       ...categories.map((category) => ({ value: String(category.id), label: category.name })),
     ];
-    const availabilityField = checkboxField(
-      'is_available',
-      'Disponible',
-      current?.is_available ?? false,
-    );
-    availabilityInput = availabilityField.querySelector('input');
-    availabilityHintEl = h('p', { class: 'form__status' });
-
     form.append(
       formErrorMessage(),
       labeledField('Nombre', name),
@@ -304,16 +325,11 @@ export async function mountProductEditor(
       labeledField('Descripción', textareaInput('description', current?.description ?? null)),
       labeledBlock('Etiquetas dietarias', checkboxGroup('dietary_tags', DIETARY_TAGS, current?.dietary_tags ?? [])),
       labeledBlock('Alérgenos', checkboxGroup('allergens', ALLERGENS, current?.allergens ?? [])),
-      availabilityField,
-      availabilityHintEl,
       formActions(current ? 'Guardar cambios' : 'Crear producto'),
     );
 
     if (current) {
       updateAvailability();
-    } else {
-      if (availabilityInput) availabilityInput.disabled = true;
-      availabilityHintEl.textContent = 'Se habilita al activar.';
     }
 
     const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
@@ -345,10 +361,9 @@ export async function mountProductEditor(
         if (current) {
           const { data, error } = await supabase
             .from('products')
-            .update({
-              ...base,
-              is_available: current.is_active ? readBoolean(form, 'is_available') : false,
-            })
+            // is_available no va en el Guardar: vive en su botón de acción
+            // inmediata y en el menú de fila (update parcial sin la clave).
+            .update(base)
             .eq('id', current.id)
             .eq('business_id', businessId)
             .select(PRODUCT_SELECT)

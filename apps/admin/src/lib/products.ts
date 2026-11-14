@@ -27,9 +27,10 @@ import { getProductStatus } from './product-status';
 import type { ProductStatus } from './product-status';
 import { supabase } from './supabase';
 import { emptyState, statusContent, tableActions } from './table-cells';
+import type { TableActionItem } from './table-cells';
 import { h, clear, confirmDelete, createTable, reorderCell, showFormDialog } from './ui';
 import type { TableCell } from './ui';
-import { createIcon, copy, plus, trash } from '@carta/ui/icons';
+import { alert, check, copy, createIcon, plus, trash, x } from '@carta/ui/icons';
 import { listPresentations } from './presentations';
 import type { AppContext, Category, Product, Presentation } from './types';
 
@@ -171,6 +172,63 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
     } catch (error) {
       console.error('[admin:products-normalize]', error);
       window.alert(`El producto se borró, pero falló el reordenamiento: ${formatError(error)}`);
+    }
+
+    await renderList();
+  }
+
+  /** Desactivar desde el menú de fila: misma semántica y mensaje que el
+      toggle del editor (is_active + is_available en falso). Activar queda
+      en el editor: ahí viven los guardas (presentación activa y mínimos de
+      opciones) que evitan activar un producto que el sitio no puede vender. */
+  async function deactivateProduct(product: Product): Promise<void> {
+    if (
+      !confirmDelete(
+        `¿Desactivar "${product.name}"? Dejará de verse en el sitio. Las presentaciones, opciones e imagen se conservan.`,
+      )
+    ) {
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from(TABLE)
+        .update({ is_active: false, is_available: false })
+        .eq('id', product.id)
+        .eq('business_id', businessId);
+      if (error) throw error;
+    } catch (error) {
+      console.error('[admin:product-save]', error);
+      if (listErrorBox) {
+        listErrorBox.textContent = formatError(error, 'product-save');
+        listErrorBox.hidden = false;
+      }
+      return;
+    }
+
+    await renderList();
+  }
+
+  /** Disponibilidad desde el menú de fila: el mismo toggle reversible que
+      categorías/promociones (crud). Sin confirmación: es reversible, y el
+      producto sigue visible con el aviso (semántica del editor). */
+  async function setProductAvailability(product: Product, available: boolean): Promise<void> {
+    if (!product.is_active) return;
+
+    try {
+      const { error } = await supabase
+        .from(TABLE)
+        .update({ is_available: available })
+        .eq('id', product.id)
+        .eq('business_id', businessId);
+      if (error) throw error;
+    } catch (error) {
+      console.error('[admin:product-save]', error);
+      if (listErrorBox) {
+        listErrorBox.textContent = formatError(error, 'product-save');
+        listErrorBox.hidden = false;
+      }
+      return;
     }
 
     await renderList();
@@ -346,24 +404,47 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
       }),
     );
 
+    const items: TableActionItem[] = [
+      {
+        label: 'Duplicar',
+        ariaLabel: `Duplicar producto ${row.product.name}`,
+        icon: copy,
+        onSelect: () => openDuplicateDialog(row.product),
+      },
+    ];
+    if (row.product.is_active) {
+      // Solo filas activas: activar exige los guardas del editor
+      // (presentación activa y mínimos de opciones).
+      items.push({
+        label: 'Desactivar',
+        ariaLabel: `Desactivar producto ${row.product.name}`,
+        icon: x,
+        onSelect: () => void deactivateProduct(row.product),
+      });
+      // Un Borrador (activo sin presentaciones) no vende aunque esté
+      // disponible: el toggle solo aparece cuando puede cambiar el estado.
+      if (row.activePresentationCount > 0) {
+        items.push({
+          label: row.product.is_available ? 'Marcar no disponible' : 'Marcar disponible',
+          ariaLabel: row.product.is_available
+            ? `Marcar no disponible el producto ${row.product.name}`
+            : `Marcar disponible el producto ${row.product.name}`,
+          icon: row.product.is_available ? alert : check,
+          onSelect: () => void setProductAvailability(row.product, !row.product.is_available),
+        });
+      }
+    }
+    items.push({
+      label: 'Borrar',
+      ariaLabel: `Borrar producto ${row.product.name}`,
+      icon: trash,
+      danger: true,
+      onSelect: () => void removeProduct(row.product),
+    });
     const actions = tableActions({
       entityName: `producto ${row.product.name}`,
       onEdit: () => openEditor(row.product),
-      items: [
-        {
-          label: 'Duplicar',
-          ariaLabel: `Duplicar producto ${row.product.name}`,
-          icon: copy,
-          onSelect: () => openDuplicateDialog(row.product),
-        },
-        {
-          label: 'Borrar',
-          ariaLabel: `Borrar producto ${row.product.name}`,
-          icon: trash,
-          danger: true,
-          onSelect: () => void removeProduct(row.product),
-        },
-      ],
+      items,
     });
 
     return [
