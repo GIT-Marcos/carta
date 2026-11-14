@@ -71,9 +71,9 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Precio protagonista: solo la línea principal (hija directa);
+  /* Precio protagonista: la línea principal (dentro del foot);
      los precios de presentaciones quedan en su tamaño. */
-  .card > .card__price {
+  .card__foot > .card__price {
     font-size: var(--font-size-lg);
   }
 

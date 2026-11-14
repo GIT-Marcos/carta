@@ -131,7 +131,8 @@ function productCard(catalogProduct: CatalogProduct, options: RenderOptions): HT
   }
 
   const basePrice = formatPrice(minPresentationPrice(catalogProduct));
-  card.append(
+  const foot = h('div', { class: 'card__foot' });
+  foot.append(
     h(
       'span',
       { class: 'card__price' },
@@ -139,6 +140,8 @@ function productCard(catalogProduct: CatalogProduct, options: RenderOptions): HT
     ),
   );
 
+  // La lista siempre se renderiza: el nombre de la presentación (unidad,
+  // porción, tamaño) es la información de compra, exista o no elección.
   const list = h('ul', { class: 'presentations' });
   for (const presentation of presentations) {
     const item = h('li', {
@@ -150,7 +153,9 @@ function productCard(catalogProduct: CatalogProduct, options: RenderOptions): HT
     item.append(h('span', { class: 'card__price' }, formatPrice(presentation.price)));
     list.append(item);
   }
-  card.append(list);
+  foot.append(list);
+
+  card.append(foot);
 
   if (options.onProductClick) {
     card.addEventListener('click', () => options.onProductClick?.(catalogProduct));
@@ -215,8 +220,9 @@ function promotionCard(
     includes.append(list);
     card.append(includes);
   }
+  const foot = h('div', { class: 'card__foot' });
   if (evaluation.referencePrice > 0) {
-    card.append(
+    foot.append(
       h(
         'span',
         { class: 'card__savings' },
@@ -227,9 +233,16 @@ function promotionCard(
       ),
     );
   } else {
-    card.append(h('span', { class: 'card__price' }, formatPrice(promotion.price)));
+    foot.append(h('span', { class: 'card__price' }, formatPrice(promotion.price)));
   }
-  card.append(h('span', { class: 'card__badge' }, daysSummary(promotion.days)));
+  const hasStatus =
+    !promotion.is_available ||
+    !isAvailableToday(promotion.days) ||
+    evaluation.unavailableComponents.length > 0;
+  if (!hasStatus) {
+    foot.append(h('span', { class: 'card__badge' }, daysSummary(promotion.days)));
+  }
+  card.append(foot);
 
   card.disabled = !evaluation.isSellable;
   if (evaluation.isSellable && options.onPromotionClick) {

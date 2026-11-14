@@ -60,6 +60,70 @@ la identidad es solo color, tipografía y tratamientos.
 7. Override vive en el sitio: redefinir tokens + BEM existente, sin editar
    `packages/ui` ni crear markup o clases nuevas salvo BEM del sitio.
 
+## Cards
+
+La anatomía y los copy rules de la card viven en plataforma (`packages/ui`,
+ADR 0007 intacto); la identidad solo los viste con el override. La card es
+un renglón de carta física: jerarquía fija y precios cerrando al fondo de
+la fila.
+
+**Anatomía en orden** (mapeada a clases BEM existentes; imagen, nombre y
+foot son obligatorios, el resto opcional):
+
+1. **Imagen** `.card__image` (4/3; placeholder "Sin foto" si no hay foto).
+2. **Nombre** `h3.card__name` (display serif); el pill de estado
+   `.card__status` va colgado del nombre, en case natural ("No disponible",
+   sin mayúsculas de sello).
+3. **Descripción** `.card__description--clamp` (clamp 2; la completitud es
+   del detalle).
+4. **Tags** `.tags`: etiquetas dietarias `.tag` y alérgenos `.tag--allergen`
+   precedidos por el label `.tags__label` "Contiene:".
+5. **Foot** `.card__foot` pinned (`margin-top:auto`): precio y opciones
+   viven al fondo de la fila, alineados entre cards de alturas distintas;
+   `gap` interno igual al de la card. En promos, el bloque
+   `.promotion-items` ("Incluye", siempre visible si hay ítems) va entre
+   el cuerpo y el foot.
+
+**Copy rules** (sobre datos existentes, sin campos nuevos):
+
+- `desde` solo cuando hay que elegir (`presentations.length > 1`);
+  producto de una presentación: precio simple.
+- La lista siempre se renderiza: el nombre de la presentación (unidad,
+  porción, tamaño) es la información de compra, haya o no elección.
+- "Contiene:" es exclusivamente el label de alérgenos; las etiquetas
+  dietarias no llevan label.
+- Promo con precio de referencia: "Antes" en `<s>`, "Ahora" en
+  `strong.card__savings-now`. Sin referencia: precio simple en el foot.
+- Badge de días `.card__badge`: con cualquier pill de estado presente se
+  omite — tope 2 señales por card, nunca 3 badges.
+
+**Estados:**
+
+- Single disponible: precio simple en foot + su presentación en la lista.
+- Single no-disponible: pill "No disponible" + card en grises +
+  presentación tachada en la lista.
+- Multi: lista con cada presentación y su precio; las no-disponibles van
+  tachadas (en el demo, con leaders punteados).
+- Promo vendible: foot con Antes/Ahora (o precio simple) + badge de días.
+- Promo no-vendible: pill(s) de estado en el nombre y card deshabilitada;
+  el badge de días se omite (el status textual conserva la señal temporal).
+
+**Rationale `h3`-en-`button`:** la card entera es `button.card` y contiene
+`h3.card__name` — pierde validez HTML estricta y se conserva porque
+mantiene la jerarquía de headings para el lector de pantalla (orden de
+lectura: nombre → precio → opciones). No "arreglar" con spans ni `role`.
+
+**Anti-patrones** (decisiones, no descuidos):
+
+- Quick-add en la card: cambia el modelo card→detalle→WhatsApp. Descartado.
+- Badge "Recomendado": exige esquema + CRUD por un adorno. Fuera.
+- Card pergamino o hover con sombra: nueva capa de fills/elevación; flat
+  por sistema.
+- Mayúsculas de sello en pills (tell genérico).
+- Iconos en títulos de card y subrayado dorado: el dorado no es accionable
+  (solo banda del footer) y el único color accionable es el vino.
+- Descripciones largas sin clamp.
+
 ## Anti-patrones
 
 - El look genérico de AI: `cream + serif itálica + pills`.
