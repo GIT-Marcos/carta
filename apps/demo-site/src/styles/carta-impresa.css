@@ -71,6 +71,12 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* Precio protagonista: solo la línea principal (hija directa);
+     los precios de presentaciones quedan en su tamaño. */
+  .card > .card__price {
+    font-size: var(--font-size-lg);
+  }
+
   /* Contratapa: banda tinta con serif y filete de cierre (solo demo).
      La geometría y el despeje del FAB se heredan de plataforma. */
   .footer {
@@ -127,12 +133,9 @@
   }
 
   /* Entonación con la contratapa: franja pergamino para la zona de
-     navegación y serif en el capítulo activo (misma voz que los títulos). */
+     navegación. El tab activo mantiene sans (la serif solo en títulos:
+     cambiar la fuente al scrollear se lee como inconsistencia). */
   .catalog-index {
     background: var(--color-surface);
-  }
-
-  .catalog-index__tab[aria-current='true'] {
-    font-family: var(--font-display);
   }
 }

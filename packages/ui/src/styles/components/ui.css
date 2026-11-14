@@ -88,9 +88,16 @@
     position: sticky;
     top: var(--header-height);
     z-index: 5;
-    /* Full-bleed hasta los bordes del viewport; la columna de .catalog se
-       centra con la mitad de --catalog-max (tokens.css). */
+    /* Full-bleed hasta los bordes del viewport (como el nav) y .footer__inner alinea las columnas con el
+       spine del catálogo (--catalog-max). */
     margin-inline: calc(50% - 50vw);
+    /* Compensa el padding-top del main que lo contiene (el índice se monta
+       con prepend dentro de .catalog): pinta la franja con el fondo de la
+       barra sin mover el layout (margen y padding se cancelan).
+       El valor vive en --catalog-index-pad-top: la altura del token lo
+       incluye para que el scroll-margin siga siendo exacto. */
+    margin-top: calc(-1 * var(--space-4));
+    padding-top: var(--catalog-index-pad-top);
     /* Separa la barra de búsqueda del borde inferior del índice. Va acá (y no
        como margin-top de .catalog-filters) para que el espacio desaparezca
        junto con el nav cuando los filtros lo ocultan. */
@@ -275,6 +282,11 @@
   .card__savings {
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
+  }
+
+  .card__savings-now {
+    color: var(--color-text);
+    font-weight: 600;
   }
 
   .card__status {
@@ -823,6 +835,12 @@
   .tag--allergen {
     border-style: dashed;
     color: var(--color-text);
+  }
+
+  .tags__label {
+    align-self: center;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
   }
 
   .option-group {

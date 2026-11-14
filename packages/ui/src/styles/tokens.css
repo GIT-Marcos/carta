@@ -44,8 +44,12 @@
     /* Header: --space-3 × 2 (24px) + fila de 42px (btn Carrito: línea 24px +
        --space-2 × 2 + borde 2px; domina sobre logo 32px y h1 31.2px) + borde de 1px. */
     --header-height: 4.1875rem; /* 67px */
-    /* Índice de secciones: tab de 44px (--tap-target) + borde inferior de 1px. */
-    --catalog-index-height: calc(var(--tap-target) + 1px);
+    /* Índice de secciones: tab de 44px (--tap-target) + borde inferior de 1px
+       + padding-top de la barra. El padding vive en --catalog-index-pad-top
+       para que altura y barra no deriven en silencio: si cambia uno,
+       cambia el otro. */
+    --catalog-index-pad-top: var(--space-2);
+    --catalog-index-height: calc(var(--tap-target) + 1px + var(--catalog-index-pad-top));
 
     /* Geometría del catálogo: el ancho del container es derivado, no elegido.
        Mide exactamente lo que permite N tarjetas al ancho mínimo:

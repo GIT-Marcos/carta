@@ -121,14 +121,22 @@ function productCard(catalogProduct: CatalogProduct, options: RenderOptions): HT
     for (const tag of product.dietary_tags) {
       tags.append(h('span', { class: 'tag' }, dietaryTagLabel(tag)));
     }
+    if (product.allergens.length > 0) {
+      tags.append(h('span', { class: 'tags__label' }, 'Contiene:'));
+    }
     for (const allergen of product.allergens) {
       tags.append(h('span', { class: 'tag tag--allergen' }, allergenLabel(allergen)));
     }
     card.append(tags);
   }
 
+  const basePrice = formatPrice(minPresentationPrice(catalogProduct));
   card.append(
-    h('span', { class: 'card__price' }, `desde ${formatPrice(minPresentationPrice(catalogProduct))}`),
+    h(
+      'span',
+      { class: 'card__price' },
+      presentations.length > 1 ? `desde ${basePrice}` : basePrice,
+    ),
   );
 
   const list = h('ul', { class: 'presentations' });
@@ -212,7 +220,10 @@ function promotionCard(
       h(
         'span',
         { class: 'card__savings' },
-        `Antes ${formatPrice(evaluation.referencePrice)} · Ahora ${formatPrice(promotion.price)}`,
+        'Antes ',
+        h('s', {}, formatPrice(evaluation.referencePrice)),
+        ' · Ahora ',
+        h('strong', { class: 'card__savings-now' }, formatPrice(promotion.price)),
       ),
     );
   } else {
