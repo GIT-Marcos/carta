@@ -30,30 +30,73 @@ interface CategoryPayload {
 
 export interface CategoryRow extends Category {
   productCount: number;
+  /** Productos que se ven hoy (activos con ≥1 presentación activa): los que
+      dejarán de verse al desactivar la categoría. */
+  visibleCount: number;
+  /** Productos en venta hoy (activos, disponibles, con ≥1 presentación activa
+      y disponible): los que dejarán de venderse al no disponer la categoría. */
+  sellingCount: number;
 }
 
 export async function listCategories(businessId: number): Promise<CategoryRow[]> {
-  const [categoriesRes, productsRes] = await Promise.all([
+  const [categoriesRes, productsRes, presentationsRes] = await Promise.all([
     supabase
       .from(TABLE)
       .select('id, business_id, name, description, sort_order, is_active, is_available')
       .eq('business_id', businessId)
       .order('sort_order')
       .order('name'),
-    supabase.from('products').select('category_id').eq('business_id', businessId),
+    supabase
+      .from('products')
+      .select('id, category_id, is_active, is_available')
+      .eq('business_id', businessId),
+    supabase
+      .from('presentations')
+      .select('product_id, is_active, is_available')
+      .eq('business_id', businessId),
   ]);
   if (categoriesRes.error) throw categoriesRes.error;
   if (productsRes.error) throw productsRes.error;
+  if (presentationsRes.error) throw presentationsRes.error;
 
-  const counts = new Map<number, number>();
-  for (const row of (productsRes.data ?? []) as { category_id: number | null }[]) {
+  // Ventas posibles por producto: con una presentación activa se ve; con una
+  // activa y disponible además se vende.
+  const anyActivePresentation = new Set<number>();
+  const anySellablePresentation = new Set<number>();
+  for (const row of (presentationsRes.data ?? []) as {
+    product_id: number;
+    is_active: boolean;
+    is_available: boolean;
+  }[]) {
+    if (!row.is_active) continue;
+    anyActivePresentation.add(row.product_id);
+    if (row.is_available) anySellablePresentation.add(row.product_id);
+  }
+
+  const totals = new Map<number, number>();
+  const visibleCounts = new Map<number, number>();
+  const sellingCounts = new Map<number, number>();
+  for (const row of (productsRes.data ?? []) as {
+    id: number;
+    category_id: number | null;
+    is_active: boolean;
+    is_available: boolean;
+  }[]) {
     if (row.category_id == null) continue;
-    counts.set(row.category_id, (counts.get(row.category_id) ?? 0) + 1);
+    totals.set(row.category_id, (totals.get(row.category_id) ?? 0) + 1);
+    if (!row.is_active) continue;
+    if (!anyActivePresentation.has(row.id)) continue;
+    visibleCounts.set(row.category_id, (visibleCounts.get(row.category_id) ?? 0) + 1);
+    if (row.is_available && anySellablePresentation.has(row.id)) {
+      sellingCounts.set(row.category_id, (sellingCounts.get(row.category_id) ?? 0) + 1);
+    }
   }
 
   return ((categoriesRes.data ?? []) as Category[]).map((category) => ({
     ...category,
-    productCount: counts.get(category.id) ?? 0,
+    productCount: totals.get(category.id) ?? 0,
+    visibleCount: visibleCounts.get(category.id) ?? 0,
+    sellingCount: sellingCounts.get(category.id) ?? 0,
   }));
 }
 
@@ -67,6 +110,7 @@ function buildForm(category: Category | null): HTMLFormElement {
     labeledField('Descripción', textareaInput('description', category?.description ?? null)),
     checkboxField('is_active', 'Activa', category?.is_active ?? true),
     checkboxField('is_available', 'Disponible', category?.is_available ?? true),
+    h('p', { class: 'hint' }, 'Si la categoría no está disponible, sus productos dejan de venderse, aunque estén disponibles.'),
     formActions(),
   );
   return form;
@@ -126,6 +170,7 @@ export async function mountCategories(root: HTMLElement, ctx: AppContext): Promi
             'Disponible: visible y a la venta.',
             'No disponible: activa, sin venta.',
             'Oculta: no aparece en el sitio (tampoco sus productos).',
+            'Si la categoría no está disponible, sus productos dejan de venderse, aunque estén disponibles.',
           ],
         },
       },
@@ -176,8 +221,31 @@ export async function mountCategories(root: HTMLElement, ctx: AppContext): Promi
       description: readOptionalString(form, 'description'),
       ...readState(form),
     }),
-    confirmDeactivate: (category) =>
-      `¿Desactivar la categoría "${category.name}"? Dejará de verse en el sitio junto con sus productos.`,
+    confirmDeactivate: (category) => {
+      // Conteo de productos que hoy se ven (visibleCount): ocultos y
+      // borradores no se ven aunque estén activos.
+      const n = category.visibleCount;
+      const affected =
+        n === 0
+          ? 'No afecta a ningún producto.'
+          : n === 1
+            ? 'Dejará de verse 1 producto.'
+            : `Dejarán de verse ${n} productos.`;
+      return `¿Desactivar la categoría «${category.name}»? ${affected}`;
+    },
+    confirmAvailability: (category, available) => {
+      if (available) return null;
+      // Conteo de productos en venta hoy (sellingCount): lo que realmente
+      // deja de venderse, no el total de la categoría.
+      const n = category.sellingCount;
+      const affected =
+        n === 0
+          ? 'No hay productos en venta.'
+          : n === 1
+            ? '1 producto dejará de venderse mientras esté así.'
+            : `${n} productos dejarán de venderse mientras esté así.`;
+      return `¿Marcar no disponible la categoría «${category.name}»? ${affected}`;
+    },
     afterDelete: async (_category, deletedBusinessId) => {
       const { error } = await supabase.rpc('normalize_product_order', {
         p_business_id: deletedBusinessId,

@@ -28,6 +28,8 @@ export interface TableActionItem {
   ariaLabel: string;
   icon?: IconSource;
   danger?: boolean;
+  disabled?: boolean;
+  title?: string;
   onSelect: () => void;
 }
 
@@ -129,6 +131,8 @@ export function tableActions(options: {
         class: `row-menu__item${item.danger ? ' row-menu__item--danger' : ''}`,
         type: 'button',
         'aria-label': item.ariaLabel,
+        title: item.title,
+        disabled: item.disabled,
       },
       ...(item.icon ? [createIcon(item.icon)] : []),
       h('span', {}, item.label),

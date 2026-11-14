@@ -20,7 +20,7 @@ import {
 } from './form';
 import { mountProductOptions } from './product-options';
 import { mountProductPresentations } from './product-presentations';
-import { getProductStatus, hasActivePresentation } from './product-status';
+import { availabilityBlockerTitle, getProductStatus, hasActivePresentation } from './product-status';
 import { supabase } from './supabase';
 import { h, clear, imageField } from './ui';
 import { listPresentations } from './presentations';
@@ -88,6 +88,7 @@ export async function mountProductEditor(
      disabled con el porqué. */
   function updateAvailability(): void {
     if (!current || !availabilityButton) return;
+    const category = categories.find((entry) => entry.id === current?.category_id) ?? null;
     const label = current.is_available ? 'Marcar no disponible' : 'Marcar disponible';
     availabilityButton.replaceChildren(
       createIcon(current.is_available ? alert : check),
@@ -99,6 +100,16 @@ export async function mountProductEditor(
       : current.is_available
         ? 'Seguirá visible en el sitio, con el aviso.'
         : 'Vuelve a venderlo; el producto sigue visible con el aviso.';
+    // La categoría neutraliza "Marcar disponible": mismo bloqueo y title que el
+    // menú de fila (helper compartido). Solo activo + marcando disponible;
+    // "Marcar no disponible" siempre tiene efecto.
+    if (current.is_active && !current.is_available) {
+      const blocker = availabilityBlockerTitle(category);
+      if (blocker != null) {
+        availabilityButton.disabled = true;
+        availabilityButton.title = blocker;
+      }
+    }
     availabilityButton.setAttribute('aria-label', `${label} el producto`);
   }
 

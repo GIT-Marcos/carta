@@ -23,7 +23,7 @@ import {
   type StatusFilter,
 } from './product-filters';
 import { mountProductEditor } from './product-editor';
-import { getProductStatus } from './product-status';
+import { availabilityBlockerTitle, getProductStatus } from './product-status';
 import type { ProductStatus } from './product-status';
 import { supabase } from './supabase';
 import { emptyState, statusContent, tableActions } from './table-cells';
@@ -56,6 +56,8 @@ interface ProductRow extends FilterableProduct {
   scopeLength: number;
   activePresentationCount: number;
   minimumPrice: number | null;
+  /** Title de bloqueo derivado una vez por fila en loadRows (no re-buscar por render). */
+  availabilityBlocker: string | null;
 }
 
 interface VisibleNeighbors {
@@ -349,16 +351,14 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
         activePresentations.length > 0
           ? Math.min(...activePresentations.map((presentation) => Number(presentation.price)))
           : null;
-      const status = getProductStatus(
-        product,
-        productPresentations,
-        categoryById.get(product.category_id ?? -1) ?? null,
-      );
+      const category = categoryById.get(product.category_id ?? -1) ?? null;
+      const status = getProductStatus(product, productPresentations, category);
       return {
         product,
         name: product.name,
         categoryId: product.category_id,
-        categoryName: categoryById.get(product.category_id ?? -1)?.name ?? null,
+        categoryName: category?.name ?? null,
+        availabilityBlocker: availabilityBlockerTitle(category),
         statusKind: status.kind,
         status,
         index: scopeIndexByProduct.get(product.id) ?? 0,
@@ -424,12 +424,19 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
       // Un Borrador (activo sin presentaciones) no vende aunque esté
       // disponible: el toggle solo aparece cuando puede cambiar el estado.
       if (row.activePresentationCount > 0) {
+        // "Marcar disponible" no tiene efecto si la categoría neutraliza: disabled
+        // con el porqué (el title nombra la categoría). "Marcar no disponible"
+        // siempre tiene efecto: sigue habilitado. La razón visible vive en el badge
+        // de la fila (statusContent).
+        const markingAvailable = !row.product.is_available;
         items.push({
           label: row.product.is_available ? 'Marcar no disponible' : 'Marcar disponible',
           ariaLabel: row.product.is_available
             ? `Marcar no disponible el producto ${row.product.name}`
             : `Marcar disponible el producto ${row.product.name}`,
           icon: row.product.is_available ? alert : check,
+          disabled: markingAvailable && row.availabilityBlocker != null,
+          title: markingAvailable ? (row.availabilityBlocker ?? undefined) : undefined,
           onSelect: () => void setProductAvailability(row.product, !row.product.is_available),
         });
       }
@@ -509,6 +516,8 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
                 'No disponible: visible con aviso, sin venta.',
                 'Oculta: no aparece en el sitio.',
                 'Borrador: activo sin presentaciones — agregá variantes para venderlo.',
+                'Se vende solo si la categoría, el producto y al menos una presentación están disponibles.',
+                'El motivo exacto se lista bajo el estado en cada fila.',
               ],
             },
           },

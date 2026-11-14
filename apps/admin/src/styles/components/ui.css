@@ -478,7 +478,7 @@
     touch-action: manipulation;
   }
 
-  .row-menu__item:hover {
+  .row-menu__item:hover:not(:disabled) {
     background: var(--color-bg);
   }
 
@@ -487,11 +487,16 @@
     outline-offset: 0;
   }
 
+  .row-menu__item:disabled {
+    color: var(--color-text-muted);
+    cursor: not-allowed;
+  }
+
   .row-menu__item--danger {
     color: var(--color-danger);
   }
 
-  .row-menu__item--danger:hover {
+  .row-menu__item--danger:not(:disabled):hover {
     color: var(--color-danger-hover);
   }
 

@@ -55,6 +55,10 @@ export interface CrudConfig<TEntity extends CrudEntity, TPayload> {
   deleteMessage(entity: TEntity): string;
   canActivate?(entity: TEntity): string | null;
   confirmDeactivate?(entity: TEntity): string;
+  /** Confirm opcional antes de setAvailability (patrón de confirmDeactivate):
+      null/undefined → sin confirm. Implementar solo donde el cambio tiene
+      impacto derivado (categorías); devolver null al reactivar. */
+  confirmAvailability?(entity: TEntity, available: boolean): string | null;
   save?(args: CrudSaveArgs<TEntity, TPayload>): Promise<boolean | void>;
   errorContext?: AppErrorContext;
   afterDelete?(entity: TEntity, businessId: number): Promise<void>;
@@ -186,6 +190,8 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
 
     async function setAvailability(entity: TEntity, available: boolean): Promise<void> {
       if (!entity.is_active) return;
+      const message = config.confirmAvailability?.(entity, available) ?? null;
+      if (message && !window.confirm(message)) return;
       await perform(async () => {
         const { error } = await supabase
           .from(config.table)
