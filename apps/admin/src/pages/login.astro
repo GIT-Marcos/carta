@@ -34,7 +34,10 @@ import Layout from '@/layouts/layout.astro';
 				<span class="message__icon"></span>
 				<span class="message__text"></span>
 			</div>
-			<p class="form__status" id="forgot-status" role="status" hidden></p>
+			<div class="message message--info" id="forgot-status" role="status" hidden>
+				<span class="message__icon"></span>
+				<span class="message__text"></span>
+			</div>
 
 			<div class="field">
 				<label class="field__label" for="forgot-email">Email</label>
@@ -50,7 +53,7 @@ import Layout from '@/layouts/layout.astro';
 
 	<script>
 		import { redirectIfAuthenticated, signIn, requestPasswordReset, authErrorMessage } from '@/lib/auth';
-		import { createIcon, alert } from '@carta/ui/icons';
+		import { createIcon, alert, info } from '@carta/ui/icons';
 
 		const loginForm = document.getElementById('login-form') as HTMLFormElement;
 		const forgotForm = document.getElementById('forgot-form') as HTMLFormElement;
@@ -58,10 +61,15 @@ import Layout from '@/layouts/layout.astro';
 		const forgotCancel = document.getElementById('forgot-cancel') as HTMLButtonElement;
 		const loginError = document.getElementById('login-error') as HTMLDivElement;
 		const forgotError = document.getElementById('forgot-error') as HTMLDivElement;
-		const forgotStatus = document.getElementById('forgot-status') as HTMLParagraphElement;
+		const forgotStatus = document.getElementById('forgot-status') as HTMLDivElement;
 
-		for (const box of [loginError, forgotError]) {
-			box.querySelector('.message__icon')?.append(createIcon(alert));
+		const messageBoxes = [
+			{ box: loginError, icon: alert },
+			{ box: forgotError, icon: alert },
+			{ box: forgotStatus, icon: info },
+		];
+		for (const { box, icon } of messageBoxes) {
+			box.querySelector('.message__icon')?.append(createIcon(icon));
 		}
 
 		function show(el: HTMLElement): void {

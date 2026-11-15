@@ -662,6 +662,7 @@
     justify-content: center;
     width: var(--fab-size);
     height: var(--fab-size);
+    border: 1px solid var(--color-whatsapp-border);
     border-radius: 50%;
     background: var(--color-whatsapp);
     color: var(--color-whatsapp-text);

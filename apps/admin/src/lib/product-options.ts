@@ -158,7 +158,7 @@ export async function mountProductOptions(
     const head = h('div', { class: 'section__header' });
     const info = h('div', {});
     info.append(h('strong', {}, group.name));
-    info.append(h('div', { class: 'form__status' }, ruleLabel(group)));
+    info.append(h('div', { class: 'hint' }, ruleLabel(group)));
     head.append(info);
 
     const actions = h('div', { class: 'table__actions' });
@@ -262,7 +262,7 @@ export async function mountProductOptions(
       labeledField('Nombre', name),
       labeledField('Mínimo a elegir (0 = opcional)', numberInput('min_select', group?.min_select ?? 0, 0, '1', MAX_SELECT)),
       labeledField('Máximo a elegir (vacío = sin límite)', max),
-      h('p', { class: 'form__status' }, 'El mínimo puede superar la cantidad de opciones cargadas; se valida al activar el producto.'),
+      h('p', { class: 'hint' }, 'El mínimo puede superar la cantidad de opciones cargadas; se valida al activar el producto.'),
       formActions(),
     );
     const dialog = showFormDialog(group ? 'Editar grupo' : 'Nuevo grupo', form);

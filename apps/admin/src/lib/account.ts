@@ -1,4 +1,4 @@
-import { h, clear } from './ui';
+import { h, clear, message, showMessage } from './ui';
 import {
   textInput,
   formErrorMessage,
@@ -57,7 +57,7 @@ export async function mountAccount(root: HTMLElement, _ctx: AppContext): Promise
   confirmation.input.minLength = PASSWORD_MIN_LENGTH;
   const fields = [current, newPassword, confirmation];
 
-  const status = h('p', { class: 'form__status', role: 'status' });
+  const status = message('success');
   status.hidden = true;
 
   form.append(
@@ -94,8 +94,7 @@ export async function mountAccount(root: HTMLElement, _ctx: AppContext): Promise
         toggle.textContent = 'Mostrar';
         toggle.setAttribute('aria-pressed', 'false');
       }
-      status.hidden = false;
-      status.textContent = 'Contraseña actualizada. Tus otras sesiones se cerraron.';
+      showMessage(status, 'Contraseña actualizada. Tus otras sesiones se cerraron.');
     } catch (error) {
       showFormError(form, authErrorMessage(error));
     }

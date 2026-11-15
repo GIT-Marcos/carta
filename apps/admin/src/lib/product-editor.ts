@@ -470,7 +470,7 @@ export async function mountProductEditor(
     imageSection.append(h('h3', {}, 'Imagen'));
     if (current) {
       imageSection.append(
-        h('p', { class: 'form__status' }, 'Se usa en todas las presentaciones. Se guarda al instante.'),
+        h('p', { class: 'hint' }, 'Se usa en todas las presentaciones. Se guarda al instante.'),
         imageField('product', current.id, current.business_id, current.image_path, current.name),
       );
     } else {

@@ -1,7 +1,7 @@
 import '@/components/ImageField';
 import { supabase } from './supabase';
 import { formatError } from './errors';
-import { h, clear, imageField } from './ui';
+import { h, clear, imageField, message, showMessage } from './ui';
 import { mountBusinessHours } from './hours';
 import {
   labeledField,
@@ -30,7 +30,7 @@ export async function mountBusiness(root: HTMLElement, ctx: AppContext): Promise
   const form = h('form', { class: 'modal__form' });
   const name = textInput('name', ctx.business.name);
   name.required = true;
-  const status = h('p', { class: 'form__status', role: 'status' });
+  const status = message('success');
   status.hidden = true;
 
   form.append(
@@ -75,8 +75,7 @@ export async function mountBusiness(root: HTMLElement, ctx: AppContext): Promise
       ctx.business.delivery_fee = payload.delivery_fee;
       ctx.business.delivery_fee_enabled = payload.delivery_fee_enabled;
       ctx.updateBusinessName(payload.name);
-      status.textContent = 'Guardado.';
-      status.hidden = false;
+      showMessage(status, 'Guardado.');
     } catch (error) {
       console.error('[admin:business-save]', error);
       showFormError(form, formatError(error));

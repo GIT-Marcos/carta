@@ -50,7 +50,7 @@ export async function mountProductPresentations(
   );
   const hint = h(
     'p',
-    { class: 'form__status' },
+    { class: 'hint' },
     'Cada presentación es una forma vendible: Chica, 500 g, Docena…',
   );
 
