@@ -1,7 +1,7 @@
 import { createCrudSection } from './crud';
 import { supabase } from './supabase';
 import { statusContent } from './table-cells';
-import { h } from './ui';
+import { h, message } from './ui';
 import {
   showFormError,
   labeledField,
@@ -315,7 +315,7 @@ function buildForm(
   form.append(formErrorMessage());
   if (presentationOptions.all.length === 0) {
     form.append(
-      h('p', { class: 'form__error' }, 'Primero creá presentaciones activas para poder armar una promoción.'),
+      message('error', 'Primero creá presentaciones activas para poder armar una promoción.'),
     );
   }
 

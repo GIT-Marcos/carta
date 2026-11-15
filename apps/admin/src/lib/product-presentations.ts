@@ -3,7 +3,7 @@ import { formatError } from './errors';
 import { checkboxField, numberInput, textInput } from './form';
 import { MAX_PRICE } from './limits';
 import { supabase } from './supabase';
-import { h, clear, confirmDelete, columnHint, createTable } from './ui';
+import { h, clear, confirmDelete, columnHint, createTable, message, showMessage } from './ui';
 import type { TableCell } from './ui';
 import { listPresentations } from './presentations';
 import type { Product, Presentation } from './types';
@@ -96,7 +96,7 @@ export async function mountProductPresentations(
     addButton,
   );
 
-  const errorBox = h('p', { class: 'form__error', role: 'alert' });
+  const errorBox = message('error');
   errorBox.hidden = true;
 
   const body = h('div', {});
@@ -104,12 +104,10 @@ export async function mountProductPresentations(
   root.append(header, hint, chips, addRow, errorBox, body);
 
   function showError(message: string): void {
-    errorBox.textContent = message;
-    errorBox.hidden = false;
+    showMessage(errorBox, message);
   }
 
   function clearError(): void {
-    errorBox.textContent = '';
     errorBox.hidden = true;
   }
 

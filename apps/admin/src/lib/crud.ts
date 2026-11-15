@@ -4,7 +4,7 @@ import type { AppErrorContext } from './errors';
 import { bindActiveAvailability, clearFormError, showFormError } from './form';
 import { emptyState, tableActions } from './table-cells';
 import type { TableActionItem } from './table-cells';
-import { h, clear, confirmDelete, createTable, showFormDialog } from './ui';
+import { h, clear, confirmDelete, createTable, message, showMessage, showFormDialog } from './ui';
 import type { TableCell, TableColumn } from './ui';
 import type { AppContext } from './types';
 import { createIcon, alert, check, plus, trash, x } from '@carta/ui/icons';
@@ -27,6 +27,9 @@ export interface CrudHelpers<TEntity> {
   /** Re-renderiza solo la tabla con el nuevo orden, sin reconstruct la
       sección (scroll y foco preservados) y re-enfoca la fila movida. */
   applyRows(next: TEntity[], focus?: TableRowFocus): void;
+  /** Superficie de error de la sección (errorBox pre-montado): para errores
+      fuera de perform() (p.ej. reorder desde la fila). */
+  showError(message: string): void;
 }
 
 export interface CrudSaveArgs<TEntity extends CrudEntity, TPayload> {
@@ -69,20 +72,18 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
 ): (root: HTMLElement, ctx: AppContext) => Promise<void> {
   return async (root, ctx) => {
     const businessId = ctx.business.id;
-    let errorBox: HTMLParagraphElement | null = null;
+    let errorBox: HTMLDivElement | null = null;
     let busy = false;
 
     function showError(message: string): void {
       if (!errorBox) return;
-      errorBox.textContent = message;
-      errorBox.hidden = false;
+      showMessage(errorBox, message);
     }
 
     async function perform(action: () => Promise<void>): Promise<void> {
       if (busy) return;
       busy = true;
       if (errorBox) {
-        errorBox.textContent = '';
         errorBox.hidden = true;
       }
       const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('button'));
@@ -225,7 +226,7 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
               caption: config.title,
               columns: config.columns,
               rows: rows.map((row) => [
-                ...config.cells(row, { rows, reload, applyRows }),
+                ...config.cells(row, { rows, reload, applyRows, showError }),
                 { content: rowActions(row) },
               ]),
               rowHeader: true,
@@ -256,7 +257,7 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
 
     async function reload(): Promise<void> {
       clear(root);
-      errorBox = h('p', { class: 'form__error', role: 'alert' });
+      errorBox = message('error');
       errorBox.hidden = true;
       listZone = null;
 
@@ -266,8 +267,7 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
       } catch (error) {
         console.error('[admin:crud-list]', error);
         root.append(renderHeader(), errorBox);
-        errorBox.textContent = formatError(error);
-        errorBox.hidden = false;
+        showMessage(errorBox, formatError(error));
         return;
       }
 
@@ -283,7 +283,7 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
         form = await config.buildForm(entity, businessId);
       } catch (error) {
         console.error('[admin:crud-form]', error);
-        window.alert(formatError(error));
+        showError(formatError(error));
         return;
       }
       bindActiveAvailability(form);

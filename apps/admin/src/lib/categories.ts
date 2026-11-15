@@ -143,8 +143,8 @@ export async function mountCategories(root: HTMLElement, ctx: AppContext): Promi
       if (error) throw error;
     } catch (error) {
       console.error('[admin:category-reorder]', error);
-      window.alert(formatError(error, 'category-reorder'));
       await helpers.reload();
+      helpers.showError(formatError(error, 'category-reorder'));
     } finally {
       reordering = false;
     }
@@ -177,7 +177,7 @@ export async function mountCategories(root: HTMLElement, ctx: AppContext): Promi
       { label: 'Acciones', className: 'table__cell--actions' },
     ],
     list: (id) => listCategories(id),
-    cells: (category, { rows, reload, applyRows }) => {
+    cells: (category, { rows, reload, applyRows, showError }) => {
       const index = rows.findIndex((row) => row.id === category.id);
       const productCountButton = h(
         'button',
@@ -206,7 +206,7 @@ export async function mountCategories(root: HTMLElement, ctx: AppContext): Promi
           label: category.name,
           isFirst: index <= 0,
           isLast: index === rows.length - 1,
-          onMove: (delta) => void moveCategory(category, index, delta, { rows, reload, applyRows }),
+          onMove: (delta) => void moveCategory(category, index, delta, { rows, reload, applyRows, showError }),
         }),
       );
       return [

@@ -2,7 +2,7 @@ import { DAY_DISPLAY_ORDER, DAY_LABELS, loadBusinessHours } from '@carta/core';
 import type { BusinessHour, BusinessHourInput } from '@carta/core';
 import { supabase } from './supabase';
 import { classifyError, formatError } from './errors';
-import { h, showFormDialog } from './ui';
+import { h, message, showMessage, showFormDialog } from './ui';
 import { clearFormError, formErrorMessage, showFormError } from './form';
 import type { AppContext } from './types';
 import { validateHours, isCopyableDay } from './hours-validation';
@@ -27,7 +27,7 @@ interface DayEditor {
   add: HTMLButtonElement;
   copy: HTMLButtonElement;
   copyHint: HTMLSpanElement;
-  error: HTMLParagraphElement;
+  error: HTMLDivElement;
   rows: HourRow[];
 }
 
@@ -135,7 +135,8 @@ function createDayEditor(day: number, existing: BusinessHour[]): DayEditor {
     createIcon(plus),
     h('span', {}, 'Agregar turno'),
   );
-  const error = h('p', { class: 'hours__day-error', id: `hours-${day}-error` });
+  const error = message('error');
+  error.id = `hours-${day}-error`;
   error.hidden = true;
   const copyHint = h(
     'span',
@@ -249,7 +250,7 @@ export async function mountBusinessHours(root: HTMLElement, ctx: AppContext): Pr
     if (!section.isConnected) return;
     section.replaceChildren(
       h('h3', { class: 'hours__title' }, 'Horarios de atención'),
-      h('p', { class: 'form__error', role: 'alert' }, 'No se pudieron cargar los horarios. Recargá la página.'),
+      message('error', 'No se pudieron cargar los horarios. Recargá la página.'),
     );
     return;
   }
@@ -290,9 +291,8 @@ export async function mountBusinessHours(root: HTMLElement, ctx: AppContext): Pr
     { class: 'hint hint--start' },
     'Agregá al menos un turno en los días que abrís.',
   );
-  const allClosedNotice = h(
-    'p',
-    { class: 'hours__notice', role: 'status' },
+  const allClosedNotice = message(
+    'error',
     'Todos los días están cerrados: la sección de horarios no se publica en el sitio.',
   );
 
@@ -382,7 +382,6 @@ export async function mountBusinessHours(root: HTMLElement, ctx: AppContext): Pr
   function clearDayValidation(day: number): void {
     const editor = editorByDay.get(day);
     if (!editor) return;
-    editor.error.textContent = '';
     editor.error.hidden = true;
     for (const row of editor.rows) {
       row.el.classList.remove('hours__interval--invalid');
@@ -408,8 +407,7 @@ export async function mountBusinessHours(root: HTMLElement, ctx: AppContext): Pr
       if (dayResult.messages.length === 0) continue;
       const editor = editorByDay.get(dayResult.day);
       if (!editor) continue;
-      editor.error.textContent = dayResult.messages.join(' ');
-      editor.error.hidden = false;
+      showMessage(editor.error, dayResult.messages.join(' '));
       for (const rowResult of dayResult.rows) {
         if (rowResult.messages.length === 0 && rowResult.invalidFields.length === 0) continue;
         const row = editor.rows[rowResult.index];

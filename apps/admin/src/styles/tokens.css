@@ -20,6 +20,9 @@
     --color-danger-text: #ffffff;
     --color-focus: #2563eb;
     --color-overlay: rgb(0 0 0 / 0.4);
+    /* Tinta de máscaras alfa (gradientes de fade del nav): en una máscara
+       solo importa el canal alfa; el token evita hex suelto en components. */
+    --color-mask: #000000;
 
     /* Pares soft(fondo)/strong(texto) para badges de estado. Contraste medido
        en Tarea 5 (texto 0.875rem, AA >= 4.5:1): success ~6.5:1, warning ~6.4:1,
@@ -30,6 +33,10 @@
     --color-warning-strong: #92400e;
     --color-danger-soft: #fee2e2;
     --color-danger-strong: #b91c1c;
+    /* Par info del sistema de mensajes, misma familia que el primario.
+       Contraste medido (AA >= 4.5:1): ~8.5:1. Documentado en DESIGN.md §1. */
+    --color-info-soft: #dbeafe;
+    --color-info-strong: #1e40af;
 
     /* Espaciado */
     --space-1: 0.25rem;

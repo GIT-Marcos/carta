@@ -28,7 +28,7 @@ import type { ProductStatus } from './product-status';
 import { supabase } from './supabase';
 import { emptyState, statusContent, tableActions } from './table-cells';
 import type { TableActionItem } from './table-cells';
-import { h, clear, confirmDelete, createTable, reorderCell, showFormDialog } from './ui';
+import { h, clear, confirmDelete, createTable, message, reorderCell, showMessage, showFormDialog } from './ui';
 import type { TableCell } from './ui';
 import { alert, check, copy, createIcon, plus, trash, x } from '@carta/ui/icons';
 import { listPresentations } from './presentations';
@@ -101,7 +101,8 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
   const businessId = ctx.business.id;
   let reordering = false;
   let focusTitle = false;
-  let listErrorBox: HTMLParagraphElement | null = null;
+  let listErrorBox: HTMLDivElement | null = null;
+  let listNoticeBox: HTMLDivElement | null = null;
   let filters: ProductFilters = createEmptyFilters();
   // Link cruzado desde Categorías: siembra el filtro de categoría del conteo.
   const seededCategory = consumeCategoryFilter();
@@ -125,6 +126,7 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
   ): Promise<void> {
     if (reordering) return;
     reordering = true;
+    let failure: string | null = null;
     try {
       const { error } = await supabase.rpc('reorder_product', {
         p_product_id: product.id,
@@ -133,11 +135,12 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
       if (error) throw error;
     } catch (error) {
       console.error('[admin:products-reorder]', error);
-      window.alert(formatError(error, 'product-reorder'));
+      failure = formatError(error, 'product-reorder');
     } finally {
       reordering = false;
       await reload();
     }
+    if (failure && listErrorBox) showMessage(listErrorBox, failure);
   }
 
   async function removeProduct(product: Product): Promise<void> {
@@ -159,12 +162,12 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
     } catch (error) {
       console.error('[admin:product-delete]', error);
       if (listErrorBox) {
-        listErrorBox.textContent = formatError(error, 'product-delete');
-        listErrorBox.hidden = false;
+        showMessage(listErrorBox, formatError(error, 'product-delete'));
       }
       return;
     }
 
+    let normalizeError: string | null = null;
     try {
       const { error } = await supabase.rpc('normalize_product_order', {
         p_business_id: businessId,
@@ -173,10 +176,11 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
       if (error) throw error;
     } catch (error) {
       console.error('[admin:products-normalize]', error);
-      window.alert(`El producto se borró, pero falló el reordenamiento: ${formatError(error)}`);
+      normalizeError = `El producto se borró, pero falló el reordenamiento: ${formatError(error)}`;
     }
 
     await renderList();
+    if (normalizeError && listErrorBox) showMessage(listErrorBox, normalizeError);
   }
 
   /** Desactivar desde el menú de fila: misma semántica y mensaje que el
@@ -202,8 +206,7 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
     } catch (error) {
       console.error('[admin:product-save]', error);
       if (listErrorBox) {
-        listErrorBox.textContent = formatError(error, 'product-save');
-        listErrorBox.hidden = false;
+        showMessage(listErrorBox, formatError(error, 'product-save'));
       }
       return;
     }
@@ -227,8 +230,7 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
     } catch (error) {
       console.error('[admin:product-save]', error);
       if (listErrorBox) {
-        listErrorBox.textContent = formatError(error, 'product-save');
-        listErrorBox.hidden = false;
+        showMessage(listErrorBox, formatError(error, 'product-save'));
       }
       return;
     }
@@ -279,9 +281,14 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
           else
             grupos = `se copiaron ${result.copiedGroups} ${result.copiedGroups === 1 ? 'grupo' : 'grupos'} y ${result.copiedOptions} ${result.copiedOptions === 1 ? 'opción' : 'opciones'}`;
         }
-        window.alert(`Se creó el borrador "${result.product.name}": ${presentaciones}${grupos ? ` · ${grupos}` : ''} · La imagen no se copia.`);
         resetFilters();
         await renderList();
+        if (listNoticeBox) {
+          showMessage(
+            listNoticeBox,
+            `Se creó el borrador "${result.product.name}": ${presentaciones}${grupos ? ` · ${grupos}` : ''} · La imagen no se copia.`,
+          );
+        }
       } catch (error) {
         if (submit) submit.disabled = false;
         console.error('[admin:product-duplicate]', error);
@@ -561,19 +568,21 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
     });
     const header = h('div', { class: 'section__header' }, title, addButton);
 
-    const errorBox = h('p', { class: 'form__error', role: 'alert' });
+    const errorBox = message('error');
     errorBox.hidden = true;
     listErrorBox = errorBox;
+    const noticeBox = message('success');
+    noticeBox.hidden = true;
+    listNoticeBox = noticeBox;
 
-    root.append(header, errorBox);
+    root.append(header, errorBox, noticeBox);
 
     let data: { rows: ProductRow[]; categories: Category[] };
     try {
       data = await loadRows();
     } catch (error) {
       console.error('[admin:products-list]', error);
-      errorBox.textContent = formatError(error);
-      errorBox.hidden = false;
+      showMessage(errorBox, formatError(error));
       return;
     }
 

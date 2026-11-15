@@ -1,4 +1,4 @@
-import { h } from './ui';
+import { h, message } from './ui';
 import { TEXT_MAXLENGTH, TEXTAREA_MAXLENGTH } from './limits';
 import { createIcon, check } from '@carta/ui/icons';
 
@@ -132,22 +132,22 @@ export function formActions(submitLabel = 'Guardar', cancelLabel = 'Cancelar'): 
   return wrap;
 }
 
-export function formErrorMessage(): HTMLParagraphElement {
-  const p = h('p', { class: 'form__error', role: 'alert' });
-  p.hidden = true;
-  return p;
+export function formErrorMessage(): HTMLDivElement {
+  const el = message('error');
+  el.hidden = true;
+  return el;
 }
 
 export function showFormError(form: HTMLFormElement, message: string): void {
-  const el = form.querySelector('.form__error');
-  if (el instanceof HTMLElement) {
-    el.textContent = message;
-    el.hidden = false;
-  }
+  const el = form.querySelector('.message--error');
+  if (!(el instanceof HTMLElement)) return;
+  const text = el.querySelector('.message__text');
+  if (text) text.textContent = message;
+  el.hidden = false;
 }
 
 export function clearFormError(form: HTMLFormElement): void {
-  const el = form.querySelector('.form__error');
+  const el = form.querySelector('.message--error');
   if (el instanceof HTMLElement) el.hidden = true;
 }
 

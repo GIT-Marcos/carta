@@ -118,14 +118,64 @@
     min-width: 0;
   }
 
-  .form__error {
-    margin: 0 0 var(--space-4);
-    color: var(--color-danger);
-  }
-
   .form__status {
     margin: 0 0 var(--space-4);
     color: var(--color-text-muted);
+  }
+
+  /* Mensaje de feedback: anatomía ícono + texto con fondo tintado del par
+     soft/strong y borde derivado del strong (color-mix: sobrevive alto
+     contraste). Cuerpo neutro: pintar todo del tono reduce legibilidad y
+     sobredimensiona la severidad. */
+  .message {
+    display: flex;
+    gap: var(--space-2);
+    align-items: flex-start;
+    margin: 0 0 var(--space-4);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    color: var(--color-text);
+  }
+
+  .message__icon {
+    flex: none;
+  }
+
+  .message--error {
+    background: var(--color-danger-soft);
+    border-color: color-mix(in srgb, var(--color-danger-strong) 35%, transparent);
+  }
+
+  .message--error .message__icon {
+    color: var(--color-danger-strong);
+  }
+
+  .message--warning {
+    background: var(--color-warning-soft);
+    border-color: color-mix(in srgb, var(--color-warning-strong) 35%, transparent);
+  }
+
+  .message--warning .message__icon {
+    color: var(--color-warning-strong);
+  }
+
+  .message--success {
+    background: var(--color-success-soft);
+    border-color: color-mix(in srgb, var(--color-success-strong) 35%, transparent);
+  }
+
+  .message--success .message__icon {
+    color: var(--color-success-strong);
+  }
+
+  .message--info {
+    background: var(--color-info-soft);
+    border-color: color-mix(in srgb, var(--color-info-strong) 35%, transparent);
+  }
+
+  .message--info .message__icon {
+    color: var(--color-info-strong);
   }
 
   .header {
@@ -705,18 +755,6 @@
     color: var(--color-text);
   }
 
-  .hours__notice {
-    margin: var(--space-2) 0 0;
-    color: var(--color-danger);
-    font-size: var(--font-size-sm);
-  }
-
-  .hours__day-error {
-    margin: var(--space-2) 0 0;
-    color: var(--color-danger);
-    font-size: var(--font-size-sm);
-  }
-
   .hours__day {
     margin: 0;
     padding: var(--space-3) 0;
@@ -1055,19 +1093,19 @@
     }
 
     .nav[data-more-left] {
-      mask-image: linear-gradient(to right, transparent, #000 var(--space-6));
+      mask-image: linear-gradient(to right, transparent, var(--color-mask) var(--space-6));
     }
 
     .nav[data-more-right] {
-      mask-image: linear-gradient(to left, transparent, #000 var(--space-6));
+      mask-image: linear-gradient(to left, transparent, var(--color-mask) var(--space-6));
     }
 
     .nav[data-more-left][data-more-right] {
       mask-image: linear-gradient(
         to right,
         transparent,
-        #000 var(--space-6),
-        #000 calc(100% - var(--space-6)),
+        var(--color-mask) var(--space-6),
+        var(--color-mask) calc(100% - var(--space-6)),
         transparent
       );
     }

@@ -22,7 +22,7 @@ import { mountProductOptions } from './product-options';
 import { mountProductPresentations } from './product-presentations';
 import { availabilityBlockerTitle, getProductStatus, hasActivePresentation } from './product-status';
 import { supabase } from './supabase';
-import { h, clear, imageField } from './ui';
+import { h, clear, message, showMessage, imageField } from './ui';
 import { listPresentations } from './presentations';
 import type { AppContext, Category, Product, Presentation } from './types';
 import { createIcon, alert, arrowLeft, check } from '@carta/ui/icons';
@@ -56,15 +56,15 @@ export async function mountProductEditor(
   function setNotice(message: string | null): void {
     notice = message;
     if (!noticeEl) return;
-    noticeEl.textContent = message ?? '';
-    noticeEl.hidden = message == null;
+    if (message == null) noticeEl.hidden = true;
+    else showMessage(noticeEl, message);
   }
 
   function setActionError(message: string | null): void {
     actionError = message;
     if (!actionErrorEl) return;
-    actionErrorEl.textContent = message ?? '';
-    actionErrorEl.hidden = message == null;
+    if (message == null) actionErrorEl.hidden = true;
+    else showMessage(actionErrorEl, message);
   }
 
   function paintStatus(): void {
@@ -121,7 +121,7 @@ export async function mountProductEditor(
     updateAvailability();
   }
 
-  function renderFatal(message: string): void {
+  function renderFatal(text: string): void {
     clear(root);
     const view = h('div', { class: 'product-view', tabindex: '-1' });
     const back = h(
@@ -131,7 +131,7 @@ export async function mountProductEditor(
       h('span', {}, 'Volver'),
     );
     back.addEventListener('click', () => onBack());
-    view.append(back, h('p', { class: 'form__error', role: 'alert' }, message));
+    view.append(back, message('error', text));
     root.append(view);
     view.focus();
   }
@@ -264,8 +264,8 @@ export async function mountProductEditor(
     titleEl = h('h2', { class: 'section__title' });
     statusBadgeEl = h('span', { class: 'state-badge' });
     statusReasonsEl = h('div', { class: 'form__status' });
-    noticeEl = h('p', { class: 'form__status', role: 'status' });
-    actionErrorEl = h('p', { class: 'form__error', role: 'alert' });
+    noticeEl = message('success');
+    actionErrorEl = message('error');
 
     const back = h(
       'button',
@@ -308,9 +308,9 @@ export async function mountProductEditor(
     }
 
     noticeEl.hidden = notice == null;
-    noticeEl.textContent = notice ?? '';
+    if (notice != null) showMessage(noticeEl, notice);
     actionErrorEl.hidden = actionError == null;
-    actionErrorEl.textContent = actionError ?? '';
+    if (actionError != null) showMessage(actionErrorEl, actionError);
 
     const general = h('section', { class: 'product-view__section card' });
     general.append(h('h3', {}, 'General'));

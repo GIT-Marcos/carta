@@ -1,7 +1,7 @@
 import { formatPrice } from '@carta/core';
 import { supabase } from './supabase';
 import { formatError } from './errors';
-import { h, clear, confirmDelete, createTable, showFormDialog } from './ui';
+import { h, clear, confirmDelete, createTable, message, showMessage, showFormDialog } from './ui';
 import {
   labeledField,
   textInput,
@@ -98,7 +98,7 @@ export async function mountProductOptions(
   addGroup.addEventListener('click', () => void openGroupForm(null));
   header.append(addGroup);
 
-  const errorBox = h('p', { class: 'form__error', role: 'alert' });
+  const errorBox = message('error');
   errorBox.hidden = true;
   const body = h('div', {});
   root.append(header, errorBox, body);
@@ -247,8 +247,7 @@ export async function mountProductOptions(
       render();
     } catch (error) {
       console.error('[admin:options-list]', error);
-      errorBox.textContent = formatError(error);
-      errorBox.hidden = false;
+      showMessage(errorBox, formatError(error));
     }
   }
 
@@ -359,6 +358,7 @@ export async function mountProductOptions(
 
   async function removeGroup(group: OptionGroup): Promise<void> {
     if (!confirmDelete(`¿Borrar el grupo "${group.name}" y sus opciones?`)) return;
+    let failure: string | null = null;
     try {
       const { error } = await supabase
         .from('option_groups')
@@ -368,9 +368,10 @@ export async function mountProductOptions(
       if (error) throw error;
     } catch (error) {
       console.error('[admin:option-group-delete]', error);
-      window.alert(formatError(error));
+      failure = formatError(error);
     }
     await refresh();
+    if (failure) showMessage(errorBox, failure);
   }
 
   async function openOptionForm(group: OptionGroup, option: Option | null): Promise<void> {
@@ -448,6 +449,7 @@ export async function mountProductOptions(
         `Borrar la opción "${option.name}" dejará el grupo "${group.name}" con menos opciones que su mínimo (${group.min_select}): esto desactivará el producto. ¿Borrar igual?`,
       );
       if (!confirmed) return;
+      let failure: string | null = null;
       try {
         const { data, error } = await supabase
           .from('products')
@@ -466,12 +468,14 @@ export async function mountProductOptions(
         if (deleteResult.error) throw deleteResult.error;
       } catch (error) {
         console.error('[admin:option-delete]', error);
-        window.alert(formatError(error));
+        failure = formatError(error);
       }
       await refresh();
+      if (failure) showMessage(errorBox, failure);
       return;
     }
     if (!confirmDelete(`¿Borrar la opción "${option.name}"?`)) return;
+    let failure: string | null = null;
     try {
       const { error } = await supabase
         .from('options')
@@ -481,9 +485,10 @@ export async function mountProductOptions(
       if (error) throw error;
     } catch (error) {
       console.error('[admin:option-delete]', error);
-      window.alert(formatError(error));
+      failure = formatError(error);
     }
     await refresh();
+    if (failure) showMessage(errorBox, failure);
   }
 
   await refresh();

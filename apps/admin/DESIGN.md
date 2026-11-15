@@ -26,7 +26,8 @@ Neutros zinc + un acento azul (tokens en `src/styles/tokens.css`):
 
 Pares soft/strong de badges con contrastes medidos (no regressar ≥4.5:1):
 success `#dcfce7`/`#166534` (~6.5:1), warning `#fef3c7`/`#92400e` (~6.4:1),
-danger `#fee2e2`/`#b91c1c` (~5.3:1), draft muted-sobre-bg (~7.1:1).
+danger `#fee2e2`/`#b91c1c` (~5.3:1), draft muted-sobre-bg (~7.1:1),
+info `#dbeafe`/`#1e40af` (~8.5:1, sistema de mensajes `.message`).
 
 ## 2. Tipos y roles
 

@@ -1,5 +1,6 @@
 import type { ImageEntity } from './images';
-import { createIcon, arrowDown, arrowUp, info, x } from '@carta/ui/icons';
+import { createIcon, alert, arrowDown, arrowUp, check, info, x } from '@carta/ui/icons';
+import type { IconSource } from '@carta/ui/icons';
 
 export type Attrs = Record<string, string | number | boolean | null | undefined>;
 
@@ -27,6 +28,37 @@ export function clear(el: HTMLElement): void {
 
 export function confirmDelete(message: string): boolean {
   return window.confirm(message);
+}
+
+export type MessageKind = 'error' | 'warning' | 'success' | 'info';
+
+const MESSAGE_ICONS: Record<MessageKind, IconSource> = {
+  error: alert,
+  warning: alert,
+  success: check,
+  info: info,
+};
+
+/* Mensaje canónico: ícono + texto, fondo tintado y rol por severidad
+   (error → alert; warning/success/info → status). El texto vive en
+   .message__text para poder actualizarlo sin destruir el ícono
+   (live region pre-montada). */
+export function message(kind: MessageKind, text = ''): HTMLDivElement {
+  return h(
+    'div',
+    { class: `message message--${kind}`, role: kind === 'error' ? 'alert' : 'status' },
+    h('span', { class: 'message__icon' }, createIcon(MESSAGE_ICONS[kind])),
+    h('span', { class: 'message__text' }, text),
+  );
+}
+
+/* Reveal del mensaje pre-montado: actualiza el texto sin tocar el ícono.
+   Fallback al propio box (patrón del helper de los .astro) para elementos
+   sin .message__text. */
+export function showMessage(box: HTMLElement, text: string): void {
+  const textEl = box.querySelector('.message__text') ?? box;
+  textEl.textContent = text;
+  box.hidden = false;
 }
 
 export interface ColumnHint {

@@ -1,4 +1,4 @@
-import { h, clear } from './ui';
+import { h, clear, message, showMessage } from './ui';
 import { generateQrArtifacts, loadQrLogo, svgBlob, triggerDownload } from './qr';
 import type { QrArtifacts } from './qr';
 import { generatePlacaArtifacts } from './qr-placa';
@@ -71,11 +71,7 @@ export async function mountQr(root: HTMLElement, ctx: AppContext): Promise<void>
       h(
         'div',
         { class: 'card' },
-        h(
-          'p',
-          { class: 'form__error', role: 'alert' },
-          'No pudimos generar el QR y la placa. Reintentá.',
-        ),
+        message('error', 'No pudimos generar el QR y la placa. Reintentá.'),
       ),
     );
     return;
@@ -126,7 +122,7 @@ export async function mountQr(root: HTMLElement, ctx: AppContext): Promise<void>
     async () => (await fetch(qr.pngDataUrl)).blob(),
   );
 
-  const status = h('p', { class: 'form__status', role: 'status' });
+  const status = message('warning');
   const showLogoWarning = Boolean(business.logo_path) && logo === null;
   status.hidden = !showLogoWarning;
 
@@ -152,7 +148,6 @@ export async function mountQr(root: HTMLElement, ctx: AppContext): Promise<void>
   root.append(header, card);
 
   if (showLogoWarning) {
-    status.textContent =
-      'No se pudo cargar el logo del negocio. La placa y el QR se generaron sin logo.';
+    showMessage(status, 'No se pudo cargar el logo del negocio. La placa y el QR se generaron sin logo.');
   }
 }

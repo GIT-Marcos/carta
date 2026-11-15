@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { h } from './ui';
+import { h, message } from './ui';
 import { mountCategories } from './categories';
 import { mountProducts } from './products';
 import { mountPromotions } from './promotions';
@@ -211,6 +211,6 @@ export async function bootstrapAdmin(root: HTMLElement): Promise<void> {
       window.location.assign('/login');
       return;
     }
-    root.replaceChildren(h('p', { class: 'form__error' }, formatError(error)));
+    root.replaceChildren(message('error', formatError(error)));
   }
 }

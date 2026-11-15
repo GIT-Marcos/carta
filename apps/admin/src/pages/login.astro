@@ -6,7 +6,10 @@ import Layout from '@/layouts/layout.astro';
 	<main class="login">
 		<form class="login__form card" id="login-form">
 			<h1>Iniciar sesión</h1>
-			<p class="form__error" id="login-error" role="alert" hidden></p>
+			<div class="message message--error" id="login-error" role="alert" hidden>
+				<span class="message__icon"></span>
+				<span class="message__text"></span>
+			</div>
 
 			<div class="field">
 				<label class="field__label" for="email">Email</label>
@@ -27,7 +30,10 @@ import Layout from '@/layouts/layout.astro';
 
 		<form class="login__form card" id="forgot-form" hidden>
 			<h1>Restablecer contraseña</h1>
-			<p class="form__error" id="forgot-error" role="alert" hidden></p>
+			<div class="message message--error" id="forgot-error" role="alert" hidden>
+				<span class="message__icon"></span>
+				<span class="message__text"></span>
+			</div>
 			<p class="form__status" id="forgot-status" role="status" hidden></p>
 
 			<div class="field">
@@ -44,14 +50,19 @@ import Layout from '@/layouts/layout.astro';
 
 	<script>
 		import { redirectIfAuthenticated, signIn, requestPasswordReset, authErrorMessage } from '@/lib/auth';
+		import { createIcon, alert } from '@carta/ui/icons';
 
 		const loginForm = document.getElementById('login-form') as HTMLFormElement;
 		const forgotForm = document.getElementById('forgot-form') as HTMLFormElement;
 		const forgotToggle = document.getElementById('forgot-toggle') as HTMLButtonElement;
 		const forgotCancel = document.getElementById('forgot-cancel') as HTMLButtonElement;
-		const loginError = document.getElementById('login-error') as HTMLParagraphElement;
-		const forgotError = document.getElementById('forgot-error') as HTMLParagraphElement;
+		const loginError = document.getElementById('login-error') as HTMLDivElement;
+		const forgotError = document.getElementById('forgot-error') as HTMLDivElement;
 		const forgotStatus = document.getElementById('forgot-status') as HTMLParagraphElement;
+
+		for (const box of [loginError, forgotError]) {
+			box.querySelector('.message__icon')?.append(createIcon(alert));
+		}
 
 		function show(el: HTMLElement): void {
 			el.hidden = false;
@@ -62,7 +73,8 @@ import Layout from '@/layouts/layout.astro';
 		}
 
 		function setMessage(el: HTMLElement, message: string): void {
-			el.textContent = message;
+			const text = el.querySelector('.message__text') ?? el;
+			text.textContent = message;
 			el.hidden = false;
 		}
 
