@@ -245,7 +245,7 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
   }
 
   function openDuplicateDialog(source: Product): void {
-    const form = h('form', { class: 'modal__form' });
+    const form = h('form', {});
     form.append(
       formErrorMessage(),
       labeledField('Nombre del nuevo producto', textInput('name', `${source.name} (copia)`)),

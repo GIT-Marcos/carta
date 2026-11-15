@@ -899,12 +899,36 @@
     gap: var(--space-4);
   }
 
+  /* Anclaje al título: back y acciones alinean con su línea (flex-start),
+     no flotan centrados contra el stack de identidad. */
   .product-view__header {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: var(--space-4);
+  }
+
+  /* Identidad del editor (título + estado): columna con ritmo propio.
+     align-items: flex-start evita que el badge (flex item) se estire. */
+  .product-view__identity {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+  }
+
+  .product-view__status {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+  }
+
+  /* Los margins no colapsan en flex: el indicador de motivos pierde su
+     margin de .form__status dentro de la columna. */
+  .product-view__status .form__status {
+    margin: 0;
   }
 
   .product-view__actions {
@@ -1032,13 +1056,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-3);
-  }
-
-  .qr__cmd {
-    display: block;
-    margin-block-start: var(--space-2);
-    font-family: var(--font-mono);
-    font-size: var(--font-size-sm);
   }
 
   .toolbar {

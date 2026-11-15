@@ -49,7 +49,7 @@ export async function mountAccount(root: HTMLElement, _ctx: AppContext): Promise
   const header = h('div', { class: 'section__header' });
   header.append(h('h2', { class: 'section__title' }, 'Cuenta'));
 
-  const form = h('form', { class: 'modal__form' });
+  const form = h('form', {});
   const current = passwordWithToggle('Contraseña actual', 'current', 'current-password');
   const newPassword = passwordWithToggle('Nueva contraseña', 'new', 'new-password');
   newPassword.input.minLength = PASSWORD_MIN_LENGTH;

@@ -252,7 +252,7 @@ export async function mountProductOptions(
   }
 
   async function openGroupForm(group: OptionGroup | null): Promise<void> {
-    const form = h('form', { class: 'modal__form' });
+    const form = h('form', {});
     const name = textInput('name', group?.name ?? null);
     name.required = true;
     const max = numberInput('max_select', group?.max_select ?? null, 0, '1', MAX_SELECT);
@@ -376,7 +376,7 @@ export async function mountProductOptions(
   }
 
   async function openOptionForm(group: OptionGroup, option: Option | null): Promise<void> {
-    const form = h('form', { class: 'modal__form' });
+    const form = h('form', {});
     const name = textInput('name', option?.name ?? null);
     name.required = true;
     form.append(

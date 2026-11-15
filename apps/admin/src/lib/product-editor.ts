@@ -286,12 +286,12 @@ export async function mountProductEditor(
       actions.append(publishButton, availabilityButton);
     }
 
-    const statusWrap = h('div', {}, statusBadgeEl, statusReasonsEl);
+    const statusWrap = h('div', { class: 'product-view__status' }, statusBadgeEl, statusReasonsEl);
     const header = h(
       'div',
       { class: 'product-view__header' },
       back,
-      h('div', {}, titleEl, statusWrap),
+      h('div', { class: 'product-view__identity' }, titleEl, statusWrap),
       actions,
     );
     view.append(header, noticeEl, actionErrorEl);
@@ -313,7 +313,7 @@ export async function mountProductEditor(
     if (actionError != null) showMessage(actionErrorEl, actionError);
 
     const general = h('section', { class: 'product-view__section card' });
-    general.append(h('h3', {}, 'General'));
+    general.append(h('h3', { class: 'section__title' }, 'General'));
 
     const form = h('form', {});
     const name = textInput('name', current?.name ?? null);
@@ -436,7 +436,7 @@ export async function mountProductEditor(
     } else {
       const presentationsSection = h('section', { class: 'product-view__section' });
       presentationsSection.append(
-        h('h3', {}, 'Presentaciones'),
+        h('h3', { class: 'section__title' }, 'Presentaciones'),
         h('p', { class: 'empty' }, 'Guardá el producto para agregar presentaciones.'),
       );
       view.append(presentationsSection);
@@ -461,14 +461,14 @@ export async function mountProductEditor(
     } else {
       const optionsSection = h('section', { class: 'product-view__section' });
       optionsSection.append(
-        h('h3', {}, 'Opciones'),
+        h('h3', { class: 'section__title' }, 'Opciones'),
         h('p', { class: 'empty' }, 'Guardá el producto para gestionar las opciones.'),
       );
       view.append(optionsSection);
     }
 
     const imageSection = h('section', { class: 'product-view__section' });
-    imageSection.append(h('h3', {}, 'Imagen'));
+    imageSection.append(h('h3', { class: 'section__title' }, 'Imagen'));
     if (current) {
       imageSection.append(
         h('p', { class: 'hint' }, 'Se usa en todas las presentaciones. Se guarda al instante.'),

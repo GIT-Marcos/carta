@@ -27,7 +27,7 @@ export async function mountBusiness(root: HTMLElement, ctx: AppContext): Promise
   const header = h('div', { class: 'section__header' });
   header.append(h('h2', { class: 'section__title' }, 'Datos del negocio'));
 
-  const form = h('form', { class: 'modal__form' });
+  const form = h('form', {});
   const name = textInput('name', ctx.business.name);
   name.required = true;
   const status = message('success');

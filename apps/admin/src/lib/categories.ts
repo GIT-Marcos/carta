@@ -101,7 +101,7 @@ export async function listCategories(businessId: number): Promise<CategoryRow[]>
 }
 
 function buildForm(category: Category | null): HTMLFormElement {
-  const form = h('form', { class: 'modal__form' });
+  const form = h('form', {});
   const name = textInput('name', category?.name ?? null);
   name.required = true;
     form.append(

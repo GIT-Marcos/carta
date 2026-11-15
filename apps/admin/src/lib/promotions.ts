@@ -306,7 +306,7 @@ function buildForm(
   presentationOptions: PresentationOptionSets,
   initialItems: ItemInput[],
 ): HTMLFormElement {
-  const form = h('form', { class: 'modal__form' });
+  const form = h('form', {});
   const name = textInput('name', promotion?.name ?? null);
   name.required = true;
   const price = numberInput('price', promotion?.price ?? null, 0, 'any', MAX_PRICE);
