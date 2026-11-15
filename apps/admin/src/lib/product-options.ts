@@ -259,6 +259,7 @@ export async function mountProductOptions(
     max.placeholder = 'Sin límite';
     form.append(
       formErrorMessage(),
+      h('p', { class: 'hint' }, 'Los campos con * son obligatorios.'),
       labeledField('Nombre', name),
       labeledField('Mínimo a elegir (0 = opcional)', numberInput('min_select', group?.min_select ?? 0, 0, '1', MAX_SELECT)),
       labeledField('Máximo a elegir (vacío = sin límite)', max),
@@ -380,6 +381,7 @@ export async function mountProductOptions(
     name.required = true;
     form.append(
       formErrorMessage(),
+      h('p', { class: 'hint' }, 'Los campos con * son obligatorios.'),
       labeledField('Nombre', name),
       labeledField('Precio (+ / −)', numberInput('price_delta', option?.price_delta ?? 0, MIN_PRICE_DELTA, '0.01', MAX_PRICE_DELTA)),
       checkboxField('is_default', 'Por defecto ("viene con")', option?.is_default ?? false),

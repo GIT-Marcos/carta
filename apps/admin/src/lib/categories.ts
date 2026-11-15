@@ -104,9 +104,10 @@ function buildForm(category: Category | null): HTMLFormElement {
   const form = h('form', { class: 'modal__form' });
   const name = textInput('name', category?.name ?? null);
   name.required = true;
-  form.append(
-    formErrorMessage(),
-    labeledField('Nombre', name),
+    form.append(
+      formErrorMessage(),
+      h('p', { class: 'hint' }, 'Los campos con * son obligatorios.'),
+      labeledField('Nombre', name),
     labeledField('Descripción', textareaInput('description', category?.description ?? null)),
     checkboxField('is_active', 'Activa', category?.is_active ?? true),
     checkboxField('is_available', 'Disponible', category?.is_available ?? true),

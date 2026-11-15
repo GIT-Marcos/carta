@@ -324,6 +324,7 @@ export async function mountProductEditor(
     ];
     form.append(
       formErrorMessage(),
+      h('p', { class: 'hint' }, 'Los campos con * son obligatorios.'),
       labeledField('Nombre', name),
       labeledField(
         'Categoría',

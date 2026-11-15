@@ -92,6 +92,14 @@
     font-size: var(--font-size-sm);
   }
 
+  /* Asterisco de campo obligatorio: rojo del sistema (convención esperada),
+     aria-hidden en el markup — el required del control ya anuncia. */
+  .field__required {
+    color: var(--color-danger);
+    font-weight: 600;
+    margin-left: var(--space-1);
+  }
+
   .field__input {
     padding: var(--space-2) var(--space-3);
     border: 1px solid var(--color-border);

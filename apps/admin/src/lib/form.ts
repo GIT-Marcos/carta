@@ -12,6 +12,12 @@ function nextId(name: string): string {
 export function labeledField(labelText: string, control: HTMLElement): HTMLElement {
   const field = h('div', { class: 'field' });
   const label = h('label', { class: 'field__label', for: control.id }, labelText);
+  // Indicador de obligatorio: el atributo required ya lo anuncia a los
+  // lectores de pantalla; el asterisco (aria-hidden) es redundancia visual,
+  // explicada por la leyenda al inicio de cada formulario (W3C H90).
+  if ((control as HTMLInputElement | HTMLSelectElement).required === true) {
+    label.append(h('span', { class: 'field__required', 'aria-hidden': 'true' }, '*'));
+  }
   field.append(label, control);
   return field;
 }

@@ -320,6 +320,7 @@ function buildForm(
   }
 
   form.append(
+    h('p', { class: 'hint' }, 'Los campos con * son obligatorios.'),
     labeledField('Nombre', name),
     labeledField('Descripción', textareaInput('description', promotion?.description ?? null)),
     labeledField('Precio', price),

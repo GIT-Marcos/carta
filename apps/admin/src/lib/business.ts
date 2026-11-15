@@ -35,6 +35,7 @@ export async function mountBusiness(root: HTMLElement, ctx: AppContext): Promise
 
   form.append(
     formErrorMessage(),
+    h('p', { class: 'hint' }, 'Los campos con * son obligatorios.'),
     labeledField('Nombre', name),
     labeledField('WhatsApp', textInput('whatsapp', ctx.business.whatsapp)),
     labeledField('Instagram', textInput('instagram', ctx.business.instagram)),
