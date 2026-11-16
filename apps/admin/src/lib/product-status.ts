@@ -24,9 +24,9 @@ export function getProductStatus(
   if (!visible) {
     if (!product.is_active || (category != null && !category.is_active)) {
       const reasons: string[] = [];
-      if (!product.is_active) reasons.push('Producto inactivo');
+      if (!product.is_active) reasons.push('Producto oculto');
       if (category != null && !category.is_active) {
-        reasons.push(`Categoría "${category.name}" inactiva`);
+        reasons.push(`Categoría "${category.name}" oculta`);
       }
       if (activePresentations.length === 0) reasons.push('Sin presentaciones activas');
       return { kind: 'hidden', label: 'Oculto', reasons, warnings: [] };
@@ -75,7 +75,7 @@ export function hasActivePresentation(presentations: Presentation[]): boolean {
 }
 
 /** La categoría neutraliza la disponibilidad del producto cuando existe y
-    está inactiva o no disponible (brief §4-B). Devuelve el title del control
+    está oculta o no disponible (brief §4-B). Devuelve el title del control
     deshabilitado, o null si "Marcar disponible" tiene efecto. 2 consumidores:
     menú de fila (products) y editor (product-editor) — helper local, no en
     @carta/core (sin consumidor cross-app hoy). */

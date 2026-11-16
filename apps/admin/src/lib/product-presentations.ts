@@ -43,7 +43,7 @@ export async function mountProductPresentations(
       columnHint({
         label: 'Qué significa el estado de las presentaciones',
         lines: [
-          'Inactiva: no se ve en el sitio.',
+          'Oculto: no se ve en el sitio.',
           'No disponible: se ve con aviso, sin venta.',
           'Sin presentaciones activas el producto queda Borrador.',
         ],
@@ -149,13 +149,13 @@ export async function mountProductPresentations(
         disabled: !presentation.is_available && !presentation.is_active,
         title:
           !presentation.is_available && !presentation.is_active
-            ? 'Activá la presentación para poder marcarla disponible.'
+            ? 'Mostrá la presentación para poder marcarla disponible.'
             : undefined,
         onSelect: () => void setPresentationAvailability(presentation, !presentation.is_available),
       },
       {
-        label: presentation.is_active ? 'Desactivar' : 'Activar',
-        ariaLabel: `${presentation.is_active ? 'Desactivar' : 'Activar'} presentación ${presentation.name}`,
+        label: presentation.is_active ? 'Ocultar' : 'Mostrar',
+        ariaLabel: `${presentation.is_active ? 'Ocultar' : 'Mostrar'} presentación ${presentation.name}`,
         icon: presentation.is_active ? x : check,
         onSelect: () => void togglePresentation(presentation),
       },
@@ -440,7 +440,7 @@ export async function mountProductPresentations(
               ? `la promoción "${promotionNames[0]}"`
               : `las promociones ${promotionNames.map((name) => `"${name}"`).join(', ')}`;
           showError(
-            `No se puede desactivar la presentación "${presentation.name}": está incluida en ${promotions}. Quitala de ${promotionNames.length === 1 ? 'la promoción' : 'las promociones'} antes de continuar.`,
+            `No se puede ocultar la presentación "${presentation.name}": está incluida en ${promotions}. Quitala de ${promotionNames.length === 1 ? 'la promoción' : 'las promociones'} antes de continuar.`,
           );
           return;
         }
@@ -448,8 +448,8 @@ export async function mountProductPresentations(
         const activeCount = presentations.filter((entry) => entry.is_active).length;
         const message =
           activeCount === 1
-            ? `¿Desactivar la presentación "${presentation.name}"? Es la última activa: el producto dejará de verse en el sitio.`
-            : `¿Desactivar la presentación "${presentation.name}"? Dejará de venderse hasta que la reactives.`;
+            ? `¿Ocultar la presentación "${presentation.name}"? Es la última activa: el producto dejará de verse en el sitio.`
+            : `¿Ocultar la presentación "${presentation.name}"? Dejará de venderse hasta que la vuelvas a mostrar.`;
         if (!window.confirm(message)) return;
       }
 

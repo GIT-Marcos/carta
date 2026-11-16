@@ -183,14 +183,14 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
     if (normalizeError && listErrorBox) showMessage(listErrorBox, normalizeError);
   }
 
-  /** Desactivar desde el menú de fila: misma semántica y mensaje que el
-      toggle del editor (is_active + is_available en falso). Activar queda
+  /** Ocultar desde el menú de fila: misma semántica y mensaje que el
+      toggle del editor (is_active + is_available en falso). Mostrar queda
       en el editor: ahí viven los guardas (presentación activa y mínimos de
-      opciones) que evitan activar un producto que el sitio no puede vender. */
+      opciones) que evitan mostrar un producto que el sitio no puede vender. */
   async function deactivateProduct(product: Product): Promise<void> {
     if (
       !confirmDelete(
-        `¿Desactivar "${product.name}"? Dejará de verse en el sitio. Las presentaciones, opciones e imagen se conservan.`,
+        `¿Ocultar "${product.name}"? Dejará de verse en el sitio. Las presentaciones, opciones e imagen se conservan.`,
       )
     ) {
       return;
@@ -420,11 +420,11 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
       },
     ];
     if (row.product.is_active) {
-      // Solo filas activas: activar exige los guardas del editor
+      // Solo filas activas: mostrar exige los guardas del editor
       // (presentación activa y mínimos de opciones).
       items.push({
-        label: 'Desactivar',
-        ariaLabel: `Desactivar producto ${row.product.name}`,
+        label: 'Ocultar',
+        ariaLabel: `Ocultar producto ${row.product.name}`,
         icon: x,
         onSelect: () => void deactivateProduct(row.product),
       });

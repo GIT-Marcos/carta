@@ -63,7 +63,7 @@ export interface CrudConfig<TEntity extends CrudEntity, TPayload> {
   confirmDeactivate?(entity: TEntity): string;
   /** Confirm opcional antes de setAvailability (patrón de confirmDeactivate):
       null/undefined → sin confirm. Implementar solo donde el cambio tiene
-      impacto derivado (categorías); devolver null al reactivar. */
+      impacto derivado (categorías); devolver null al volver a mostrar. */
   confirmAvailability?(entity: TEntity, available: boolean): string | null;
   save?(args: CrudSaveArgs<TEntity, TPayload>): Promise<boolean | void>;
   errorContext?: AppErrorContext;
@@ -125,8 +125,8 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
       if (entity.is_active) {
         items.push(
           {
-            label: 'Desactivar',
-            ariaLabel: `Desactivar ${entityName}`,
+            label: 'Ocultar',
+            ariaLabel: `Ocultar ${entityName}`,
             icon: x,
             onSelect: () => void deactivate(entity),
           },
@@ -141,8 +141,8 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
         );
       } else if (config.canActivate?.(entity) == null) {
         items.push({
-          label: 'Activar',
-          ariaLabel: `Activar ${entityName}`,
+          label: 'Mostrar',
+          ariaLabel: `Mostrar ${entityName}`,
           icon: check,
           onSelect: () => void activate(entity),
         });

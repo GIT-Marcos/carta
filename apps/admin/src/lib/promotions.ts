@@ -235,10 +235,10 @@ function readPromotionItems(container: ParentNode): ItemInput[] {
 function presentationLabel(presentation: Presentation, product: Product | undefined): string {
   const productName = product?.name ?? 'Producto eliminado';
   const states: string[] = [];
-  if (!presentation.is_active) states.push('(inactiva)');
+  if (!presentation.is_active) states.push('(oculta)');
   else if (!presentation.is_available) states.push('(no disponible)');
   if (product) {
-    if (!product.is_active) states.push('(producto inactivo)');
+    if (!product.is_active) states.push('(producto oculto)');
     else if (!product.is_available) states.push('(producto no disponible)');
   }
   const suffix = states.length > 0 ? ` ${states.join(' ')}` : '';
@@ -360,7 +360,7 @@ export async function mountPromotions(root: HTMLElement, ctx: AppContext): Promi
           lines: [
             'Disponible: activa y vendible hoy.',
             'No disponible: fuera de sus días o con ítems no vendibles.',
-            'Oculto: desactivada o con componentes ocultos.',
+            'Oculto: la ocultaste o alguna de sus presentaciones está oculta.',
             'Borrador: sin ítems todavía.',
           ],
         },
@@ -416,7 +416,7 @@ export async function mountPromotions(root: HTMLElement, ctx: AppContext): Promi
       ...readState(form),
     }),
     canActivate: (promotion) =>
-      promotion.itemCount === 0 ? 'Agregá al menos un ítem para activar.' : null,
+      promotion.itemCount === 0 ? 'Agregá al menos un ítem para mostrarla.' : null,
     errorContext: 'promotion-save',
     save: async ({ form, entity, businessId: bid, payload }) => {
       const priceControl = form.elements.namedItem('price');

@@ -267,7 +267,7 @@ export async function mountProductOptions(
       labeledField('Nombre', name),
       labeledField('Mínimo a elegir (0 = opcional)', numberInput('min_select', group?.min_select ?? 0, 0, '1', MAX_SELECT)),
       labeledField('Máximo a elegir (vacío = sin límite)', max),
-      h('p', { class: 'hint' }, 'El mínimo puede superar la cantidad de opciones cargadas; se valida al activar el producto.'),
+      h('p', { class: 'hint' }, 'El mínimo puede superar la cantidad de opciones cargadas; se valida al mostrarlo.'),
       formActions(),
     );
     const dialog = showFormDialog(group ? 'Editar grupo' : 'Nuevo grupo', form);
@@ -308,7 +308,7 @@ export async function mountProductOptions(
         deps?.isProductActive() === true && minValue > currentCount;
       if (willViolateMin) {
         const confirmed = confirmDelete(
-          `El mínimo (${minValue}) supera las opciones cargadas del grupo "${nameValue}" (hay ${currentCount}): eso bloquea "Agregar al carrito" en el sitio, así que el producto se desactivará. ¿Guardar igual?`,
+          `El mínimo (${minValue}) supera las opciones cargadas del grupo "${nameValue}" (hay ${currentCount}): eso bloquea "Agregar al carrito" en el sitio, así que el producto se ocultará. ¿Guardar igual?`,
         );
         if (!confirmed) return;
       }
@@ -352,7 +352,7 @@ export async function mountProductOptions(
       } catch (error) {
         console.error('[admin:option-group-save]', error);
         const context = productDeactivated
-          ? 'El producto quedó desactivado; el grupo no se guardó. '
+          ? 'El producto quedó oculto; el grupo no se guardó. '
           : '';
         showFormError(form, `${context}${formatError(error, 'option-group-save')}`);
         submitting = false;
@@ -452,7 +452,7 @@ export async function mountProductOptions(
     const willViolateMin = deps?.isProductActive() === true && !!group && group.min_select > remaining;
     if (willViolateMin) {
       const confirmed = confirmDelete(
-        `Borrar la opción "${option.name}" dejará el grupo "${group.name}" con menos opciones que su mínimo (${group.min_select}): esto desactivará el producto. ¿Borrar igual?`,
+        `Borrar la opción "${option.name}" dejará el grupo "${group.name}" con menos opciones que su mínimo (${group.min_select}): esto ocultará el producto. ¿Borrar igual?`,
       );
       if (!confirmed) return;
       let failure: string | null = null;

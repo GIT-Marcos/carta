@@ -10,7 +10,7 @@ export interface CategoryStatus {
 
 export function getCategoryStatus(category: Category): CategoryStatus {
   if (!category.is_active) {
-    return { kind: 'hidden', label: 'Oculto', reasons: ['Categoría inactiva'] };
+    return { kind: 'hidden', label: 'Oculto', reasons: ['Categoría oculta'] };
   }
 
   if (!category.is_available) {

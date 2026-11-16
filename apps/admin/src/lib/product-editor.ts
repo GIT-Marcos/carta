@@ -82,9 +82,9 @@ export async function mountProductEditor(
   }
 
   /* El toggle de disponibilidad es un botón de acción inmediata junto a
-     Desactivar: escribe el flag al instante (update targeteado, no pisa
+     Ocultar: escribe el flag al instante (update targeteado, no pisa
      campos del form sin guardar). Habilitado solo con producto activo
-     (incluye Borradores: prepara la venta antes de activar); oculto →
+     (incluye Borradores: prepara la venta antes de mostrarlo); oculto →
      disabled con el porqué. */
   function updateAvailability(): void {
     if (!current || !availabilityButton) return;
@@ -96,7 +96,7 @@ export async function mountProductEditor(
     );
     availabilityButton.disabled = !current.is_active;
     availabilityButton.title = !current.is_active
-      ? 'Activá el producto para poder marcarlo disponible.'
+      ? 'Mostrá el producto para poder marcarlo disponible.'
       : current.is_available
         ? 'Seguirá visible en el sitio, con el aviso.'
         : 'Vuelve a venderlo; el producto sigue visible con el aviso.';
@@ -116,7 +116,7 @@ export async function mountProductEditor(
   function applyProductRow(row: Product): void {
     current = row;
     if (titleEl) titleEl.textContent = row.name;
-    if (publishButton) publishButton.textContent = row.is_active ? 'Desactivar' : 'Activar';
+    if (publishButton) publishButton.textContent = row.is_active ? 'Ocultar' : 'Mostrar';
     paintStatus();
     updateAvailability();
   }
@@ -142,7 +142,7 @@ export async function mountProductEditor(
 
     if (current.is_active) {
       const confirmed = window.confirm(
-        `¿Desactivar "${current.name}"? Dejará de verse en el sitio. Las presentaciones, opciones e imagen se conservan.`,
+        `¿Ocultar "${current.name}"? Dejará de verse en el sitio. Las presentaciones, opciones e imagen se conservan.`,
       );
       if (!confirmed) return;
       try {
@@ -155,7 +155,7 @@ export async function mountProductEditor(
           .single();
         if (error) throw error;
         applyProductRow(data as Product);
-        setNotice('Producto desactivado.');
+        setNotice('Producto oculto.');
         setActionError(null);
       } catch (error) {
         console.error('[admin:product-save]', error);
@@ -167,7 +167,7 @@ export async function mountProductEditor(
     if (!(await loadProductPresentations())) return;
 
     if (!hasActivePresentation(productPresentations)) {
-      setActionError('Agregá al menos una presentación activa antes de activar.');
+      setActionError('Agregá al menos una presentación activa antes de mostrarlo.');
       return;
     }
 
@@ -186,7 +186,7 @@ export async function mountProductEditor(
         .single();
       if (error) throw error;
       applyProductRow(data as Product);
-      setNotice('Producto activado. Marcá Disponible para venderlo.');
+      setNotice('Producto activo. Marcá Disponible para venderlo.');
       setActionError(null);
     } catch (error) {
       console.error('[admin:product-save]', error);
@@ -298,7 +298,7 @@ export async function mountProductEditor(
 
     if (current) {
       titleEl.textContent = current.name;
-      publishButton!.textContent = current.is_active ? 'Desactivar' : 'Activar';
+      publishButton!.textContent = current.is_active ? 'Ocultar' : 'Mostrar';
       paintStatus();
     } else {
       titleEl.textContent = 'Nuevo producto';
@@ -451,7 +451,7 @@ export async function mountProductEditor(
         isProductActive: () => current?.is_active ?? false,
         onProductDeactivated: (row) => {
           applyProductRow(row);
-          setNotice('Producto desactivado.');
+          setNotice('Producto oculto.');
         },
         onShortfallsChanged: (motivos) => {
           optionShortfallMotivos = motivos;

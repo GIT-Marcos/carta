@@ -31,7 +31,7 @@ interface CategoryPayload {
 export interface CategoryRow extends Category {
   productCount: number;
   /** Productos que se ven hoy (activos con ≥1 presentación activa): los que
-      dejarán de verse al desactivar la categoría. */
+      dejarán de verse al ocultar la categoría. */
   visibleCount: number;
   /** Productos en venta hoy (activos, disponibles, con ≥1 presentación activa
       y disponible): los que dejarán de venderse al no disponer la categoría. */
@@ -233,7 +233,7 @@ export async function mountCategories(root: HTMLElement, ctx: AppContext): Promi
           : n === 1
             ? 'Dejará de verse 1 producto.'
             : `Dejarán de verse ${n} productos.`;
-      return `¿Desactivar la categoría "${category.name}"? ${affected}`;
+      return `¿Ocultar la categoría "${category.name}"? ${affected}`;
     },
     confirmAvailability: (category, available) => {
       if (available) return null;
