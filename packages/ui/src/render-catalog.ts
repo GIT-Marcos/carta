@@ -111,7 +111,11 @@ function productCard(catalogProduct: CatalogProduct, options: RenderOptions): HT
   const description = product.description?.trim();
   if (description) {
     card.append(
-      h('p', { class: 'card__description card__description--clamp' }, description),
+      h(
+        'span',
+        { class: 'card__description-wrap' },
+        h('span', { class: 'card__description card__description--clamp' }, description),
+      ),
     );
   }
 
@@ -195,7 +199,13 @@ function promotionCard(
   }
   card.append(name);
   if (promotion.description) {
-    card.append(h('p', { class: 'card__description' }, promotion.description));
+    card.append(
+      h(
+        'span',
+        { class: 'card__description-wrap' },
+        h('span', { class: 'card__description' }, promotion.description),
+      ),
+    );
   }
   if (items.length > 0) {
     const includes = h('div', { class: 'promotion-items' });

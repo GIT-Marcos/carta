@@ -263,12 +263,13 @@
 
   /* Separador sólido de filete bajo la descripción (solo dentro de la card:
      el detalle reusa .card__description en el modal y ahí no aplica). El
-     borde va en el propio elemento — no en ::after — porque el clamp de
-     -webkit-box puede recortar pseudo-elementos. El aire propio evita que
-     el texto pegue al filete. */
-  .card .card__description {
-    border-bottom: 1px solid var(--color-border);
+     borde y el aire viven en un wrapper: con -webkit-line-clamp, overflow
+     recorta en el padding box y un padding-bottom en el propio elemento
+     dejaría ver (y cortar) la franja superior de la línea siguiente. */
+  .card__description-wrap {
+    display: block;
     padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--color-border);
   }
 
   .card__description--clamp {
