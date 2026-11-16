@@ -159,7 +159,7 @@ export function mountCatalogFilters(
     h(
       'p',
       { class: 'filters-dialog__price-hint', id: 'catalog-price-hint' },
-      'Filtra por el precio “desde” que muestra cada producto.',
+      'Filtra por el precio mínimo que muestra cada producto.',
     ),
   );
   const priceMin = makePriceField('Desde', 'catalog-price-min');

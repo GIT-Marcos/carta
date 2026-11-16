@@ -92,7 +92,12 @@ export function openProductDetail(
   }
 
   const chips = h('div', { class: 'chips' });
-  for (const presentation of presentations) {
+  // Mismo orden que la card (ascendente por precio): solo display, los
+  // objetos son los mismos así que `selected` por disponibilidad intacto.
+  const ordered = [...presentations].sort(
+    (a, b) => Number(a.price) - Number(b.price) || a.id - b.id,
+  );
+  for (const presentation of ordered) {
     const chip = h('button', { class: 'chip', type: 'button' }, presentation.name);
     if (presentation === selected) chip.classList.add('chip--active');
     if (!presentation.is_available) chip.disabled = true;

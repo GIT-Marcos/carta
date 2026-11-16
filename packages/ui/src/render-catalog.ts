@@ -7,7 +7,6 @@ import {
   indexCatalog,
   isAvailableToday,
   isCategoryUnavailable,
-  minPresentationPrice,
 } from '@carta/core';
 import type {
   Catalog,
@@ -130,20 +129,17 @@ function productCard(catalogProduct: CatalogProduct, options: RenderOptions): HT
     card.append(tags);
   }
 
-  const basePrice = formatPrice(minPresentationPrice(catalogProduct));
   const foot = h('div', { class: 'card__foot' });
-  foot.append(
-    h(
-      'span',
-      { class: 'card__price' },
-      presentations.length > 1 ? `desde ${basePrice}` : basePrice,
-    ),
-  );
 
   // La lista siempre se renderiza: el nombre de la presentación (unidad,
   // porción, tamaño) es la información de compra, exista o no elección.
+  // El precio vive en cada fila (orden ascendente): sin monto titular que
+  // duplique el mínimo.
   const list = h('ul', { class: 'presentations' });
-  for (const presentation of presentations) {
+  const sorted = [...presentations].sort(
+    (a, b) => Number(a.price) - Number(b.price) || a.id - b.id,
+  );
+  for (const presentation of sorted) {
     const item = h('li', {
       class: presentation.is_available
         ? 'presentations__item'

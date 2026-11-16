@@ -78,16 +78,21 @@ foot son obligatorios, el resto opcional):
    del detalle).
 4. **Tags** `.tags`: etiquetas dietarias `.tag` y alérgenos `.tag--allergen`
    precedidos por el label `.tags__label` "Contiene:".
-5. **Foot** `.card__foot` pinned (`margin-top:auto`): precio y opciones
-   viven al fondo de la fila, alineados entre cards de alturas distintas;
-   `gap` interno igual al de la card. En promos, el bloque
+5. **Foot** `.card__foot` pinned (`margin-top:auto`): la lista de
+   presentaciones con sus precios vive al fondo de la fila, alineada entre
+   cards de alturas distintas; `gap` interno igual al de la card. Sin monto
+   titular: el precio vive en cada fila. En promos, el bloque
    `.promotion-items` ("Incluye", siempre visible si hay ítems) va entre
    el cuerpo y el foot.
 
 **Copy rules** (sobre datos existentes, sin campos nuevos):
 
-- `desde` solo cuando hay que elegir (`presentations.length > 1`);
-  producto de una presentación: precio simple.
+- Sin monto titular ni prefijo ("desde"): el precio de la card vive
+  exclusivamente en las filas de presentaciones.
+- Lista de presentaciones siempre ascendente por precio (comparador
+  numérico; empate conserva el orden por `id`). Las no-disponibles se
+  ordenan igual, con su tachado/pill intactos. Single: sin orden que
+  aplicar.
 - La lista siempre se renderiza: el nombre de la presentación (unidad,
   porción, tamaño) es la información de compra, haya o no elección.
 - "Contiene:" es exclusivamente el label de alérgenos; las etiquetas
@@ -99,9 +104,10 @@ foot son obligatorios, el resto opcional):
 
 **Estados:**
 
-- Single disponible: precio simple en foot + su presentación en la lista.
+- Single disponible: su presentación con precio en el foot, sin monto
+  titular.
 - Single no-disponible: pill "No disponible" + card en grises +
-  presentación tachada en la lista.
+  presentación tachada en el foot.
 - Multi: lista con cada presentación y su precio; las no-disponibles van
   tachadas (en el demo, con leaders punteados).
 - Promo vendible: foot con Antes/Ahora (o precio simple) + badge de días.
