@@ -371,6 +371,33 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* Columna centrada: tabular-nums para que los precios sigan alineando
+     sus dígitos aunque el texto vaya al centro. */
+  .table .table__cell--center {
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Acciones a la derecha en todas las tablas: coherente con las cards
+     mobile, donde la fila de acciones ya va al borde derecho. El
+     text-align alinea el header; el flex del .table__actions no obedece
+     text-align, así que se empaqueta al final. */
+  .table .table__cell--actions {
+    width: 7rem;
+    text-align: right;
+  }
+
+  .table .table__cell--actions .table__actions {
+    justify-content: flex-end;
+  }
+
+  /* Presentaciones: ancho emparejado de las columnas centrales (Precio,
+     Disponible, Oculta) — igual entre sí y acotado (cabe el precio máximo
+     99.999.999 con su padding); Nombre absorbe el resto del ancho. */
+  .table--presentaciones .table__cell--center {
+    width: 7.5rem;
+  }
+
   .table .table__primary {
     color: var(--color-text);
     font-size: var(--font-size-md);
@@ -994,6 +1021,15 @@
     font-size: var(--font-size-sm);
   }
 
+  /* Alta/edición de presentaciones. --control-height replica la caja del
+     input (padding --space-2 ×2 + línea 1.5 + borde de 1px) para que el
+     checkbox y los botones midan lo mismo: la línea de controls queda
+     alineada con los inputs en toda la grilla. */
+  .presentation-add,
+  .presentation-edit {
+    --control-height: 2.625rem;
+  }
+
   .presentation-add {
     display: grid;
     grid-template-columns: minmax(10rem, 2fr) minmax(7rem, 1fr) auto auto;
@@ -1002,6 +1038,13 @@
     margin-bottom: var(--space-4);
   }
 
+  .presentation-add .checkbox-field,
+  .presentation-add .btn {
+    height: var(--control-height);
+  }
+
+  .presentation-add .field,
+  .presentation-edit .field,
   .presentation-add .checkbox-field,
   .presentation-edit .checkbox-field {
     margin-bottom: 0;
@@ -1012,6 +1055,11 @@
     grid-template-columns: minmax(10rem, 2fr) minmax(7rem, 1fr) auto auto;
     align-items: end;
     gap: var(--space-3);
+  }
+
+  .presentation-edit .checkbox-field,
+  .presentation-edit .table__actions .btn {
+    height: var(--control-height);
   }
 
   .qr {
@@ -1330,6 +1378,16 @@
 
     .table tbody tr:has(> .table__cell--name) > .table__cell--numeric {
       text-align: left;
+    }
+
+    .table tbody tr:has(> .table__cell--name) > .table__cell--center {
+      text-align: left;
+    }
+
+    /* En cards el td es item del grid de la card: el ancho emparejado de
+       las columnas centrales es solo de la vista tabla (desktop). */
+    .table--presentaciones .table__cell--center {
+      width: auto;
     }
 
     .table tbody tr:has(> .table__cell--name) > .table__cell--numeric .table__summary {

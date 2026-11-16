@@ -71,7 +71,7 @@ export interface ColumnHint {
 export interface TableColumn {
   label: string;
   className?: string;
-  align?: 'start' | 'end';
+  align?: 'start' | 'center' | 'end';
   hint?: ColumnHint;
 }
 
@@ -91,6 +91,8 @@ export interface TableOptions {
   columns: TableColumn[];
   rows: TableCell[][];
   rowHeader?: boolean;
+  /** Clase extra de la tabla (p.ej. table--presentaciones para anchos). */
+  tableClass?: string;
 }
 
 // Una celda colspan (fila de edición in-place) atraviesa columnas: no hereda
@@ -100,6 +102,7 @@ function cellClass(column: TableColumn | undefined, cell?: TableCell): string | 
   const classes = [
     inColumn ? column?.className : undefined,
     cell?.className,
+    inColumn && column?.align === 'center' ? 'table__cell--center' : undefined,
     inColumn && column?.align === 'end' ? 'table__cell--numeric' : undefined,
   ].filter((value): value is string => Boolean(value));
   return classes.length > 0 ? classes.join(' ') : undefined;
@@ -174,7 +177,7 @@ export function columnHint(hint: ColumnHint): DocumentFragment {
 }
 
 export function createTable(options: TableOptions): DocumentFragment {
-  const table = h('table', { class: 'table' });
+  const table = h('table', { class: options.tableClass ? `table ${options.tableClass}` : 'table' });
 
   const thead = h('thead');
   const headRow = h('tr');

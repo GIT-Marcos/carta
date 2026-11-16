@@ -264,13 +264,14 @@ export async function mountProductPresentations(
           // matchea las reglas de .table del container query.
           columns: [
             { label: 'Nombre', className: 'table__cell--name' },
-            { label: 'Precio', className: 'table__cell--summary', align: 'end' },
-            { label: 'Disponible', className: 'table__cell--summary' },
-            { label: 'Oculta', className: 'table__cell--summary' },
+            { label: 'Precio', className: 'table__cell--summary', align: 'center' },
+            { label: 'Disponible', className: 'table__cell--summary', align: 'center' },
+            { label: 'Oculta', className: 'table__cell--summary', align: 'center' },
             { label: 'Acciones', className: 'table__cell--actions' },
           ],
           rows,
           rowHeader: true,
+          tableClass: 'table--presentaciones',
         }),
       ),
     );
