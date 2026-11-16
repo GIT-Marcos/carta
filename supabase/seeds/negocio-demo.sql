@@ -1,4 +1,4 @@
--- Seed manual del negocio demo (escaparate "Forno de Barrio").
+-- Seed manual del negocio demo (escaparate "Bodegón de barrio").
 --
 -- Target: public.businesses.slug = 'negocio-demo'. Es idempotente: upsert por claves naturales.
 --
@@ -22,6 +22,7 @@ declare
   v_promo_combo bigint;
   v_promo_empanadas bigint;
   v_promo_familiar bigint;
+  v_promo_bodegon bigint;
 begin
   -- ── Negocio ────────────────────────────────────────────
   -- site_url y logo_path solo se setean en el alta; el update no los toca.
@@ -30,7 +31,7 @@ begin
   insert into public.businesses (slug, name, whatsapp, instagram, site_url, address, locality)
   values (
     'negocio-demo',
-    'Forno de Barrio',
+    'Bodegón de barrio',
     '+5491122334455',
     'clientedemo',
     'https://carta-demo.pages.dev',
@@ -56,7 +57,7 @@ begin
     ('Entradas', 'Para empezar: opciones para compartir o individuales.'),
     ('Pizzas', 'Pizzas de masa artesanal, al molde y a la piedra.'),
     ('Empanadas', 'Empanadas caseras por unidad, media docena o docena.'),
-    ('Bebidas', 'Bebidas frías para acompañar el pedido.'),
+    ('Bebidas', 'Bebidas para acompañar el pedido.'),
     ('Postres', 'Postres caseros para cerrar la mesa.')
   ) as c(name, description)
   on conflict (business_id, name) do update
@@ -140,7 +141,25 @@ begin
      array['vegetariano']::text[], array['lacteos', 'huevo']::text[]),
     ('Postres', 'Helado de almendras',
      'Helado artesanal de almendras tostadas.',
-     array['vegetariano']::text[], array['lacteos', 'frutos_secos']::text[])
+     array['vegetariano']::text[], array['lacteos', 'frutos_secos']::text[]),
+    ('Entradas', 'Rabas',
+     'Rabas de calamar rebozadas, con alioli de limón.',
+     array[]::text[], array['gluten', 'huevo', 'mariscos']::text[]),
+    ('Entradas', 'Tortilla de papas',
+     'Tortilla de papa y cebolla, jugosa por dentro.',
+     array['vegetariano']::text[], array['huevo']::text[]),
+    ('Pizzas', 'Calabresa',
+     'Muzzarella, salame calabrés y morrón asado.',
+     array[]::text[], array['gluten', 'lacteos']::text[]),
+    ('Empanadas', 'Roquefort',
+     'Roquefort y cebolla caramelizada en masa casera.',
+     array['vegetariano']::text[], array['gluten', 'lacteos']::text[]),
+    ('Bebidas', 'Vino de la casa',
+     'Vino tinto de la casa, por copa o botella.',
+     array[]::text[], array['sulfitos']::text[]),
+    ('Postres', 'Queso y dulce',
+     'Queso fresco con dulce de batata o membrillo.',
+     array['vegetariano']::text[], array['lacteos']::text[])
   ) as p(category_name, name, description, dietary_tags, allergens)
   join public.categories c
     on c.business_id = v_business_id and c.name = p.category_name
@@ -215,7 +234,21 @@ begin
     ('Flan casero', '1/2 kg', 13800.00, 52),
     ('Helado de almendras', 'Porción', 4600.00, 53),
     ('Helado de almendras', '1/4 kg', 10500.00, 54),
-    ('Helado de almendras', '1/2 kg', 19800.00, 55)
+    ('Helado de almendras', '1/2 kg', 19800.00, 55),
+    ('Rabas', 'Media ración', 7900.00, 56),
+    ('Rabas', 'Ración', 11900.00, 57),
+    ('Tortilla de papas', 'Porción', 4200.00, 58),
+    ('Tortilla de papas', 'Entera', 7600.00, 59),
+    ('Calabresa', 'Individual', 8200.00, 60),
+    ('Calabresa', 'Mediana', 12400.00, 61),
+    ('Calabresa', 'Grande', 16000.00, 62),
+    ('Roquefort', 'Unidad', 1400.00, 63),
+    ('Roquefort', 'Media docena', 7900.00, 64),
+    ('Roquefort', 'Docena', 15200.00, 65),
+    ('Vino de la casa', 'Copa', 3500.00, 66),
+    ('Vino de la casa', 'Botella', 9800.00, 67),
+    ('Queso y dulce', 'Porción', 3600.00, 68),
+    ('Queso y dulce', 'Tabla', 6400.00, 69)
   ) as x(product_name, presentation_name, price, position)
   join public.products pr
     on pr.business_id = v_business_id and pr.name = x.product_name
@@ -354,6 +387,26 @@ begin
       is_available = excluded.is_available
   returning id into v_promo_familiar;
 
+  insert into public.promotions (
+    business_id, name, description, days, price, is_active, is_available
+  )
+  values (
+    v_business_id,
+    'combo bodegón para dos (rabas + tortilla + vino)',
+    'Una ración de rabas, una tortilla entera y una botella de vino de la casa.',
+    '{}'::integer[],
+    24900.00,
+    false,
+    false
+  )
+  on conflict (business_id, name) do update
+  set description = excluded.description,
+      days = excluded.days,
+      price = excluded.price,
+      is_active = excluded.is_active,
+      is_available = excluded.is_available
+  returning id into v_promo_bodegon;
+
   -- Combo: Muzzarella grande + Napolitana grande + Gaseosa 1,5 L.
   delete from public.promotion_items
   where business_id = v_business_id and promotion_id = v_promo_combo;
@@ -418,11 +471,32 @@ begin
    and pn.product_id = pr.id
    and pn.name = x.presentation_name;
 
+  -- Bodegón: Rabas ración + tortilla entera + vino botella.
+  delete from public.promotion_items
+  where business_id = v_business_id and promotion_id = v_promo_bodegon;
+
+  insert into public.promotion_items (
+    promotion_id, presentation_id, quantity, business_id
+  )
+  select
+    v_promo_bodegon, pn.id, x.quantity, v_business_id
+  from (values
+    ('Rabas', 'Ración', 1),
+    ('Tortilla de papas', 'Entera', 1),
+    ('Vino de la casa', 'Botella', 1)
+  ) as x(product_name, presentation_name, quantity)
+  join public.products pr
+    on pr.business_id = v_business_id and pr.name = x.product_name
+  join public.presentations pn
+    on pn.business_id = v_business_id
+   and pn.product_id = pr.id
+   and pn.name = x.presentation_name;
+
   update public.promotions
   set is_active = true,
       is_available = true
   where business_id = v_business_id
-    and id in (v_promo_combo, v_promo_empanadas, v_promo_familiar);
+    and id in (v_promo_combo, v_promo_empanadas, v_promo_familiar, v_promo_bodegon);
 
   -- ── Horarios ───────────────────────────────────────────
   -- Reemplaza la semana del demo: martes a domingo, dos turnos; lunes cerrado.
@@ -458,6 +532,8 @@ begin
     ('Provoleta', 0),
     ('Bastones de muzzarella', 1),
     ('Papas rústicas con cheddar y panceta', 2),
+    ('Rabas', 3),
+    ('Tortilla de papas', 4),
     ('Muzzarella', 0),
     ('Napolitana', 1),
     ('Fugazzeta', 2),
@@ -465,18 +541,22 @@ begin
     ('Vegetariana', 4),
     ('Diavola', 5),
     ('Sin TACC', 6),
+    ('Calabresa', 7),
     ('Carne cortada a cuchillo', 0),
     ('Pollo', 1),
     ('Jamón y queso', 2),
     ('Humita', 3),
     ('Verdura', 4),
+    ('Roquefort', 5),
     ('Agua', 0),
     ('Gaseosa', 1),
     ('Cerveza artesanal', 2),
     ('Limonada casera', 3),
+    ('Vino de la casa', 4),
     ('Tiramisú', 0),
     ('Flan casero', 1),
-    ('Helado de almendras', 2)
+    ('Helado de almendras', 2),
+    ('Queso y dulce', 3)
   ) as v(name, ord)
   where p.business_id = v_business_id and p.name = v.name;
 
