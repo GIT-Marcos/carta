@@ -997,7 +997,7 @@
   .presentation-add {
     display: grid;
     grid-template-columns: minmax(10rem, 2fr) minmax(7rem, 1fr) auto auto;
-    align-items: center;
+    align-items: end;
     gap: var(--space-3);
     margin-bottom: var(--space-4);
   }
@@ -1007,17 +1007,10 @@
     margin-bottom: 0;
   }
 
-  .presentation-row {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
   .presentation-edit {
     display: grid;
     grid-template-columns: minmax(10rem, 2fr) minmax(7rem, 1fr) auto auto;
-    align-items: center;
+    align-items: end;
     gap: var(--space-3);
   }
 

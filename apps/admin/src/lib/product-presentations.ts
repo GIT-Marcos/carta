@@ -1,13 +1,15 @@
 import { formatPrice } from '@carta/core';
 import { formatError } from './errors';
-import { checkboxField, numberInput, textInput } from './form';
+import { checkboxField, labeledField, numberInput, textInput } from './form';
 import { MAX_PRICE } from './limits';
 import { supabase } from './supabase';
+import { tableActions } from './table-cells';
+import type { TableActionItem } from './table-cells';
 import { h, clear, confirmDelete, columnHint, createTable, message, showMessage } from './ui';
 import type { TableCell } from './ui';
 import { listPresentations } from './presentations';
 import type { Product, Presentation } from './types';
-import { createIcon, check, pencil, plus, trash, x } from '@carta/ui/icons';
+import { alert, check, createIcon, plus, trash, x } from '@carta/ui/icons';
 
 const PRESETS = ['Unidad', 'Docena', 'Chica', 'Mediana', 'Grande', 'Simple', 'Doble', '250 g', '500 g', '1 kg'];
 
@@ -57,10 +59,12 @@ export async function mountProductPresentations(
   const newName = textInput('new-name', null);
   newName.dataset.field = 'new-name';
   newName.setAttribute('aria-label', 'Nombre de la nueva presentación');
+  newName.required = true;
 
   const newPrice = numberInput('new-price', null, 0, '1', MAX_PRICE);
   newPrice.dataset.field = 'new-price';
   newPrice.setAttribute('aria-label', 'Precio de la nueva presentación');
+  newPrice.required = true;
 
   const newAvailableField = checkboxField('new-available', 'Disponible', true);
   const newAvailable = newAvailableField.querySelector('input');
@@ -68,6 +72,9 @@ export async function mountProductPresentations(
     newAvailable.dataset.field = 'new-available';
     newAvailable.setAttribute('aria-label', 'Nueva presentación disponible');
   }
+
+  const newNameField = labeledField('Nombre', newName);
+  const newPriceField = labeledField('Precio', newPrice);
 
   const chips = h('div', { class: 'preset-chips' });
   for (const preset of PRESETS) {
@@ -90,8 +97,8 @@ export async function mountProductPresentations(
   const addRow = h(
     'div',
     { class: 'presentation-add' },
-    newName,
-    newPrice,
+    newNameField,
+    newPriceField,
     newAvailableField,
     addButton,
   );
@@ -126,63 +133,57 @@ export async function mountProductPresentations(
   }
 
   function readRow(presentation: Presentation): TableCell[] {
-    const label = h(
-      'div',
-      { class: 'presentation-row' },
-      // .table__primary: el th de fila hereda muted/sm de .table th; el nombre
-      // marca la jerarquía como en las demás tablas.
-      h('span', { class: 'table__primary' }, presentation.name),
-    );
-    if (!presentation.is_active) {
-      label.append(h('span', { class: 'state-badge state-badge--hidden' }, 'Inactiva'));
-    }
+    // .table__primary: el th de fila hereda muted/sm de .table th; el nombre
+    // marca la jerarquía como en las demás tablas.
+    const label = h('span', { class: 'table__primary' }, presentation.name);
 
-    const actions = h('div', { class: 'table__actions' });
-    const edit = h(
-      'button',
+    const items: TableActionItem[] = [
       {
-        class: 'btn btn--link',
-        type: 'button',
-        'aria-label': `Editar presentación ${presentation.name}`,
+        // "Marcar disponible" en una oculta no tiene efecto visible: disabled
+        // con el porqué. "Marcar no disponible" siempre tiene efecto.
+        label: presentation.is_available ? 'Marcar no disponible' : 'Marcar disponible',
+        ariaLabel: presentation.is_available
+          ? `Marcar no disponible la presentación ${presentation.name}`
+          : `Marcar disponible la presentación ${presentation.name}`,
+        icon: presentation.is_available ? alert : check,
+        disabled: !presentation.is_available && !presentation.is_active,
+        title:
+          !presentation.is_available && !presentation.is_active
+            ? 'Activá la presentación para poder marcarla disponible.'
+            : undefined,
+        onSelect: () => void setPresentationAvailability(presentation, !presentation.is_available),
       },
-      createIcon(pencil),
-      h('span', {}, 'Editar'),
-    );
-    edit.addEventListener('click', () => {
-      clearError();
-      editingId = presentation.id;
-      focusEdit = true;
-      renderBody();
+      {
+        label: presentation.is_active ? 'Desactivar' : 'Activar',
+        ariaLabel: `${presentation.is_active ? 'Desactivar' : 'Activar'} presentación ${presentation.name}`,
+        icon: presentation.is_active ? x : check,
+        onSelect: () => void togglePresentation(presentation),
+      },
+      {
+        label: 'Borrar',
+        ariaLabel: `Borrar presentación ${presentation.name}`,
+        icon: trash,
+        danger: true,
+        onSelect: () => void removePresentation(presentation),
+      },
+    ];
+
+    const actions = tableActions({
+      entityName: `presentación ${presentation.name}`,
+      onEdit: () => {
+        clearError();
+        editingId = presentation.id;
+        focusEdit = true;
+        renderBody();
+      },
+      items,
     });
-    const toggleLabel = presentation.is_active ? 'Desactivar' : 'Activar';
-    const toggle = h(
-      'button',
-      {
-        class: 'btn btn--link',
-        type: 'button',
-        'aria-label': `${toggleLabel} presentación ${presentation.name}`,
-      },
-      createIcon(presentation.is_active ? x : check),
-      h('span', {}, toggleLabel),
-    );
-    toggle.addEventListener('click', () => void togglePresentation(presentation));
-    const remove = h(
-      'button',
-      {
-        class: 'btn btn--link btn--danger',
-        type: 'button',
-        'aria-label': `Borrar presentación ${presentation.name}`,
-      },
-      createIcon(trash),
-      h('span', {}, 'Borrar'),
-    );
-    remove.addEventListener('click', () => void removePresentation(presentation));
-    actions.append(edit, toggle, remove);
 
     return [
       { content: label },
       { content: formatPrice(presentation.price) },
       { content: presentation.is_available ? 'Sí' : 'No' },
+      { content: !presentation.is_active ? 'Sí' : 'No' },
       { content: actions },
     ];
   }
@@ -191,10 +192,15 @@ export async function mountProductPresentations(
     const name = textInput('edit-name', presentation.name);
     name.dataset.field = 'edit-name';
     name.setAttribute('aria-label', 'Nombre de la presentación');
+    name.required = true;
 
     const price = numberInput('edit-price', presentation.price, 0, '1', MAX_PRICE);
     price.dataset.field = 'edit-price';
     price.setAttribute('aria-label', 'Precio de la presentación');
+    price.required = true;
+
+    const nameField = labeledField('Nombre', name);
+    const priceField = labeledField('Precio', price);
 
     const availableField = checkboxField('edit-available', 'Disponible', presentation.is_available);
     const available = availableField.querySelector('input');
@@ -222,13 +228,13 @@ export async function mountProductPresentations(
     const editWrap = h(
       'div',
       { class: 'presentation-edit' },
-      name,
-      price,
+      nameField,
+      priceField,
       availableField,
       h('div', { class: 'table__actions' }, save, cancel),
     );
 
-    return [{ content: editWrap, colspan: 4 }];
+    return [{ content: editWrap, colspan: 5 }];
   }
 
   function renderBody(): void {
@@ -260,6 +266,7 @@ export async function mountProductPresentations(
             { label: 'Nombre', className: 'table__cell--name' },
             { label: 'Precio', className: 'table__cell--summary', align: 'end' },
             { label: 'Disponible', className: 'table__cell--summary' },
+            { label: 'Oculta', className: 'table__cell--summary' },
             { label: 'Acciones', className: 'table__cell--actions' },
           ],
           rows,
@@ -448,6 +455,37 @@ export async function mountProductPresentations(
       const { error } = await supabase
         .from('presentations')
         .update({ is_active: !presentation.is_active, is_available: !presentation.is_active })
+        .eq('id', presentation.id)
+        .eq('business_id', businessId);
+      if (error) throw error;
+
+      if (!(await reload())) {
+        await onChanged();
+        return;
+      }
+      focusTable = true;
+      renderBody();
+      await onChanged();
+    } catch (error) {
+      console.error('[admin:presentation-save]', error);
+      showError(formatError(error, 'presentation-save'));
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function setPresentationAvailability(
+    presentation: Presentation,
+    available: boolean,
+  ): Promise<void> {
+    if (busy) return;
+    busy = true;
+    clearError();
+
+    try {
+      const { error } = await supabase
+        .from('presentations')
+        .update({ is_available: available })
         .eq('id', presentation.id)
         .eq('business_id', businessId);
       if (error) throw error;
