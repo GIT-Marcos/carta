@@ -346,6 +346,7 @@ export async function mountPromotions(root: HTMLElement, ctx: AppContext): Promi
     emptyLabel: 'No hay promociones todavía.',
     entityLabel: 'promoción',
     entityPlural: 'promociones',
+    entityArticle: 'la',
     table: TABLE,
     columns: [
       { label: 'Nombre', className: 'table__cell--name' },
@@ -359,7 +360,7 @@ export async function mountPromotions(root: HTMLElement, ctx: AppContext): Promi
           lines: [
             'Disponible: activa y vendible hoy.',
             'No disponible: fuera de sus días o con ítems no vendibles.',
-            'Oculta: desactivada o con componentes ocultos.',
+            'Oculto: desactivada o con componentes ocultos.',
             'Borrador: sin ítems todavía.',
           ],
         },
@@ -457,6 +458,6 @@ export async function mountPromotions(root: HTMLElement, ctx: AppContext): Promi
       if (error) throw error;
     },
     deleteMessage: (promotion) =>
-      `¿Borrar la promoción "${promotion.name}"? Se borrarán sus items.`,
+      `¿Borrar la promoción "${promotion.name}"? Se borrarán sus ítems.`,
   })(root, ctx);
 }

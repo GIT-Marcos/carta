@@ -90,7 +90,7 @@ export async function mountProductPresentations(
     'button',
     { class: 'btn btn--primary', type: 'button' },
     createIcon(plus),
-    h('span', {}, 'Agregar'),
+    h('span', {}, 'Nueva presentación'),
   );
   addButton.addEventListener('click', () => void addPresentation());
 
@@ -243,7 +243,7 @@ export async function mountProductPresentations(
 
     if (presentations.length === 0) {
       body.append(
-        h('p', { class: 'empty' }, 'Sin presentaciones. Agregá al menos una para poder publicar.'),
+        h('p', { class: 'empty' }, 'No hay presentaciones todavía. Agregá al menos una para poder publicar.'),
       );
       return;
     }
@@ -266,12 +266,12 @@ export async function mountProductPresentations(
             { label: 'Nombre', className: 'table__cell--name' },
             { label: 'Precio', className: 'table__cell--summary', align: 'center' },
             { label: 'Disponible', className: 'table__cell--summary', align: 'center' },
-            { label: 'Oculta', className: 'table__cell--summary', align: 'center' },
+            { label: 'Oculto', className: 'table__cell--summary', align: 'center' },
             { label: 'Acciones', className: 'table__cell--actions' },
           ],
           rows,
           rowHeader: true,
-          tableClass: 'table--presentaciones',
+          tableClass: 'table--presentations',
         }),
       ),
     );

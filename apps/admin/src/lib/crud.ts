@@ -46,6 +46,9 @@ export interface CrudConfig<TEntity extends CrudEntity, TPayload> {
   emptyLabel: string;
   entityLabel: string;
   entityPlural: string;
+  /** Artículo de los aria-labels de fila ('la categoría'): los labels
+      llevan artículo completo; el conteo usa entityLabel solo. */
+  entityArticle: string;
   table: string;
   columns: TableColumn[];
   list(businessId: number): Promise<TEntity[]>;
@@ -116,7 +119,7 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
     }
 
     function rowActions(entity: TEntity): HTMLElement {
-      const entityName = `${config.entityLabel} ${entity.name}`;
+      const entityName = `${config.entityArticle} ${config.entityLabel} ${entity.name}`;
       const items: TableActionItem[] = [];
 
       if (entity.is_active) {
@@ -130,8 +133,8 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
           {
             label: entity.is_available ? 'Marcar no disponible' : 'Marcar disponible',
             ariaLabel: entity.is_available
-              ? `Marcar no disponible la ${entityName}`
-              : `Marcar disponible la ${entityName}`,
+              ? `Marcar no disponible ${entityName}`
+              : `Marcar disponible ${entityName}`,
             icon: entity.is_available ? alert : check,
             onSelect: () => void setAvailability(entity, !entity.is_available),
           },

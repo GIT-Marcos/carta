@@ -91,7 +91,7 @@ export interface TableOptions {
   columns: TableColumn[];
   rows: TableCell[][];
   rowHeader?: boolean;
-  /** Clase extra de la tabla (p.ej. table--presentaciones para anchos). */
+  /** Clase extra de la tabla (p.ej. table--presentations para anchos). */
   tableClass?: string;
 }
 

@@ -82,10 +82,10 @@ export function hasActivePresentation(presentations: Presentation[]): boolean {
 export function availabilityBlockerTitle(category: Category | null): string | null {
   if (category == null) return null;
   if (!category.is_active) {
-    return `Disponible cuando la categoría «${category.name}» esté activa.`;
+    return `Disponible cuando la categoría "${category.name}" esté activa.`;
   }
   if (!category.is_available) {
-    return `Disponible cuando la categoría «${category.name}» esté disponible.`;
+    return `Disponible cuando la categoría "${category.name}" esté disponible.`;
   }
   return null;
 }

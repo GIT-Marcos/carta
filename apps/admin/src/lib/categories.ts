@@ -158,6 +158,7 @@ export async function mountCategories(root: HTMLElement, ctx: AppContext): Promi
     emptyLabel: 'No hay categorías todavía.',
     entityLabel: 'categoría',
     entityPlural: 'categorías',
+    entityArticle: 'la',
     table: TABLE,
     columns: [
       { label: 'Nombre', className: 'table__cell--name' },
@@ -170,7 +171,7 @@ export async function mountCategories(root: HTMLElement, ctx: AppContext): Promi
           lines: [
             'Disponible: visible y a la venta.',
             'No disponible: activa, sin venta.',
-            'Oculta: no aparece en el sitio (tampoco sus productos).',
+            'Oculto: no aparece en el sitio (tampoco sus productos).',
             'Si la categoría no está disponible, sus productos dejan de venderse, aunque estén disponibles.',
           ],
         },
@@ -232,7 +233,7 @@ export async function mountCategories(root: HTMLElement, ctx: AppContext): Promi
           : n === 1
             ? 'Dejará de verse 1 producto.'
             : `Dejarán de verse ${n} productos.`;
-      return `¿Desactivar la categoría «${category.name}»? ${affected}`;
+      return `¿Desactivar la categoría "${category.name}"? ${affected}`;
     },
     confirmAvailability: (category, available) => {
       if (available) return null;
@@ -245,7 +246,7 @@ export async function mountCategories(root: HTMLElement, ctx: AppContext): Promi
           : n === 1
             ? '1 producto dejará de venderse mientras esté así.'
             : `${n} productos dejarán de venderse mientras esté así.`;
-      return `¿Marcar no disponible la categoría «${category.name}»? ${affected}`;
+      return `¿Marcar no disponible la categoría "${category.name}"? ${affected}`;
     },
     afterDelete: async (_category, deletedBusinessId) => {
       const { error } = await supabase.rpc('normalize_product_order', {

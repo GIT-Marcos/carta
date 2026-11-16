@@ -145,7 +145,7 @@ export async function mountProductOptions(
         h(
           'p',
           { class: 'empty' },
-          'Sin opciones. Agregá un grupo (ej. "Extras" o "Punto de cocción").',
+          'No hay grupos todavía. Creá uno (ej. "Extras" o "Punto de cocción").',
         ),
       );
       return;
@@ -165,10 +165,10 @@ export async function mountProductOptions(
     const actions = h('div', { class: 'table__actions' });
     actions.append(
       linkButton(
-        'Agregar opción',
+        'Nueva opción',
         () => void openOptionForm(group, null),
         '',
-        `Agregar opción al grupo ${group.name}`,
+        `Nueva opción en el grupo ${group.name}`,
         plus,
       ),
       linkButton(
@@ -191,7 +191,7 @@ export async function mountProductOptions(
 
     const options = optionsByGroup.get(group.id) ?? [];
     if (options.length === 0) {
-      card.append(h('p', { class: 'empty' }, 'Sin opciones.'));
+      card.append(h('p', { class: 'empty' }, 'No hay opciones todavía.'));
     } else {
     const rows = options.map((option) => {
       // .table__primary: el th de fila hereda muted/sm de .table th; el nombre
@@ -235,7 +235,7 @@ export async function mountProductOptions(
           ],
           rows,
           rowHeader: true,
-          tableClass: 'table--opciones',
+          tableClass: 'table--options',
         }),
       ),
     );

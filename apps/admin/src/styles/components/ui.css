@@ -394,8 +394,8 @@
   /* Presentaciones y opciones: ancho emparejado de las columnas centrales —
      iguales entre sí y acotado (cabe el precio máximo 99.999.999 con su
      padding); el Nombre absorbe el resto del ancho. */
-  .table--presentaciones .table__cell--center,
-  .table--opciones .table__cell--center {
+  .table--presentations .table__cell--center,
+  .table--options .table__cell--center {
     width: 7.5rem;
   }
 
@@ -1394,8 +1394,8 @@
 
     /* En cards el td es item del grid de la card: el ancho emparejado de
        las columnas centrales es solo de la vista tabla (desktop). */
-    .table--presentaciones .table__cell--center,
-    .table--opciones .table__cell--center {
+    .table--presentations .table__cell--center,
+    .table--options .table__cell--center {
       width: auto;
     }
 

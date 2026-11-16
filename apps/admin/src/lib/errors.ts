@@ -70,7 +70,7 @@ const MESSAGES: Record<
   'not-found': 'No encontramos el registro. Recargá la página.',
   'duplicate-product-name': 'Ya existe un producto con ese nombre.',
   'duplicate-presentation-name': 'Ya existe una presentación con ese nombre en este producto.',
-  'inactive-not-available': 'Un producto o presentación inactiva no puede marcarse como disponible.',
+    'inactive-not-available': 'Un producto o una presentación inactivos no pueden marcarse como disponibles.',
   'promotion-save':
     'No se pudo guardar la promoción. Revisá las presentaciones y cantidades; si el problema sigue, recargá la página.',
   'category-reorder': 'No se pudo reordenar la categoría. Recargá la página y volvé a intentar.',

@@ -521,8 +521,8 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
               lines: [
                 'Disponible: visible y a la venta.',
                 'No disponible: visible con aviso, sin venta.',
-                'Oculta: no aparece en el sitio.',
-                'Borrador: activo sin presentaciones — agregá variantes para venderlo.',
+                'Oculto: no aparece en el sitio.',
+                'Borrador: activo sin presentaciones — agregá presentaciones para venderlo.',
                 'Se vende solo si la categoría, el producto y al menos una presentación están disponibles.',
                 'El motivo exacto se lista bajo el estado en cada fila.',
               ],
