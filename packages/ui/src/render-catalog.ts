@@ -16,7 +16,7 @@ import type {
   PromotionEvaluation,
 } from '@carta/core';
 import { h, clear } from './dom';
-import { createIcon, image } from './icons';
+import { createIcon, alert, image } from './icons';
 
 export interface RenderOptions {
   imageUrl: (path: string | null) => string | null;
@@ -121,7 +121,7 @@ function productCard(catalogProduct: CatalogProduct, options: RenderOptions): HT
       tags.append(h('span', { class: 'tag' }, dietaryTagLabel(tag)));
     }
     if (product.allergens.length > 0) {
-      tags.append(h('span', { class: 'tags__label' }, 'Contiene:'));
+      tags.append(h('span', { class: 'tags__label' }, createIcon(alert), 'Contiene:'));
     }
     for (const allergen of product.allergens) {
       tags.append(h('span', { class: 'tag tag--allergen' }, allergenLabel(allergen)));

@@ -76,8 +76,14 @@ foot son obligatorios, el resto opcional):
    sin mayúsculas de sello).
 3. **Descripción** `.card__description--clamp` (clamp 2; la completitud es
    del detalle).
-4. **Tags** `.tags`: etiquetas dietarias `.tag` y alérgenos `.tag--allergen`
-   precedidos por el label `.tags__label` "Contiene:".
+4. **Tags** `.tags`: dietarios y alérgenos nunca se mezclan en la misma
+   fila. Dietarios `.tag` = descubrimiento: chip relleno, borde dashed
+   suave, texto muted. Alérgenos `.tag--allergen` = seguridad: outline
+   sólido en tinta, sello `radius-sm`, texto 600, bajo el label
+   `.tags__label` "Contiene:" con icono de alerta (aria-hidden; el texto
+   carga la semántica). Tres señales no-color (relleno, forma, peso):
+   la distinción no depende del color (WCAG 1.4.1). Mismo patrón en la
+   card y en el modal de detalle, con un solo "Contiene:" por grupo.
 5. **Foot** `.card__foot` pinned (`margin-top:auto`): la lista de
    presentaciones con sus precios vive al fondo de la fila, alineada entre
    cards de alturas distintas; `gap` interno igual al de la card. Sin monto

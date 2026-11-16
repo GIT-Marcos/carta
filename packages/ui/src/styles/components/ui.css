@@ -839,9 +839,13 @@
     gap: var(--space-1);
   }
 
+  /* Dietarios = descubrimiento: chip relleno, dashed suave, muted.
+     Alérgenos = seguridad: outline sólido en tinta, sello cuadrado,
+     texto 600. Tres señales no-color (relleno, forma, peso) para que la
+     distinción no dependa del color (WCAG 1.4.1). */
   .tag {
     padding: 0 var(--space-2);
-    border: 1px solid var(--color-border);
+    border: 1px dashed var(--color-border);
     border-radius: var(--radius-lg);
     background: var(--color-surface);
     color: var(--color-text-muted);
@@ -850,16 +854,23 @@
   }
 
   .tag--allergen {
-    border-style: dashed;
+    border: 1px solid var(--color-text);
+    border-radius: var(--radius-sm);
+    background: transparent;
     color: var(--color-text);
+    font-weight: 600;
   }
 
   .tags__label {
     /* Parte la fila: dietarios arriba, alérgenos (con su label) abajo. */
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
     flex-basis: 100%;
     align-self: center;
-    color: var(--color-text-muted);
+    color: var(--color-text);
     font-size: var(--font-size-sm);
+    font-weight: 600;
   }
 
   .option-group {
