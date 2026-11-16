@@ -2,6 +2,7 @@ import { formatPrice } from '@carta/core';
 import { supabase } from './supabase';
 import { formatError } from './errors';
 import { h, clear, confirmDelete, createTable, message, showMessage, showFormDialog } from './ui';
+import { tableActions } from './table-cells';
 import {
   labeledField,
   textInput,
@@ -100,7 +101,7 @@ export async function mountProductOptions(
 
   const errorBox = message('error');
   errorBox.hidden = true;
-  const body = h('div', {});
+  const body = h('div', { class: 'option-groups' });
   root.append(header, errorBox, body);
 
   let groups: OptionGroup[] = [];
@@ -192,49 +193,52 @@ export async function mountProductOptions(
     if (options.length === 0) {
       card.append(h('p', { class: 'empty' }, 'Sin opciones.'));
     } else {
-      const rows = options.map((option) => {
-        const optionActions = h('div', { class: 'table__actions' });
-        optionActions.append(
-          linkButton(
-            'Editar',
-            () => void openOptionForm(group, option),
-            '',
-            `Editar opción ${option.name}`,
-            pencil,
-          ),
-          linkButton(
-            'Borrar',
-            () => void removeOption(option),
-            'btn--danger',
-            `Borrar opción ${option.name}`,
-            trash,
-          ),
-        );
-        return [
-          { content: option.name },
-          { content: deltaLabel(Number(option.price_delta)) },
-          { content: option.is_default ? 'Sí' : '—' },
-          { content: optionActions },
-        ];
-      });
-      card.append(
-        h(
-          'div',
+    const rows = options.map((option) => {
+      // .table__primary: el th de fila hereda muted/sm de .table th; el nombre
+      // marca la jerarquía como en las demás tablas.
+      const label = h('span', { class: 'table__primary' }, option.name);
+      const actions = tableActions({
+        entityName: `opción ${option.name}`,
+        onEdit: () => void openOptionForm(group, option),
+        items: [
           {
-            class: 'table-wrap',
+            label: 'Borrar',
+            ariaLabel: `Borrar opción ${option.name}`,
+            icon: trash,
+            danger: true,
+            onSelect: () => void removeOption(option),
           },
-          createTable({
-            caption: 'Opciones',
-            columns: [
-              { label: 'Nombre' },
-              { label: 'Precio', align: 'end' },
-              { label: 'Por defecto' },
-              { label: 'Acciones' },
-            ],
-            rows,
-          }),
-        ),
-      );
+        ],
+      });
+      return [
+        { content: label },
+        { content: deltaLabel(Number(option.price_delta)) },
+        { content: option.is_default ? 'Sí' : 'No' },
+        { content: actions },
+      ];
+    });
+    card.append(
+      h(
+        'div',
+        {
+          class: 'table-wrap',
+        },
+        createTable({
+          caption: 'Opciones',
+          // rowHeader + clases de celda: en cards el nombre encabeza la card y
+          // el orden name → summary → acciones matchea las reglas del container.
+          columns: [
+            { label: 'Nombre', className: 'table__cell--name' },
+            { label: 'Precio', className: 'table__cell--summary', align: 'center' },
+            { label: 'Por defecto', className: 'table__cell--summary', align: 'center' },
+            { label: 'Acciones', className: 'table__cell--actions' },
+          ],
+          rows,
+          rowHeader: true,
+          tableClass: 'table--opciones',
+        }),
+      ),
+    );
     }
 
     return card;

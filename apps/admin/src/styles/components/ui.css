@@ -391,10 +391,11 @@
     justify-content: flex-end;
   }
 
-  /* Presentaciones: ancho emparejado de las columnas centrales (Precio,
-     Disponible, Oculta) — igual entre sí y acotado (cabe el precio máximo
-     99.999.999 con su padding); Nombre absorbe el resto del ancho. */
-  .table--presentaciones .table__cell--center {
+  /* Presentaciones y opciones: ancho emparejado de las columnas centrales —
+     iguales entre sí y acotado (cabe el precio máximo 99.999.999 con su
+     padding); el Nombre absorbe el resto del ancho. */
+  .table--presentaciones .table__cell--center,
+  .table--opciones .table__cell--center {
     width: 7.5rem;
   }
 
@@ -726,6 +727,13 @@
 
   .tag-options .checkbox-field {
     margin-bottom: 0;
+  }
+
+  /* Lista de cards de grupos de opciones: el gap del contenedor separa los
+     grupos (las .card no llevan margin; este es el único stack de cards). */
+  .option-groups {
+    display: grid;
+    gap: var(--space-4);
   }
 
   .promo-items {
@@ -1386,7 +1394,8 @@
 
     /* En cards el td es item del grid de la card: el ancho emparejado de
        las columnas centrales es solo de la vista tabla (desktop). */
-    .table--presentaciones .table__cell--center {
+    .table--presentaciones .table__cell--center,
+    .table--opciones .table__cell--center {
       width: auto;
     }
 
