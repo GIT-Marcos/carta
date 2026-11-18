@@ -4,6 +4,16 @@
    Prohibido: tocar plataforma, geometría congelada, alturas de layout,
    anchos derivados y fuentes remotas en runtime. */
 
+@layer base {
+  /* Base kraft (Filete) con grano de papel; fondo del sitio, ningún componente. */
+  body {
+    background-color: var(--color-border); /* = #d8c9ae en esta identidad */
+    background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'300'%20height%3D'300'%3E%3Cfilter%20id%3D'n'%3E%3CfeTurbulence%20type%3D'fractalNoise'%20baseFrequency%3D'0.15'%20numOctaves%3D'4'%20seed%3D'0'%20stitchTiles%3D'stitch'%20result%3D'n1'%2F%3E%3CfeColorMatrix%20in%3D'n1'%20type%3D'saturate'%20values%3D'0'%20result%3D'n2'%2F%3E%3CfeComponentTransfer%20in%3D'n2'%3E%3CfeFuncA%20type%3D'linear'%20slope%3D'0.2'%2F%3E%3C%2FfeComponentTransfer%3E%3C%2Ffilter%3E%3Crect%20width%3D'100%25'%20height%3D'100%25'%20filter%3D'url(%23n)'%2F%3E%3C%2Fsvg%3E");
+    background-size: 300px 300px;
+    background-blend-mode: multiply;
+  }
+}
+
 @layer tokens {
   :root {
     --color-bg: #faf5ec;
