@@ -86,6 +86,15 @@
     letter-spacing: 0.01em;
   }
 
+  .card {
+    background: var(--color-bg);
+    border: 1px solid var(--color-text);
+  }
+
+  .card:not(:disabled):hover {
+    border-color: var(--color-primary);
+  }
+
   /* Nombres en display serif (rol de DESIGN.md); precios protagonistas
      siempre en sans con números tabulares. */
   .card__name {
@@ -163,5 +172,9 @@
      cambiar la fuente al scrollear se lee como inconsistencia). */
   .catalog-index {
     background: var(--color-surface);
+  }
+
+  .catalog-index__tab:hover {
+    color: var(--color-primary-hover);
   }
 }
