@@ -532,9 +532,21 @@
   }
 
   .drawer__footer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
     margin-top: auto;
     padding: var(--space-4);
     border-top: 1px solid var(--color-border);
+  }
+
+  /* El ritmo vertical del footer lo da el gap del contenedor; los márgenes
+     propios de los hijos duplicarían el espaciado (notice y cart-mode ya
+     declaraban margin-bottom: --space-3; .btn--block, --space-1). */
+  .drawer__footer .drawer__notice,
+  .drawer__footer .cart-mode,
+  .drawer__footer .btn--block {
+    margin-bottom: 0;
   }
 
   .cart-item {
