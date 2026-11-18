@@ -50,6 +50,22 @@
     white-space: nowrap;
   }
 
+  .header {
+    background-color: var(--color-text);
+  }
+
+  .header__name {
+    color: var(--color-gold);
+  }
+
+  .header__status--open {
+    color: var(--color-available-text);
+  }
+
+  .header__status--closed {
+    color: var(--color-primary-text);
+  }
+
   /* Secciones como capítulos: título serif con filete inferior. */
   .section__header {
     border-bottom: 2px solid var(--color-text);
