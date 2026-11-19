@@ -45,10 +45,14 @@ export async function mountBusiness(root: HTMLElement, ctx: AppContext): Promise
     checkboxField('delivery_fee_enabled', 'Mostrar costo de envío en el sitio', ctx.business.delivery_fee_enabled),
     labeledBlock('Logo', imageField('business', businessId, businessId, ctx.business.logo_path, ctx.business.name)),
     h(
-      'button',
-      { class: 'btn btn--primary', type: 'submit' },
-      createIcon(check),
-      h('span', {}, 'Guardar'),
+      'div',
+      { class: 'save-bar' },
+      h(
+        'button',
+        { class: 'btn btn--primary', type: 'submit' },
+        createIcon(check),
+        h('span', {}, 'Guardar'),
+      ),
     ),
   );
 

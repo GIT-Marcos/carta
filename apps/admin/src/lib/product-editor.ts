@@ -337,7 +337,11 @@ export async function mountProductEditor(
       labeledField('Descripción', textareaInput('description', current?.description ?? null)),
       labeledBlock('Etiquetas dietarias', checkboxGroup('dietary_tags', DIETARY_TAGS, current?.dietary_tags ?? [])),
       labeledBlock('Alérgenos', checkboxGroup('allergens', ALLERGENS, current?.allergens ?? [])),
-      formActions(current ? 'Guardar cambios' : 'Crear producto'),
+      h(
+        'div',
+        { class: 'save-bar' },
+        formActions(current ? 'Guardar cambios' : 'Crear producto'),
+      ),
     );
 
     if (current) {
