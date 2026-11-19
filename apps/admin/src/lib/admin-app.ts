@@ -107,13 +107,14 @@ function renderPanelSuspended(root: HTMLElement, business: Business): void {
 }
 
 function renderShell(root: HTMLElement, business: Business): void {
-  const brand = h('div', { class: 'app-shell__brand' }, business.name);
+  const navLabel = h('div', { class: 'app-shell__nav-label' }, 'Navegación');
   let dirty = false;
   let activeId: string | null = null;
   const ctx: AppContext = {
     business,
     updateBusinessName: (name) => {
-      brand.textContent = name;
+      const subtitle = document.getElementById('business-name');
+      if (subtitle) subtitle.textContent = name;
     },
     setDirty: (value) => {
       dirty = value;
@@ -185,7 +186,7 @@ function renderShell(root: HTMLElement, business: Business): void {
   nav.addEventListener('scroll', updateNavHint, { passive: true });
   window.addEventListener('resize', updateNavHint);
 
-  const sidebar = h('aside', { class: 'app-shell__sidebar' }, brand, nav);
+  const sidebar = h('aside', { class: 'app-shell__sidebar' }, navLabel, nav);
   const shell = h('div', { class: 'app-shell' }, sidebar, content);
   root.replaceChildren(shell);
 
@@ -193,24 +194,26 @@ function renderShell(root: HTMLElement, business: Business): void {
   updateNavHint();
 }
 
-export async function bootstrapAdmin(root: HTMLElement): Promise<void> {
+export async function bootstrapAdmin(root: HTMLElement): Promise<Business | null> {
   try {
     const business = await resolveBusiness();
     if (!business) {
       renderNoBusiness(root);
-      return;
+      return null;
     }
     if (!business.panel_access_enabled) {
       renderPanelSuspended(root, business);
-      return;
+      return business;
     }
     renderShell(root, business);
+    return business;
   } catch (error) {
     console.error('[admin:bootstrap]', error);
     if (classifyError(error).kind === 'session') {
       window.location.assign('/login');
-      return;
+      return null;
     }
     root.replaceChildren(message('error', formatError(error)));
+    return null;
   }
 }

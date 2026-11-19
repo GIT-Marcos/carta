@@ -7,7 +7,10 @@ const logoutIcon = iconSvg(logOut);
 
 <Layout title="Panel de administración">
 	<header class="header">
-		<h1 class="header__title">Panel de administración</h1>
+		<div class="header__heading">
+			<h1 class="header__title">Panel de administración</h1>
+			<span class="header__subtitle" id="business-name"></span>
+		</div>
 		<div class="header__user">
 			<span class="header__email" id="user-email"></span>
 			<button class="btn btn--ghost" id="logout-btn" type="button">
@@ -34,7 +37,10 @@ const logoutIcon = iconSvg(logOut);
 				void signOut();
 			});
 
-			await bootstrapAdmin(document.getElementById('app') as HTMLElement);
+			const business = await bootstrapAdmin(document.getElementById('app') as HTMLElement);
+
+			const businessNameEl = document.getElementById('business-name');
+			if (business && businessNameEl) businessNameEl.textContent = business.name;
 		}
 
 		void init();
