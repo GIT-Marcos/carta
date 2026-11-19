@@ -202,20 +202,21 @@ export function mountCatalogFilters(
     { class: 'filters-dialog__done', type: 'button' },
     'Listo',
   );
-  const dialogFooter = h(
+  const dialogBody = h(
     'div',
-    { class: 'filters-dialog__footer' },
-    dialogNotice,
-    dialogCount,
-    doneButton,
-  );
-  dialog.append(
-    dialogTitle,
+    { class: 'filters-dialog__body' },
     priceFieldset,
     dietaryGroup.fieldset,
     allergenGroup.fieldset,
-    dialogFooter,
+    dialogNotice,
   );
+  const dialogFooter = h(
+    'div',
+    { class: 'filters-dialog__footer' },
+    dialogCount,
+    doneButton,
+  );
+  dialog.append(dialogTitle, dialogBody, dialogFooter);
   document.body.append(dialog);
 
   const bar = h('div', { class: 'catalog-filters' });

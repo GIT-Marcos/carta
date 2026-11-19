@@ -1032,11 +1032,17 @@
     max-height: 90dvh;
     margin: auto;
     padding: var(--space-6);
-    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
     background: var(--color-bg);
     color: var(--color-text);
+  }
+
+  .filters-dialog__body {
+    min-height: 0;
+    overflow-y: auto;
   }
 
   .filters-dialog::backdrop {
