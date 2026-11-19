@@ -78,12 +78,20 @@
 
   /* Secciones como capítulos: título serif con filete inferior. */
   .section__header {
-    border-bottom: 2px solid var(--color-text);
+    border-bottom: 3px double var(--color-text);
     padding-bottom: var(--space-2);
   }
 
   .section__title {
-    letter-spacing: 0.01em;
+    font-size: var(--font-size-xxl);
+    letter-spacing: 0.1em;
+    font-style: italic;
+  }
+
+  .section__description {
+    font-family: var(--font-display);
+    font-size: var(--font-size-lg);
+    font-weight: bold;
   }
 
   .card {
