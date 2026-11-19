@@ -26,10 +26,12 @@ function countProducts(catalog: Catalog): number {
 
 export function filterCatalog(catalog: Catalog, filters: CatalogFilters): CatalogFilterResult {
   const query = filters.query.trim();
-  const active =
+  const nonPriceActive =
     query !== '' ||
     filters.dietary.length > 0 ||
-    filters.excludeAllergens.length > 0 ||
+    filters.excludeAllergens.length > 0;
+  const active =
+    nonPriceActive ||
     filters.priceMin !== null ||
     filters.priceMax !== null;
 
@@ -75,10 +77,22 @@ export function filterCatalog(catalog: Catalog, filters: CatalogFilters): Catalo
   let productCount = uncategorized.length;
   for (const entry of categories) productCount += entry.products.length;
 
+  // Las promociones participan solo en el filtro de precio: cualquier filtro
+  // no-precio activo las oculta (su semántica sobre un bundle es ambigua).
+  // Precio de referencia: promotion.price (lo que se paga), no la suma de partes.
+  const promotions = nonPriceActive
+    ? []
+    : catalog.promotions.filter((entry) => {
+        const price = Number(entry.promotion.price);
+        if (filters.priceMin !== null && price < filters.priceMin) return false;
+        if (filters.priceMax !== null && price > filters.priceMax) return false;
+        return true;
+      });
+
   return {
     categories,
     uncategorized,
-    promotions: [],
+    promotions,
     productCount,
     active: true,
   };

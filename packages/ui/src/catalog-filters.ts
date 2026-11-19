@@ -27,8 +27,9 @@ const EMPTY_FILTERS: CatalogFilters = {
 };
 const FILTERS_DIALOG_ID = 'catalog-filters-dialog';
 
-function productCountLabel(value: number): string {
-  return value === 1 ? '1 producto' : `${value} productos`;
+function productCountLabel(value: number, showing: boolean): string {
+  const noun = value === 1 ? 'producto' : 'productos';
+  return showing ? `Mostrando ${value} ${noun}` : `${value} ${noun}`;
 }
 
 function makeChip(text: string, onRemove: () => void): HTMLElement {
@@ -322,7 +323,7 @@ export function mountCatalogFilters(
   function syncBar(): void {
     clearButton.hidden = !result.active;
     count.hidden = !result.active;
-    count.textContent = productCountLabel(result.productCount);
+    count.textContent = productCountLabel(result.productCount, result.active);
     chips.hidden = !result.active;
     clear(chips);
     if (!result.active) return;
@@ -380,7 +381,7 @@ export function mountCatalogFilters(
     priceError.hidden = true;
     priceMinInput.removeAttribute('aria-invalid');
     priceMaxInput.removeAttribute('aria-invalid');
-    dialogCount.textContent = productCountLabel(result.productCount);
+    dialogCount.textContent = productCountLabel(result.productCount, result.active);
   }
 
   function setFilters(next: CatalogFilters): void {
