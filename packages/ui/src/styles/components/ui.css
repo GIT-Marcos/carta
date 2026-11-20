@@ -696,6 +696,34 @@
     background: var(--color-whatsapp-hover);
   }
 
+  /* Volver arriba: espejo del FAB de WhatsApp en la esquina opuesta
+     (la derecha está ocupada). 44px = --tap-target; sin sombra (flat). */
+  .scroll-top {
+    position: fixed;
+    left: calc(var(--space-4) + env(safe-area-inset-left, 0px));
+    bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+    z-index: 15;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--tap-target);
+    height: var(--tap-target);
+    padding: 0;
+    border: 1px solid var(--color-border);
+    border-radius: 50%;
+    background: var(--color-bg);
+    color: var(--color-text);
+    cursor: pointer;
+  }
+
+  .scroll-top:hover {
+    border-color: var(--color-text-muted);
+  }
+
+  .scroll-top:active {
+    transform: translateY(1px);
+  }
+
   .footer--with-fab {
     padding-bottom: calc(var(--space-4) + var(--fab-size) + var(--space-2));
   }

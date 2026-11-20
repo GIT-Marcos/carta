@@ -1,7 +1,7 @@
 import type { Business } from '@carta/core';
 import { whatsappUrl } from '@carta/core';
 import { h } from './dom';
-import { createIcon, instagram, mapPin, messageCircle, wallet, whatsapp } from './icons';
+import { arrowUp, createIcon, instagram, mapPin, messageCircle, wallet, whatsapp } from './icons';
 import type { RenderOptions } from './render-catalog';
 
 export interface ShellOptions extends RenderOptions {
@@ -9,8 +9,9 @@ export interface ShellOptions extends RenderOptions {
 }
 
 // Contrato: opera sobre #store-name, #store-logo y #store-footer del sitio.
-// Además crea/actualiza .whatsapp-fab en <body> (solo si business.whatsapp)
-// y alterna .footer--with-fab en #store-footer.
+// Además crea/actualiza .whatsapp-fab en <body> (solo si business.whatsapp),
+// .scroll-top en <body> (volver arriba, umbral ~1.5vh) y alterna
+// .footer--with-fab en #store-footer.
 // El footer es full-bleed (banda); .footer__inner centra las columnas en el
 // spine del catálogo (--catalog-max). Horarios se inyecta luego por renderHours.
 export function renderShell(business: Business, options: ShellOptions): void {
@@ -135,6 +136,7 @@ export function renderShell(business: Business, options: ShellOptions): void {
   document.title = business.name;
   renderJsonLd(business);
   renderWhatsAppFab(business);
+  renderScrollTopFab();
 }
 
 // Schema.org para SEO base: mismos datos que el footer (fuente única).
@@ -185,4 +187,52 @@ function renderWhatsAppFab(business: Business): void {
   );
   document.body.append(fab);
   footer?.classList.add('footer--with-fab');
+}
+
+// FAB "volver arriba": bottom-left (derecha ocupada por WhatsApp).
+// Aparece tras ~1.5 viewports; hidden sale del tab order. Al activarse,
+// scroll al top y foco a #store-name (VA.gov: focus cerca del top).
+const SCROLL_TOP_THRESHOLD_VH = 1.5;
+
+function renderScrollTopFab(): void {
+  document.querySelector('.scroll-top')?.remove();
+
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const button = h(
+    'button',
+    {
+      class: 'scroll-top',
+      type: 'button',
+      'aria-label': 'Volver arriba',
+      hidden: true,
+    },
+    createIcon(arrowUp, { size: '1.5rem' }),
+  );
+
+  let frame = 0;
+  function updateVisibility(): void {
+    frame = 0;
+    button.hidden = window.scrollY <= window.innerHeight * SCROLL_TOP_THRESHOLD_VH;
+  }
+  function scheduleUpdate(): void {
+    if (frame !== 0) return;
+    frame = requestAnimationFrame(updateVisibility);
+  }
+
+  button.addEventListener('click', () => {
+    window.scrollTo({
+      top: 0,
+      behavior: reducedMotion.matches ? 'auto' : 'smooth',
+    });
+    const nameEl = document.getElementById('store-name');
+    if (nameEl) {
+      nameEl.setAttribute('tabindex', '-1');
+      nameEl.focus({ preventScroll: true });
+    }
+  });
+
+  window.addEventListener('scroll', scheduleUpdate, { passive: true });
+  window.addEventListener('resize', scheduleUpdate);
+  document.body.append(button);
+  updateVisibility();
 }
