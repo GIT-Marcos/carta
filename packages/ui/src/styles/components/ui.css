@@ -101,7 +101,7 @@
     /* Separa la barra de búsqueda del borde inferior del índice. Va acá (y no
        como margin-top de .catalog-filters) para que el espacio desaparezca
        junto con el nav cuando los filtros lo ocultan. */
-    margin-bottom: var(--space-4);
+    margin-bottom: var(--space-2);
     /* Mantiene los tabs alineados con la columna de contenido. */
     padding-inline: max(var(--space-4), calc(50vw - var(--catalog-max) / 2 + var(--space-4)));
     overflow-x: auto;

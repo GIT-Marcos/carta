@@ -28,6 +28,7 @@
     --color-primary-hover: #5c1f2d;
     --color-primary-text: #ffffff;
     --color-focus: #7c2d3e;
+    --letter-spacing: 0.1em;
     --font-display:
       'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman',
       serif;
@@ -84,7 +85,7 @@
 
   .section__title {
     font-size: var(--font-size-xxl);
-    letter-spacing: 0.1em;
+    letter-spacing: var(--letter-spacing);
     font-style: italic;
   }
 
@@ -92,6 +93,11 @@
     font-family: var(--font-display);
     font-size: var(--font-size-lg);
     font-weight: bold;
+  }
+
+  .section__header .section__title::first-letter {
+    color: var(--color-primary);
+    font-size: var(--font-size-xxxl);
   }
 
   .card {

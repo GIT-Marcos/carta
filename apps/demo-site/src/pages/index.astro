@@ -1,6 +1,7 @@
 ---
 import Layout from '@/layouts/layout.astro';
 import { cart, iconSvg } from '@carta/ui/icons';
+import { site } from '@/data/site';
 
 const cartIcon = iconSvg(cart);
 ---
@@ -26,7 +27,12 @@ const cartIcon = iconSvg(cart);
 		</button>
 	</header>
 
-	<main class="catalog" id="catalog"></main>
+	<main class="catalog" id="catalog">
+		<section class="intro" aria-labelledby="intro-title">
+			<h2 class="intro__title" id="intro-title">Nuestra carta</h2>
+			<p class="intro__description">{site.description}</p>
+		</section>
+	</main>
 
 	<dialog class="drawer" id="cart-drawer" aria-labelledby="cart-drawer-title"></dialog>
 
@@ -41,3 +47,29 @@ const cartIcon = iconSvg(cart);
 		void bootstrapDemoSite();
 	</script>
 </Layout>
+
+<style>
+	/* Banda intro (SSG) dentro de .catalog: el índice (prepend) y la barra de
+	   búsqueda (append) se montan alrededor, con la intro en el medio.
+	   Centrada en el spine (hereda max-width/margin de .catalog). */
+	.intro {
+		text-align: center;
+		margin-bottom: var(--space-3);
+	}
+
+	.intro__title {
+		margin: 0 0 var(--space-1);
+		font-family: var(--font-display);
+		font-size: var(--font-size-xxxl);
+		letter-spacing: var(--letter-spacing);
+		font-weight: 900;
+		color: var(--color-primary);
+	}
+
+	.intro__description {
+		margin: 0 auto;
+		max-width: 90ch;
+		font-size: var(--font-size-md);
+		color: var(--color-text);
+	}
+</style>
