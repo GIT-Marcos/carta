@@ -44,7 +44,7 @@ export function openProductDetail(
   dialog.addEventListener('close', () => dialog.remove());
 
   const content = h('div', { class: 'detail' });
-  content.append(h('h2', { class: 'section__title' }, product.name));
+  content.append(h('h2', { class: 'detail__title' }, product.name));
 
   const url = options.imageUrl(product.image_path);
   if (url) {
@@ -72,7 +72,7 @@ export function openProductDetail(
   }
 
   const priceEl = h('span', { class: 'card__price' });
-  const quantityEl = h('span', { class: 'card__name' }, '1');
+  const quantityEl = h('span', { class: 'detail__quantity' }, '1');
 
   function selectedOptionsPrice(): number {
     let sum = 0;
@@ -94,7 +94,15 @@ export function openProductDetail(
     quantityEl.textContent = String(quantity);
   }
 
-  const chips = h('div', { class: 'chips' });
+  const chips = h(
+    'div',
+    { class: 'chips', role: 'group', 'aria-labelledby': 'detail-presentation-label' },
+    h(
+      'span',
+      { class: 'chips__label', id: 'detail-presentation-label' },
+      'Elegí una presentación:',
+    ),
+  );
   // Mismo orden que la card (ascendente por precio): solo display, los
   // objetos son los mismos así que `selected` por disponibilidad intacto.
   const ordered = [...presentations].sort(
@@ -229,8 +237,8 @@ export function openProductDetail(
   const closeButton = h('button', { class: 'btn btn--ghost btn--block', type: 'button' }, 'Cerrar');
   closeButton.addEventListener('click', () => dialog.close());
 
-  content.append(addButton, closeButton);
-  dialog.append(content);
+  const footer = h('div', { class: 'modal__footer' }, addButton, closeButton);
+  dialog.append(content, footer);
   document.body.append(dialog);
 
   refreshPrice();

@@ -165,7 +165,6 @@
 
   .section__header {
     display: grid;
-    gap: var(--space-1);
     margin-bottom: var(--space-3);
   }
 
@@ -446,6 +445,12 @@
     gap: var(--space-2);
   }
 
+  /* Fila propia dentro del flex-wrap (espejo de .tags__label). */
+  .chips__label {
+    flex-basis: 100%;
+    font-weight: 600;
+  }
+
   .chip {
     padding: var(--space-1) var(--space-3);
     border: 1px solid var(--color-border);
@@ -589,12 +594,19 @@
   .modal {
     width: min(28rem, 92vw);
     max-height: 90dvh;
-    padding: var(--space-6);
-    overflow-y: auto;
+    padding: var(--space-3);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
     background: var(--color-bg);
     color: var(--color-text);
+  }
+
+  /* display solo con [open]: en la regla base pisaría el
+     dialog:not([open]) { display: none } de la UA y el cerrado se
+     renderizaría en el flujo (debajo del footer). */
+  .modal[open] {
+    display: flex;
+    flex-direction: column;
   }
 
   .modal::backdrop {
@@ -603,7 +615,28 @@
 
   .detail {
     display: grid;
-    gap: var(--space-4);
+    gap: var(--space-2);
+    /* único área de scroll del diálogo: el footer queda fijo en flujo */
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .modal__footer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+  }
+
+  .detail__title {
+      margin: 0;
+      font-family: var(--font-display);
+  }
+
+  .detail__quantity {
+      font-family: var(--font-display);
+      font-size: var(--font-size-lg);
+      font-weight: 900;
   }
 
   .detail__row {

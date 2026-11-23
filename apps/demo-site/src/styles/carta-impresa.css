@@ -80,10 +80,10 @@
   /* Secciones como capítulos: título serif con filete inferior. */
   .section__header {
     border-bottom: 3px double var(--color-text);
-    padding-bottom: var(--space-2);
+    padding-bottom: var(--space-1);
   }
 
-  .section__title {
+  .section__header .section__title {
     font-size: var(--font-size-xxl);
     letter-spacing: var(--letter-spacing);
     font-style: italic;
