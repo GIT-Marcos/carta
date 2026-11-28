@@ -239,7 +239,7 @@ function promotionCard(
       ),
     );
   } else {
-    foot.append(h('span', { class: 'card__price' }, formatPrice(promotion.price)));
+    foot.append(h('span', { class: 'price' }, formatPrice(promotion.price)));
   }
   const hasStatus =
     !promotion.is_available ||

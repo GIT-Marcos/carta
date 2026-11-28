@@ -279,8 +279,14 @@
     overflow: hidden;
   }
 
-  .card__price {
+  .price {
+    font-size: var(--font-size-lg);
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .card__price {
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
 
@@ -387,7 +393,7 @@
   }
 
   .presentations__item--unavailable .presentations__label,
-  .presentations__item--unavailable .card__price {
+  .presentations__item--unavailable .price {
     text-decoration: line-through;
   }
 

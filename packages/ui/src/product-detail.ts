@@ -71,7 +71,7 @@ export function openProductDetail(
     content.append(tags);
   }
 
-  const priceEl = h('span', { class: 'card__price' });
+  const priceEl = h('span', { class: 'price' });
   const quantityEl = h('span', { class: 'detail__quantity' }, '1');
 
   function selectedOptionsPrice(): number {
