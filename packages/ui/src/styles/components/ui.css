@@ -560,6 +560,15 @@
     margin-bottom: 0;
   }
 
+  /* Total precedido por la fila de envío: la línea se mantiene en retiro
+     porque [hidden] la saca del render pero no del DOM, y el combinador de
+     hermanos la sigue contando. Sin fila de envío no hay borde, para no
+     duplicar el del footer. */
+  .drawer__footer .detail__row + .detail__row--total {
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--color-border);
+  }
+
   .cart-item {
     display: flex;
     align-items: center;

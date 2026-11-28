@@ -218,7 +218,7 @@ export function renderCartDrawer(
           'div',
           { class: 'detail__row', 'data-cart-fee-row': true },
           h('span', {}, DELIVERY_FEE_LABEL),
-          h('span', { class: 'price' }, formatPrice(view.delivery.fee)),
+          h('span', { class: 'price' }, `+${formatPrice(view.delivery.fee)}`),
         );
         feeRow.hidden = view.delivery.mode !== 'delivery';
         footer.append(feeRow);
@@ -226,7 +226,7 @@ export function renderCartDrawer(
       footer.append(
         h(
           'div',
-          { class: 'detail__row' },
+          { class: 'detail__row detail__row--total' },
           h('span', {}, 'Total'),
           h('span', { class: 'price', 'data-cart-total': true }, formatPrice(view.total)),
         ),
