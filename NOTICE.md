@@ -16,3 +16,6 @@ completo de cada licencia se conservan en el `LICENSE` de cada paquete):
 
 Los glifos de WhatsApp/Instagram provienen de `simple-icons` (CC0) y refieren a
 marcas de Meta; no implican afiliación ni respaldo.
+
+El glifo del tag `sin_cerdo` (`packages/ui/src/icons.ts`) adapta el icono «Bacon»
+de `@lucide/icons` (ISC) con una tacha diagonal.

@@ -1,7 +1,7 @@
 import { allergenLabel, dietaryTagLabel, formatPrice, isCategoryUnavailable } from '@carta/core';
 import type { CatalogOptionGroup, CatalogProduct, Presentation } from '@carta/core';
 import { h } from './dom';
-import { createIcon, alert, minus, plus } from './icons';
+import { createIcon, alert, minus, plus, tagIcons } from './icons';
 
 export interface ProductDetailOptions {
   imageUrl: (path: string | null) => string | null;
@@ -60,13 +60,27 @@ export function openProductDetail(
   if (product.dietary_tags.length > 0 || product.allergens.length > 0) {
     const tags = h('div', { class: 'tags' });
     for (const tag of product.dietary_tags) {
-      tags.append(h('span', { class: 'tag' }, dietaryTagLabel(tag)));
+      tags.append(
+        h(
+          'span',
+          { class: 'tag' },
+          createIcon(tagIcons[tag]),
+          h('span', { class: 'visually-hidden' }, dietaryTagLabel(tag)),
+        ),
+      );
     }
     if (product.allergens.length > 0) {
       tags.append(h('span', { class: 'tags__label' }, createIcon(alert), 'Contiene:'));
     }
     for (const allergen of product.allergens) {
-      tags.append(h('span', { class: 'tag tag--allergen' }, allergenLabel(allergen)));
+      tags.append(
+        h(
+          'span',
+          { class: 'tag tag--allergen' },
+          createIcon(tagIcons[allergen]),
+          h('span', { class: 'visually-hidden' }, allergenLabel(allergen)),
+        ),
+      );
     }
     content.append(tags);
   }

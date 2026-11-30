@@ -78,12 +78,18 @@ foot son obligatorios, el resto opcional):
    del detalle).
 4. **Tags** `.tags`: dietarios y alérgenos nunca se mezclan en la misma
    fila. Dietarios `.tag` = descubrimiento: chip relleno, borde dashed
-   suave, texto muted. Alérgenos `.tag--allergen` = seguridad: outline
-   sólido en tinta, sello `radius-sm`, texto 600, bajo el label
-   `.tags__label` "Contiene:" con icono de alerta (aria-hidden; el texto
-   carga la semántica). Tres señales no-color (relleno, forma, peso):
-   la distinción no depende del color (WCAG 1.4.1). Mismo patrón en la
-   card y en el modal de detalle, con un solo "Contiene:" por grupo.
+   suave, muted. Alérgenos `.tag--allergen` = seguridad: outline sólido
+   en tinta, sello `radius-sm`, peso 600, bajo el label `.tags__label`
+   "Contiene:" con icono de alerta (aria-hidden). Cada chip renderiza un icono
+   `aria-hidden` y el label completo (`dietaryTagLabel`/`allergenLabel`)
+   permanece en el DOM dentro de `.visually-hidden`: el texto carga la
+   semántica (WCAG 1.1.1). El mapeo tag→icono vive en `tagIcons`
+   (`packages/ui/src/icons.ts`): 14 iconos Lucide + 6 vendorizados
+   (`keto`, `sin_cerdo`, `mani`, `mostaza`, `sesamo`, `apio`) en estilo
+   Lucide (grid 24×24, stroke 2, `currentColor`). Tres señales no-color
+   (relleno, forma, peso): la distinción no depende del color
+   (WCAG 1.4.1). Mismo patrón en la card y en el modal de detalle, con
+   un solo "Contiene:" por grupo.
 5. **Foot** `.card__foot` pinned (`margin-top:auto`): la lista de
    presentaciones con sus precios vive al fondo de la fila, alineada entre
    cards de alturas distintas; `gap` interno igual al de la card. Sin monto
