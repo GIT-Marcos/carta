@@ -1,169 +1,445 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "permission": {
-    "supabase_apply_migration": "deny",
-    "edit": {
-      "*": "allow",
-      ".opencode/agent/*": "ask",
-      ".githooks/*": "ask",
-      "scripts/pre-commit-check.mjs": "ask",
-      ".opencode/opencode.jsonc": "ask"
+  "permissions": [
+    {
+      "action": "external_directory",
+      "resource": "*",
+      "effect": "ask"
     },
-    "bash": {
-      "*": "allow",
-      "git commit*": "deny",
-      "git push*": "deny",
-      "supabase db push*": "deny",
-      "supabase db reset*": "deny",
-      "supabase link*": "deny",
-      "npm run deploy*": "ask",
-      "npm run ops*": "ask",
-      "npx wrangler*": "ask",
-      "wrangler*": "ask"
+    {
+      "action": "supabase_apply_migration",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "edit",
+      "resource": ".opencode/agent/*",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": ".githooks/*",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "scripts/pre-commit-check.mjs",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": ".opencode/opencode.jsonc",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "git commit*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git push*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "supabase db push*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "supabase db reset*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "supabase link*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "npm run deploy*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "npm run ops*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "npx wrangler*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "wrangler*",
+      "effect": "ask"
     }
-  },
-  "agent": {
+  ],
+  "agents": {
     "build": {
-      "permission": {
-        "task": {
-          "*": "deny",
-          "reviewer": "allow",
-          "supabase": "allow",
-          "explore": "allow"
+      "permissions": [
+        {
+          "action": "subagent",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "subagent",
+          "resource": "reviewer",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "supabase",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "explore",
+          "effect": "allow"
         }
-      }
+      ]
     },
     "plan": {
-      "permission": {
-        "edit": {
-          "*": "deny"
+      "permissions": [
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
         },
-        "task": {
-          "*": "deny",
-          "explore": "allow",
-          "supabase": "allow",
-          "general": "deny"
+        {
+          "action": "subagent",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "subagent",
+          "resource": "explore",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "supabase",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "general",
+          "effect": "deny"
         }
-      }
+      ]
     },
     "project-planner": {
-      "permission": {
-        "edit": {
-          "*": "deny",
-          "docs/plans/*-brief.md": "allow"
+      "permissions": [
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
         },
-        "bash": {
-          "*": "ask",
-          "git commit*": "deny",
-          "git push*": "deny",
-          "supabase db push*": "deny",
-          "supabase db reset*": "deny",
-          "supabase link*": "deny"
+        {
+          "action": "edit",
+          "resource": "docs/plans/*-brief.md",
+          "effect": "allow"
         },
-        "task": {
-          "*": "deny",
-          "explore": "allow"
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "ask"
         },
-        "question": "allow",
-        "supabase_*": "deny"
-      }
+        {
+          "action": "shell",
+          "resource": "git commit*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git push*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "supabase db push*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "supabase db reset*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "supabase link*",
+          "effect": "deny"
+        },
+        {
+          "action": "subagent",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "subagent",
+          "resource": "explore",
+          "effect": "allow"
+        },
+        {
+          "action": "question",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "supabase_*",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
     },
     "committer": {
-      "permission": {
-        "edit": "deny",
-        "bash": {
-          "*": "deny",
-          "git status*": "allow",
-          "git diff*": "allow",
-          "git log*": "allow",
-          "git add*": "allow",
-          "git commit*": "allow",
-          "git commit --no-verify*": "deny"
+      "permissions": [
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
         },
-        "task": {
-          "*": "deny"
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
         },
-        "question": "allow"
-      }
+        {
+          "action": "shell",
+          "resource": "git status*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git diff*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git log*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git add*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git commit*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git commit --no-verify*",
+          "effect": "deny"
+        },
+        {
+          "action": "subagent",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "question",
+          "resource": "*",
+          "effect": "allow"
+        }
+      ]
     },
     "plan-writer": {
-      "permission": {
-        "edit": {
-          "*": "deny",
-          "docs/plans/*.md": "allow",
-          "docs/plans/*-brief.md": "deny"
+      "permissions": [
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
         },
-        "bash": "deny",
-        "task": {
-          "*": "deny"
+        {
+          "action": "edit",
+          "resource": "docs/plans/*.md",
+          "effect": "allow"
         },
-        "question": "deny",
-        "webfetch": "deny",
-        "websearch": "deny",
-        "supabase_*": "deny",
-        "context7_*": "deny",
-        "Astro_docs_*": "deny"
-      }
+        {
+          "action": "edit",
+          "resource": "docs/plans/*-brief.md",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "subagent",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "question",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "webfetch",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "websearch",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "supabase_*",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "context7_*",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "Astro_docs_*",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
     },
     "reviewer": {
-      "permission": {
-        "edit": "deny",
-        "bash": "deny",
-        "task": {
-          "*": "deny"
+      "permissions": [
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
         },
-        "question": "deny",
-        "webfetch": "deny",
-        "websearch": "deny",
-        "supabase_*": "deny",
-        "context7_*": "deny",
-        "Astro_docs_*": "deny"
-      }
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "subagent",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "question",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "webfetch",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "websearch",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "supabase_*",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "context7_*",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "Astro_docs_*",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
     },
     "supabase": {
-      "permission": {
-        "edit": "deny",
-        "bash": "deny",
-        "task": {
-          "*": "deny"
+      "permissions": [
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
         },
-        "supabase_*": "allow",
-        "supabase_apply_migration": "deny",
-        "question": "allow"
-      }
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "subagent",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "supabase_*",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "supabase_apply_migration",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "question",
+          "resource": "*",
+          "effect": "allow"
+        }
+      ]
     },
     "general": {
-      "permission": {
-        "task": {
-          "*": "deny"
+      "permissions": [
+        {
+          "action": "subagent",
+          "resource": "*",
+          "effect": "deny"
         }
-      }
+      ]
     },
     "explore": {
-      "permission": {
-        "task": {
-          "*": "deny"
+      "permissions": [
+        {
+          "action": "subagent",
+          "resource": "*",
+          "effect": "deny"
         }
-      }
+      ]
     }
   },
   "mcp": {
-    "context7": {
-      "type": "remote",
-      "url": "https://mcp.context7.com/mcp",
-      "headers": {
-        "CONTEXT7_API_KEY": "{env:CONTEXT7_API_KEY}",
+    "servers": {
+      "context7": {
+        "type": "remote",
+        "url": "https://mcp.context7.com/mcp",
+        "oauth": false,
+        "headers": {
+          "CONTEXT7_API_KEY": "{env:CONTEXT7_API_KEY}"
+        }
       },
-    },
-    "Astro docs": {
-      "type": "remote",
-      "url": "https://mcp.docs.astro.build/mcp",
-      "enabled": true,
-    },
-    "supabase": {
-      "type": "remote",
-      "url": "{env:MCP_URL_SUPABASE_CARTA}",
-      "enabled": true,
+      "Astro docs": {
+        "type": "remote",
+        "url": "https://mcp.docs.astro.build/mcp",
+        "disabled": false
+      },
+      "supabase": {
+        "type": "remote",
+        "url": "{env:MCP_URL_SUPABASE_CARTA}",
+        "disabled": false
+      }
     }
   },
 }
