@@ -58,6 +58,7 @@
   .header__cart {
     display: inline-flex;
     align-items: center;
+    min-height: var(--header-control-height);
   }
 
   .header__cart.btn {
@@ -74,6 +75,12 @@
     background: var(--color-primary);
     color: var(--color-primary-text);
     font-size: var(--font-size-sm);
+  }
+
+  @media (max-width: 40rem) {
+    .header__cart-label {
+      display: none;
+    }
   }
 
   /* Ancho derivado de la grilla: ver --catalog-max en tokens.css. */
@@ -537,8 +544,14 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: var(--space-4);
+    padding: var(--space-2);
     border-bottom: 1px solid var(--color-border);
+  }
+
+  .drawer__title {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
   }
 
   .drawer__items {
@@ -899,7 +912,7 @@
     text-align: center;
   }
 
-  /* Seam del sistema móvil/desktop: 40rem (espeja el max-width: 40rem del drawer). */
+  /* Seam del sistema móvil/desktop: 40rem (footer, .filters-dialog y .header__cart-label). */
   @media (min-width: 40rem) {
     .footer__inner {
       display: flex;

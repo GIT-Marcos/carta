@@ -1,7 +1,7 @@
 import { DELIVERY_FEE_LABEL, DELIVERY_OPTION_LABEL, PICKUP_OPTION_LABEL, formatPrice } from '@carta/core';
 import type { DeliveryMode, ResolvedLine } from '@carta/core';
 import { h, clear } from './dom';
-import { createIcon, minus, plus, trash, x } from './icons';
+import { cart, createIcon, minus, plus, trash, x } from './icons';
 
 export interface CartDrawerDelivery {
   fee: number;
@@ -113,7 +113,9 @@ export function renderCartDrawer(
   clear(root);
 
   const header = h('div', { class: 'drawer__header' });
-  header.append(h('strong', { id: 'cart-drawer-title' }, 'Carrito'));
+  header.append(
+    h('strong', { class: 'drawer__title', id: 'cart-drawer-title' }, createIcon(cart), 'Carrito'),
+  );
   const closeButton = h(
     'button',
     {

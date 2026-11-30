@@ -45,9 +45,12 @@
     --font-size-xxxl: 3rem;
 
     /* Layout sticky: alturas del storefront. Ajustar acá, no en componentes. */
-    /* Header: --space-3 × 2 (24px) + fila de 42px (btn Carrito: línea 24px +
-       --space-2 × 2 + borde 2px; domina sobre logo 32px y h1 31.2px) + borde de 1px. */
-    --header-height: 4.1875rem; /* 67px */
+    /* Fila de controles del header (btn Carrito): línea 24px + --space-2 × 2
+       + borde 2px; domina sobre logo 32px y h1 31.2px. En puntero coarse
+       sube al --tap-target (44px) y --header-height deriva 69px. */
+    --header-control-height: 2.625rem; /* 42px */
+    /* Header: --space-3 × 2 (24px) + fila de controles + borde de 1px. */
+    --header-height: calc(var(--space-3) * 2 + var(--header-control-height) + 1px); /* 67px */
     /* Índice de secciones: tab de 44px (--tap-target) + borde inferior de 1px
        + padding-top de la barra. El padding vive en --catalog-index-pad-top
        para que altura y barra no deriven en silencio: si cambia uno,
@@ -70,6 +73,14 @@
     /* Target de toque (Apple HIG): 44px con root 16px */
     --tap-target: 2.75rem;
     --fab-size: 3.5rem; /* 56px */
+  }
+
+  /* Touch: la fila del header cumple el target de 44px; --header-height
+     deriva 69px. */
+  @media (pointer: coarse) {
+    :root {
+      --header-control-height: var(--tap-target);
+    }
   }
 
   /* Mobile (≤496px): 2 columnas desde 352px de viewport (2×152px + 16px de gap
