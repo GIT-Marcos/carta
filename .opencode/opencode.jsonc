@@ -109,6 +109,11 @@
           "action": "subagent",
           "resource": "explore",
           "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "plan-writer",
+          "effect": "allow"
         }
       ]
     },
@@ -138,6 +143,11 @@
           "action": "subagent",
           "resource": "general",
           "effect": "deny"
+        },
+        {
+          "action": "subagent",
+          "resource": "plan-writer",
+          "effect": "allow"
         }
       ]
     },
@@ -191,6 +201,11 @@
         {
           "action": "subagent",
           "resource": "explore",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "plan-writer",
           "effect": "allow"
         },
         {
