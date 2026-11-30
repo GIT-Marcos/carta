@@ -178,7 +178,7 @@ export function mountCatalogFilters(
     'El precio mínimo no puede ser mayor que el máximo.',
   );
   priceFieldset.append(
-    h('div', { class: 'filters-dialog__price' }, priceMin.field, priceMax.field),
+    h('div', { class: 'filters-dialog__price-range' }, priceMin.field, priceMax.field),
     priceError,
   );
 

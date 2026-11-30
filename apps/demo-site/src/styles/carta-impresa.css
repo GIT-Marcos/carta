@@ -56,9 +56,8 @@
     transform: translateY(-4px);
   }
 
-  .presentations__item .price {
+  .presentations__item .card__price {
     flex: none;
-    white-space: nowrap;
   }
 
   .header {
@@ -109,21 +108,14 @@
     border-color: var(--color-primary);
   }
 
-  /* Nombres en display serif (rol de DESIGN.md); precios protagonistas
-     siempre en sans con números tabulares. */
+  /* Nombres en display serif (rol de DESIGN.md); precios siempre en sans
+     (tabular-nums y nowrap viven en la base). */
   .card__name {
     font-family: var(--font-display);
   }
 
-  .price {
+  .price, .card__price {
     font-family: var(--font-sans);
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* Precio protagonista: la línea principal (dentro del foot);
-     los precios de presentaciones quedan en su tamaño. */
-  .card__foot > .price {
-    font-size: var(--font-size-lg);
   }
 
   /* Contratapa: banda tinta con serif y filete de cierre (solo demo).

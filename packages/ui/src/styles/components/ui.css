@@ -281,13 +281,16 @@
 
   .price {
     font-size: var(--font-size-lg);
-    font-weight: 600;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
   .card__price {
-    font-weight: 700;
+    font-size: var(--font-size-sm);
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
   .card__foot {
@@ -305,6 +308,7 @@
   .card__savings {
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
+    font-variant-numeric: tabular-nums;
   }
 
   .card__savings-now {
@@ -393,7 +397,7 @@
   }
 
   .presentations__item--unavailable .presentations__label,
-  .presentations__item--unavailable .price {
+  .presentations__item--unavailable .card__price {
     text-decoration: line-through;
   }
 
@@ -1171,7 +1175,7 @@
     font-size: var(--font-size-sm);
   }
 
-  .filters-dialog__price {
+  .filters-dialog__price-range {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-3);
