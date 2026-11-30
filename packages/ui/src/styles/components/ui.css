@@ -251,6 +251,7 @@
   .card__name {
     margin: 0;
     font-weight: 600;
+    overflow-wrap: anywhere;
   }
 
   .card__description {

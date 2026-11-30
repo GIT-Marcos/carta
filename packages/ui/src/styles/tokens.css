@@ -71,4 +71,22 @@
     --tap-target: 2.75rem;
     --fab-size: 3.5rem; /* 56px */
   }
+
+  /* Mobile (≤496px): 2 columnas desde 352px de viewport (2×152px + 16px de gap
+     = 320px = contenido disponible a 352px). Override por orden de fuente en la
+     misma capa tokens: gana sobre el :root base (desktop) que queda arriba.
+     Umbral 31rem: es donde el desktop alcanza 2 columnas (2×224px + 16px de gap
+     = 464px de contenido = 496px de viewport con padding de 16px por lado); a
+     496px los tracks mobile miden exactamente 224px (el mínimo desktop) →
+     transición sin salto ni rebote. Descartado 30rem: con el token desktop 2
+     columnas recién entran a 496px y quedaba un rebote 2→1→2 en 481–495px.
+     Descartado el seam de 40rem del sistema: salto 3→2 columnas en ~640px.
+     --catalog-max se re-deriva del token: en mobile queda mayor al viewport
+     (sin efecto visual) y sus consumidores están protegidos (max() en
+     .catalog-index, max-width en footer y .status). */
+  @media (max-width: 31rem) {
+    :root {
+      --catalog-card-min: 9.5rem;
+    }
+  }
 }
