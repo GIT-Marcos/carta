@@ -9,6 +9,7 @@
     "check": "tsc --noEmit"
   },
   "dependencies": {
+    "@carta/core": "*",
     "@supabase/supabase-js": "^2.117.1",
     "commander": "^12.1.0"
   },

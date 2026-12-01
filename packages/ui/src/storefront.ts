@@ -9,6 +9,7 @@
 import {
   addItem,
   buildWhatsAppMessage,
+  cardImagePath,
   classifyBaseError,
   clearCart,
   countOf,
@@ -68,6 +69,11 @@ export interface StorefrontConfig {
 
 function buildImageUrl(supabaseUrl: string): RenderOptions['imageUrl'] {
   return (path) => (path ? storagePublicUrl(supabaseUrl, IMAGE_BUCKET, path) : null);
+}
+
+function buildCardImageUrl(supabaseUrl: string): (path: string | null) => string | null {
+  return (path) =>
+    path ? storagePublicUrl(supabaseUrl, IMAGE_BUCKET, cardImagePath(path)) : null;
 }
 
 function getDrawer(): HTMLDialogElement | null {
@@ -156,6 +162,7 @@ function addPromotion(catalog: Catalog, catalogPromotion: CatalogPromotion): voi
 export async function bootstrapStorefront(config: StorefrontConfig): Promise<void> {
   const { supabase, businessSlug, supabaseUrl, payments } = config;
   const imageUrl = buildImageUrl(supabaseUrl);
+  const cardImageUrl = buildCardImageUrl(supabaseUrl);
   const catalogEl = document.getElementById('catalog');
   if (!catalogEl) return;
 
@@ -187,6 +194,7 @@ export async function bootstrapStorefront(config: StorefrontConfig): Promise<voi
 
     const options: RenderOptions = {
       imageUrl,
+      cardImageUrl,
       onProductClick: (catalogProduct) => addPresentation(catalogProduct, imageUrl),
       onPromotionClick: (entry) => addPromotion(catalog, entry),
     };

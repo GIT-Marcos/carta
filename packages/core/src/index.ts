@@ -21,7 +21,7 @@ export { DIETARY_TAGS, ALLERGENS, dietaryTagLabel, allergenLabel } from './tags'
 export type { TagOption } from './tags';
 export { buildWhatsAppMessage, whatsappUrl } from './whatsapp';
 export type { WhatsAppLine, WhatsAppDeliveryDetail, WhatsAppOrderDetails } from './whatsapp';
-export { storagePublicUrl } from './storage';
+export { storagePublicUrl, cardImagePath } from './storage';
 export * from './catalog';
 export * from './catalog-filter';
 export * from './cart';

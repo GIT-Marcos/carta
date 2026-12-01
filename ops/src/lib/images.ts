@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { cardImagePath } from '@carta/core';
 
 export const PRODUCT_IMAGES_BUCKET = 'product-images';
 export const MIN_ORPHAN_AGE_MS = 48 * 60 * 60 * 1000;
@@ -70,7 +71,11 @@ export async function listReferencedPaths(db: SupabaseClient): Promise<Set<strin
   if (businesses.error) throw new Error(`Error consultando businesses.logo_path: ${businesses.error.message}`);
 
   const paths = new Set<string>();
-  for (const row of products.data ?? []) if (row.image_path) paths.add(row.image_path);
+  for (const row of products.data ?? []) {
+    if (!row.image_path) continue;
+    paths.add(row.image_path);
+    paths.add(cardImagePath(row.image_path));
+  }
   for (const row of businesses.data ?? []) if (row.logo_path) paths.add(row.logo_path);
   return paths;
 }

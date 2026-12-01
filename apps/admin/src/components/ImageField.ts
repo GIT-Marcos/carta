@@ -3,7 +3,7 @@ import {
   deleteImageObject,
   getPublicImageUrl,
   ImageError,
-  optimizeImage,
+  optimizeEntityImage,
   uploadEntityImage,
   type ImageEntity,
 } from '@/lib/images';
@@ -156,8 +156,8 @@ export class ImageField extends HTMLElement {
     this.toggleControls(true);
     this.setStatus('Subiendo...');
     try {
-      const blob = await optimizeImage(file);
-      const newPath = await uploadEntityImage(this.entity, this.businessId, blob);
+      const optimized = await optimizeEntityImage(this.entity, file);
+      const newPath = await uploadEntityImage(this.entity, this.businessId, optimized);
 
       const { error } = await this.updateDatabase(newPath);
       if (error) {

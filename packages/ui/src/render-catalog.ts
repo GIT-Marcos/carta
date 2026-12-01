@@ -20,6 +20,7 @@ import { createIcon, alert, image, star, tagIcons } from './icons';
 
 export interface RenderOptions {
   imageUrl: (path: string | null) => string | null;
+  cardImageUrl?: (path: string | null) => string | null;
   emptyMessage?: string;
   onProductClick?: (product: CatalogProduct) => void;
   onPromotionClick?: (promotion: CatalogPromotion) => void;
@@ -28,13 +29,6 @@ export interface RenderOptions {
 export interface CatalogSectionRef {
   id: string;
   title: string;
-}
-
-function productImage(
-  catalogProduct: CatalogProduct,
-  imageUrl: RenderOptions['imageUrl'],
-): string | null {
-  return imageUrl(catalogProduct.product.image_path);
 }
 
 function imagePlaceholder(): HTMLElement {
@@ -49,9 +43,21 @@ function imagePlaceholder(): HTMLElement {
   return placeholder;
 }
 
-function cardImage(src: string, alt: string): HTMLImageElement {
+function cardImage(
+  src: string,
+  alt: string,
+  fallbackSrc: string | null = null,
+): HTMLImageElement {
   const img = h('img', { class: 'card__image', src, alt, loading: 'lazy' });
-  img.addEventListener('error', () => img.replaceWith(imagePlaceholder()), { once: true });
+  let usedFallback = false;
+  img.addEventListener('error', () => {
+    if (!usedFallback && fallbackSrc && fallbackSrc !== src) {
+      usedFallback = true;
+      img.src = fallbackSrc;
+      return;
+    }
+    img.replaceWith(imagePlaceholder());
+  });
   return img;
 }
 
@@ -100,8 +106,9 @@ function productCard(catalogProduct: CatalogProduct, options: RenderOptions): HT
     type: 'button',
   });
 
-  const url = productImage(catalogProduct, options.imageUrl);
-  card.append(url ? cardImage(url, product.name) : imagePlaceholder());
+  const fullUrl = options.imageUrl(product.image_path);
+  const cardUrl = options.cardImageUrl ? options.cardImageUrl(product.image_path) : fullUrl;
+  card.append(cardUrl ? cardImage(cardUrl, product.name, fullUrl) : imagePlaceholder());
 
   const name = h('h3', { class: 'card__name' }, product.name);
   if (unavailable) {
@@ -201,10 +208,16 @@ function promotionCard(
   });
   const items = promotionItemsView(catalogPromotion, index);
 
-  const image = items
-    .map((item) => options.imageUrl(item.imagePath))
-    .find((url): url is string => Boolean(url));
-  card.append(image ? cardImage(image, '') : imagePlaceholder());
+  const firstWithImage = items.find(
+    (item): item is PromotionItemView & { imagePath: string } => item.imagePath !== null,
+  );
+  if (firstWithImage) {
+    const fullUrl = options.imageUrl(firstWithImage.imagePath);
+    const cardUrl = (options.cardImageUrl ?? options.imageUrl)(firstWithImage.imagePath);
+    card.append(cardUrl ? cardImage(cardUrl, '', fullUrl) : imagePlaceholder());
+  } else {
+    card.append(imagePlaceholder());
+  }
 
   const name = h('h3', { class: 'card__name' }, promotion.name);
   if (!promotion.is_available) {

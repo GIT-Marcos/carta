@@ -124,11 +124,12 @@ Cada negocio vive en un sitio propio con su dominio (`pizzeriamaria.com`); adem�
 
 # 18. Imágenes
 
-Supabase Storage (plan gratuito), bucket único, tenencia derivada de la ruta (`{business_id}/products|logos/`); la DB guarda la **ruta relativa**. Un producto tiene una imagen; las presentaciones no tienen imagen propia.
+Supabase Storage (plan gratuito), bucket único, tenencia derivada de la ruta (`{business_id}/products|logos/`); la DB guarda la **ruta relativa** de la variante `full`. Un producto tiene dos variantes: `full` (máx. 1280 px, ≤ 200 KB; su ruta es la que guarda la DB) y `card` (640×480, ≤ 60 KB; ruta derivada `...-card.<ext>`). Las presentaciones no tienen imagen propia. El logo es una sola imagen de máx. 512 px y ≤ 100 KB.
 
+- **Uso**: tarjetas y promociones piden la `card`; el detalle y el logo usan la `full`. Si un producto legacy no tiene `card`, la tarjeta cae a la `full` y, si tampoco carga, al placeholder.
 - **Seguridad**: lectura pública (el catálogo es público, §13); escritura restringida a miembros del negocio por RLS sobre Storage.
-- **Optimización**: sin transformaciones on-the-fly (requieren plan pago); redimensionado y compresión **en el cliente al subir**. JPEG, PNG, WebP.
-- **Borrado**: referencia primero, archivo después (se prefiere huérfano antes que imagen rota); limpieza periódica **manual** de huérfanos con `ops gc-images` (dry-run por defecto; ≥ 48 h de antigüedad; §20).
+- **Optimización**: sin transformaciones on-the-fly (requieren plan pago); redimensionado y compresión **en el cliente al subir**, generando la `card` desde el original. JPEG, PNG, WebP.
+- **Borrado**: referencia primero, archivo después (se prefiere huérfano antes que imagen rota); reemplazar o quitar una imagen borra la `full` y la `card`, y la limpieza periódica **manual** de huérfanos con `ops gc-images` cubre ambas (dry-run por defecto; ≥ 48 h de antigüedad; §20).
 
 # 19. Arquitectura
 
@@ -154,7 +155,7 @@ Supabase Storage (plan gratuito), bucket único, tenencia derivada de la ruta (`
 - **Servicio**: sitios a medida (diseño y desarrollo como servicio). El operador gestiona los negocios; no hay autoservicio.
 - **Suscripción**: no existen planes ni tiers. El acceso al panel se cobra aparte como servicio recurrente (plazo negociado, mínimo 6 meses; medio de pago acordado). Sin cobro automático: `businesses.panel_access_until` es un recordatorio; `ops list --panel-due` incluye el negocio desde el día de vencimiento y el corte lo ejecuta el operador con `ops suspend-panel`. Al suspender, el panel no se monta y muestra un aviso con WhatsApp y email de soporte; el sitio público no se afecta.
 - **Dominios**: gestionados y costeados por el operador.
-- **Infraestructura**: Supabase free tier sin migrar a pago; límites **globales** (500 MB DB, 5 GB egress, 1 GB storage) con política de uso razonable y escalera de umbrales (<60 % normal; 60–79 observar; 80–89 actuar; ≥90 avisar y optimizar). Revisión mensual manual (`ops/README.md`).
+- **Infraestructura**: Supabase free tier sin migrar a pago; límites **globales** (500 MB DB, 5 GB cached + 5 GB uncached de egress (independientes), 1 GB storage) con política de uso razonable y escalera de umbrales (<60 % normal; 60–79 observar; 80–89 actuar; ≥90 avisar y optimizar). Revisión mensual manual (`ops/README.md`).
 
 # 21. Entorno y despliegue
 
@@ -181,7 +182,7 @@ La plataforma almacena solo datos del negocio (catálogo, membresías, contacto,
 9. **Promociones** como entidad con precio propio, presentaciones con cantidad y días opcionales.
 10. **Sin soft-delete**: activo/disponible controlan visibilidad y venta; el borrado es físico, irreversible y validado por la DB.
 11. **Validaciones de negocio respaldadas por la DB**; relaciones que impiden referencias entre negocios.
-12. **Imágenes** en Storage con tenencia por ruta `business_id`, RLS de escritura, optimización al subir, borrado referencia-primero y limpieza de huérfanos.
+12. **Imágenes** en Storage con tenencia por ruta `business_id`, RLS de escritura, optimización al subir en dos variantes `card`/`full` (convención `-card`; detalle y logo en `full`, tarjetas y promociones en `card`), borrado referencia-primero y limpieza de huérfanos.
 13. **CSS nativo + BEM + tokens**; sin frameworks de estilos.
 14. **Sitios a medida** como servicio; sin planes/tiers; acceso al panel cobrado aparte; dominios del operador.
 15. **Builds estáticos** desplegados por script a Cloudflare Pages; un solo ambiente (§21).

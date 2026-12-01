@@ -1,10 +1,15 @@
-import { storagePublicUrl } from '@carta/core';
+import { cardImagePath, storagePublicUrl } from '@carta/core';
 import { supabase } from './supabase';
 
 export const IMAGE_BUCKET = 'product-images';
 export const MAX_DIMENSION = 1280;
+export const CARD_WIDTH = 640;
+export const CARD_HEIGHT = 480;
+export const LOGO_MAX_DIMENSION = 512;
 export const MAX_INPUT_BYTES = 10 * 1024 * 1024;
 export const TARGET_OUTPUT_BYTES = 200 * 1024;
+export const CARD_TARGET_OUTPUT_BYTES = 60 * 1024;
+export const LOGO_TARGET_OUTPUT_BYTES = 100 * 1024;
 export const OUTPUT_QUALITY = 0.8;
 export const MIN_OUTPUT_QUALITY = 0.5;
 export const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -44,11 +49,14 @@ async function decodeImage(file: File): Promise<ImageBitmap | HTMLImageElement> 
   }
 }
 
-function scaleToMax(source: ImageBitmap | HTMLImageElement): {
+function scaleToMax(
+  source: ImageBitmap | HTMLImageElement,
+  maxDimension: number,
+): {
   width: number;
   height: number;
 } {
-  const scale = Math.min(1, MAX_DIMENSION / Math.max(source.width, source.height));
+  const scale = Math.min(1, maxDimension / Math.max(source.width, source.height));
   return {
     width: Math.round(source.width * scale),
     height: Math.round(source.height * scale),
@@ -70,25 +78,62 @@ async function encode(
   return jpeg;
 }
 
-export async function optimizeImage(file: File): Promise<Blob> {
+async function encodeToTarget(canvas: HTMLCanvasElement, targetBytes: number): Promise<Blob> {
+  let quality = OUTPUT_QUALITY;
+  let blob = await encode(canvas, quality);
+  while (blob.size > targetBytes && quality > MIN_OUTPUT_QUALITY) {
+    quality = Math.round((quality - 0.1) * 10) / 10;
+    blob = await encode(canvas, quality);
+  }
+  return blob;
+}
+
+export interface OptimizedEntityImage {
+  full: Blob;
+  card?: Blob;
+}
+
+export async function optimizeEntityImage(
+  entity: ImageEntity,
+  file: File,
+): Promise<OptimizedEntityImage> {
   assertAcceptedFile(file);
   const source = await decodeImage(file);
   try {
-    const { width, height } = scaleToMax(source);
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new ImageError('No se pudo preparar el lienzo.');
-    ctx.drawImage(source, 0, 0, width, height);
+    const isBusiness = entity === 'business';
+    const fullSize = scaleToMax(source, isBusiness ? LOGO_MAX_DIMENSION : MAX_DIMENSION);
+    const fullCanvas = document.createElement('canvas');
+    fullCanvas.width = fullSize.width;
+    fullCanvas.height = fullSize.height;
+    const fullCtx = fullCanvas.getContext('2d');
+    if (!fullCtx) throw new ImageError('No se pudo preparar el lienzo.');
+    fullCtx.drawImage(source, 0, 0, fullSize.width, fullSize.height);
+    const full = await encodeToTarget(
+      fullCanvas,
+      isBusiness ? LOGO_TARGET_OUTPUT_BYTES : TARGET_OUTPUT_BYTES,
+    );
+    if (isBusiness) return { full };
 
-    let quality = OUTPUT_QUALITY;
-    let blob = await encode(canvas, quality);
-    while (blob.size > TARGET_OUTPUT_BYTES && quality > MIN_OUTPUT_QUALITY) {
-      quality = Math.round((quality - 0.1) * 10) / 10;
-      blob = await encode(canvas, quality);
+    const cardCanvas = document.createElement('canvas');
+    cardCanvas.width = CARD_WIDTH;
+    cardCanvas.height = CARD_HEIGHT;
+    const cardCtx = cardCanvas.getContext('2d');
+    if (!cardCtx) throw new ImageError('No se pudo preparar el lienzo.');
+    const targetAspect = CARD_WIDTH / CARD_HEIGHT;
+    let sx = 0;
+    let sy = 0;
+    let sw = source.width;
+    let sh = source.height;
+    if (source.width / source.height > targetAspect) {
+      sw = Math.round(source.height * targetAspect);
+      sx = Math.round((source.width - sw) / 2);
+    } else {
+      sh = Math.round(source.width / targetAspect);
+      sy = Math.round((source.height - sh) / 2);
     }
-    return blob;
+    cardCtx.drawImage(source, sx, sy, sw, sh, 0, 0, CARD_WIDTH, CARD_HEIGHT);
+    const card = await encodeToTarget(cardCanvas, CARD_TARGET_OUTPUT_BYTES);
+    return { full, card };
   } finally {
     if ('close' in source) source.close();
   }
@@ -117,23 +162,52 @@ function blobExtension(blob: Blob): 'webp' | 'jpeg' {
 export async function uploadEntityImage(
   entity: ImageEntity,
   businessId: number,
-  blob: Blob,
+  image: OptimizedEntityImage,
 ): Promise<string> {
-  const path = buildObjectPath(businessId, FOLDER_BY_ENTITY[entity], blobExtension(blob));
+  const fullPath = buildObjectPath(businessId, FOLDER_BY_ENTITY[entity], blobExtension(image.full));
   const { error } = await supabase.storage
     .from(IMAGE_BUCKET)
-    .upload(path, blob, {
-      contentType: blob.type,
+    .upload(fullPath, image.full, {
+      contentType: image.full.type,
       cacheControl: '31536000',
       upsert: false,
     });
   if (error) throw new ImageError('No se pudo subir la imagen. Reintentá.', error);
-  return path;
+
+  if (image.card) {
+    const { error: cardError } = await supabase.storage
+      .from(IMAGE_BUCKET)
+      .upload(cardImagePath(fullPath), image.card, {
+        contentType: image.card.type,
+        cacheControl: '31536000',
+        upsert: false,
+      });
+    if (cardError) {
+      try {
+        await deleteImageObject(fullPath);
+      } catch (cleanupError) {
+        console.error(
+          '[admin:image-cleanup]',
+          cleanupError instanceof ImageError ? (cleanupError.cause ?? cleanupError) : cleanupError,
+        );
+      }
+      throw new ImageError('No se pudo subir la imagen. Reintentá.', cardError);
+    }
+  }
+
+  return fullPath;
 }
 
 export async function deleteImageObject(path: string): Promise<void> {
   const { error } = await supabase.storage.from(IMAGE_BUCKET).remove([path]);
   if (error) throw new ImageError('No se pudo borrar la imagen. Reintentá.', error);
+
+  const { error: cardError } = await supabase.storage
+    .from(IMAGE_BUCKET)
+    .remove([cardImagePath(path)]);
+  if (cardError) {
+    console.error('[admin:image-cleanup]', cardError);
+  }
 }
 
 export function getPublicImageUrl(path: string): string {

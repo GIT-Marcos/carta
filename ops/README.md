@@ -128,6 +128,7 @@ npm run ops -- reset-password --email <email>
 
 `npm run ops -- gc-images` lista las imágenes de `product-images` sin referencia en la base (`products.image_path`, `businesses.logo_path`), con ≥ 48 h de antigüedad. Dry-run por defecto; `--yes` las borra.
 
+- El set referenciado suma, por cada `products.image_path`, la ruta original y su variante `card` derivada (`...-card.<ext>`); los logos no tienen variante. Ambas variantes de un producto referenciado quedan protegidas.
 - Enumera el bucket y lo compara contra las rutas referenciadas; el borrado va por Storage API (lotes). Cubre también archivos fuera de carpetas de negocio.
 - Usa `SUPABASE_URL` + `SUPABASE_SECRET_KEY`; no requiere secretos extra.
 
@@ -140,7 +141,7 @@ npm run ops -- reset-password --email <email>
 
 ### 8. Salud de límites (uso razonable)
 
-Límites free (globales, compartidos): **500 MB de base** (límite duro: read-only al superarlo), **5 GB de egress/mes**, **1 GB de storage**. Revisión **mensual manual**:
+Límites free (globales, compartidos): **500 MB de base** (límite duro: read-only al superarlo), **5 GB cached + 5 GB uncached de egress/mes (independientes)**, **1 GB de storage**. Las imágenes de Storage consumen la cuota cached. Revisión **mensual manual**:
 
 1. Tamaño de base: `select pg_size_pretty(sum(pg_total_relation_size(c.oid))) from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public';` — umbral read-only: 500 MB.
 2. Egress y storage: Dashboard de Supabase → Usage (no hay API pública de egress en free).
