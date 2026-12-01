@@ -17,7 +17,7 @@ import {
   createEmptyFilters,
   filterProducts,
   hasActiveFilters,
-  type CategoryFilter,
+  readCategoryFilter,
   type FilterableProduct,
   type ProductFilters,
   type StatusFilter,
@@ -83,12 +83,6 @@ function computeVisibleNeighbors(rows: readonly ProductRow[]): Map<number, Visib
     });
   }
   return neighbors;
-}
-
-function readCategoryFilter(value: string): CategoryFilter {
-  if (value === 'all' || value === 'none') return value;
-  const id = Number(value);
-  return Number.isNaN(id) ? 'all' : id;
 }
 
 function readStatusFilter(value: string): StatusFilter {

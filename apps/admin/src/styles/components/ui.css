@@ -388,6 +388,11 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* Precios en masa: preview con resultado fuera de rango (0–99.999.999). */
+  .table .table__price--invalid {
+    color: var(--color-danger-strong);
+  }
+
   /* Columna centrada: tabular-nums para que los precios sigan alineando
      sus dígitos aunque el texto vaya al centro. */
   .table .table__cell--center {

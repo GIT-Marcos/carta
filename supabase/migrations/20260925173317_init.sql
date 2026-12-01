@@ -1044,3 +1044,80 @@ create policy "product images select own business"
     bucket_id = 'product-images'
     and private.is_member((storage.foldername(name))[1]::bigint)
   );
+
+-- ── Edición de precios en masa (admin) ────────────────
+-- Aplica en bloque los precios ya calculados y previsualizados por el panel.
+-- Los precios llegan como [{id, price}] (enteros). El UPDATE set-based, el
+-- guard business_id y row_count ≠ N con raise hacen la operación
+-- all-or-nothing: si alguna fila no se alcanza (RLS, inexistente, borrada)
+-- se revierte todo. Lista vacía: no-op (la UI no puede enviarla; Aplicar
+-- exige ≥1 fila seleccionada).
+create or replace function public.bulk_update_prices(
+  p_business_id bigint,
+  p_items jsonb
+)
+returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_count integer;
+begin
+  if p_items is null or jsonb_typeof(p_items) is distinct from 'array' then
+    raise exception 'Los precios deben enviarse como una lista.';
+  end if;
+
+  if exists (
+    select 1
+    from jsonb_array_elements(p_items) as item
+    where jsonb_typeof(item->'id') is distinct from 'number'
+       or jsonb_typeof(item->'price') is distinct from 'number'
+       or case
+            when jsonb_typeof(item->'id') = 'number'
+              then (item->>'id')::numeric <= 0
+                or (item->>'id')::numeric <> trunc((item->>'id')::numeric)
+                or (item->>'id')::numeric > 9223372036854775807
+            else false
+          end
+       or case
+            when jsonb_typeof(item->'price') = 'number'
+              then (item->>'price')::numeric < 0
+                or (item->>'price')::numeric <> trunc((item->>'price')::numeric)
+                or (item->>'price')::numeric > 99999999
+            else false
+          end
+  ) then
+    raise exception 'Cada item debe incluir un id y un precio entero entre 0 y 99.999.999.';
+  end if;
+
+  if exists (
+    select 1
+    from jsonb_array_elements(p_items) as item
+    group by (item->>'id')::numeric
+    having count(*) > 1
+  ) then
+    raise exception 'Cada presentación puede aparecer una sola vez en la lista.';
+  end if;
+
+  update public.presentations as p
+     set price = items.price
+    from (
+      select (item->>'id')::bigint as id,
+             (item->>'price')::numeric as price
+        from jsonb_to_recordset(p_items) as item(id bigint, price numeric)
+    ) as items
+   where p.id = items.id
+     and p.business_id = p_business_id;
+
+  get diagnostics v_count = row_count;
+
+  if v_count <> jsonb_array_length(p_items) then
+    raise exception 'No se pudo aplicar el cambio: % de % presentaciones ya no existen o no son accesibles. Recargá la página y volvé a intentar.',
+      jsonb_array_length(p_items) - v_count, jsonb_array_length(p_items);
+  end if;
+end;
+$$;
+
+revoke all on function public.bulk_update_prices(bigint, jsonb) from public, anon;
+grant execute on function public.bulk_update_prices(bigint, jsonb) to authenticated;

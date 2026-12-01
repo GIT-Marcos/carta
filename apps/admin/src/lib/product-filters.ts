@@ -21,6 +21,13 @@ export function createEmptyFilters(): ProductFilters {
   return { query: '', category: 'all', status: 'all' };
 }
 
+/** Parseo del value del select de categoría: 'all' | 'none' | id numérico. */
+export function readCategoryFilter(value: string): CategoryFilter {
+  if (value === 'all' || value === 'none') return value;
+  const id = Number(value);
+  return Number.isNaN(id) ? 'all' : id;
+}
+
 export function hasActiveFilters(filters: ProductFilters): boolean {
   return filters.query.trim() !== '' || filters.category !== 'all' || filters.status !== 'all';
 }

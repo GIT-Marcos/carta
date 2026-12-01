@@ -3,10 +3,11 @@ import { h, message } from './ui';
 import { mountCategories } from './categories';
 import { mountProducts } from './products';
 import { mountPromotions } from './promotions';
+import { mountPrices } from './prices';
 import { mountBusiness } from './business';
 import { mountQr } from './qr-view';
 import { mountAccount } from './account';
-import { createIcon, externalLink, packageIcon, percent, qrCode, store, tags, user } from '@carta/ui/icons';
+import { createIcon, externalLink, packageIcon, percent, qrCode, store, tags, user, wallet } from '@carta/ui/icons';
 import type { IconSource } from '@carta/ui/icons';
 import { supportEmailHref, supportWhatsAppHref } from '@/data/support';
 import { classifyError, formatError } from './errors';
@@ -23,6 +24,7 @@ const sections: Section[] = [
   { id: 'categories', label: 'Categorías', icon: tags, mount: mountCategories },
   { id: 'products', label: 'Productos', icon: packageIcon, mount: mountProducts },
   { id: 'promotions', label: 'Promociones', icon: percent, mount: mountPromotions },
+  { id: 'prices', label: 'Precios', icon: wallet, mount: mountPrices },
   { id: 'business', label: 'Negocio', icon: store, mount: mountBusiness },
   { id: 'qr', label: 'QR', icon: qrCode, mount: mountQr },
   { id: 'account', label: 'Cuenta', icon: user, mount: mountAccount },

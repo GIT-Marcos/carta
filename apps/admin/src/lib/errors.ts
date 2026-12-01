@@ -7,6 +7,7 @@ export type AppErrorContext =
   | 'product-delete'
   | 'presentation-delete'
   | 'promotion-save'
+  | 'prices-bulk'
   | 'option-save'
   | 'option-group-save'
   | 'category-reorder'
@@ -25,6 +26,7 @@ export type AppErrorKind =
   | 'presentation-in-promotion'
   | 'inactive-not-available'
   | 'promotion-save'
+  | 'prices-bulk'
   | 'invalid-value'
   | 'category-reorder'
   | 'product-reorder'
@@ -73,6 +75,7 @@ const MESSAGES: Record<
     'inactive-not-available': 'Un producto o una presentación ocultos no pueden marcarse como disponibles.',
   'promotion-save':
     'No se pudo guardar la promoción. Revisá las presentaciones y cantidades; si el problema sigue, recargá la página.',
+  'prices-bulk': 'No se pudieron aplicar los precios. Algunas presentaciones cambiaron o no son accesibles; recargá la página y volvé a intentar.',
   'category-reorder': 'No se pudo reordenar la categoría. Recargá la página y volvé a intentar.',
   'product-reorder': 'No se pudo reordenar el producto. Recargá la página y volvé a intentar.',
   domain: 'No se pudo completar la operación. Recargá la página y volvé a intentar.',
@@ -159,6 +162,7 @@ export function classifyError(error: unknown, context: AppErrorContext = 'generi
   if (base.code === 'PGRST116') return { ...base, kind: 'not-found' };
 
   if (base.code === 'P0001') {
+    if (context === 'prices-bulk') return { ...base, kind: 'prices-bulk' };
     if (context === 'promotion-save') return { ...base, kind: 'promotion-save' };
     if (context === 'category-reorder') return { ...base, kind: 'category-reorder' };
     if (context === 'product-reorder') return { ...base, kind: 'product-reorder' };
