@@ -1121,3 +1121,208 @@ $$;
 
 revoke all on function public.bulk_update_prices(bigint, jsonb) from public, anon;
 grant execute on function public.bulk_update_prices(bigint, jsonb) to authenticated;
+
+-- ── Guardrail: cuotas por negocio (defensa del free tier) ─────
+-- Fusible anti-degeneración: acota el volumen de filas del catálogo que puede
+-- crear un negocio, para que ninguno degrade los recursos compartidos del free
+-- tier (500 MB de DB → proyecto read-only). Sin planes/tiers: cuotas generosas
+-- (~10-50× el uso normal de un bodegón). El check corre al COMMIT (constraint
+-- trigger diferido): el snapshot del commit ve todo lo commiteado (dos INSERT
+-- concurrentes del mismo negocio bajo READ COMMITTED no se ven entre sí) y
+-- pg_advisory_xact_lock(business_id) serializa los writers del negocio →
+-- límite exacto. Cuenta el catálogo completo (activo + oculto: contar solo lo
+-- activo habilitaría "ocultar para esconder filas") y aplica a todos los
+-- roles, sin excepciones (incluido ops/service key).
+create or replace function private.assert_row_quota(
+  p_business_id bigint,
+  p_table text,
+  p_limit integer,
+  p_label text
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_count bigint;
+begin
+  perform pg_advisory_xact_lock(p_business_id);
+  execute format('select count(*) from public.%I where business_id = $1', p_table)
+    into v_count
+    using p_business_id;
+  if v_count > p_limit then
+    raise exception 'Límite de % % alcanzado para el negocio %.',
+      p_limit, p_label, p_business_id
+      using errcode = 'check_violation';
+  end if;
+end;
+$$;
+
+-- Dispatcher por tabla: el case es la whitelist (p_table solo sale de acá).
+create or replace function private.enforce_row_quota()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if tg_table_name = 'categories' then
+    perform private.assert_row_quota(new.business_id, 'categories', 100, 'categorías');
+  elsif tg_table_name = 'products' then
+    perform private.assert_row_quota(new.business_id, 'products', 1000, 'productos');
+  elsif tg_table_name = 'presentations' then
+    perform private.assert_row_quota(new.business_id, 'presentations', 3000, 'presentaciones');
+  elsif tg_table_name = 'promotions' then
+    perform private.assert_row_quota(new.business_id, 'promotions', 200, 'promociones');
+  elsif tg_table_name = 'promotion_items' then
+    perform private.assert_row_quota(new.business_id, 'promotion_items', 2000, 'items de promoción');
+  elsif tg_table_name = 'option_groups' then
+    perform private.assert_row_quota(new.business_id, 'option_groups', 2000, 'grupos de opciones');
+  elsif tg_table_name = 'options' then
+    perform private.assert_row_quota(new.business_id, 'options', 8000, 'opciones');
+  elsif tg_table_name = 'business_hours' then
+    perform private.assert_row_quota(new.business_id, 'business_hours', 30, 'horarios');
+  else
+    -- fail-loud: un trigger agregado sin cuota debe romper visible.
+    raise exception 'Tabla % sin cuota definida.', tg_table_name;
+  end if;
+  return null;
+end;
+$$;
+
+-- Nadie las ejecuta directo (las disparan los triggers): mismo patrón que
+-- ensure_promotion_has_items, sin grants.
+revoke all on function private.assert_row_quota(bigint, text, integer, text) from public, anon, authenticated;
+revoke all on function private.enforce_row_quota() from public, anon, authenticated;
+
+-- INSERT: constraint trigger diferido → el check ve el snapshot del commit.
+create constraint trigger categories_quota_insert
+  after insert on public.categories
+  deferrable initially deferred
+  for each row execute function private.enforce_row_quota();
+
+create constraint trigger products_quota_insert
+  after insert on public.products
+  deferrable initially deferred
+  for each row execute function private.enforce_row_quota();
+
+create constraint trigger presentations_quota_insert
+  after insert on public.presentations
+  deferrable initially deferred
+  for each row execute function private.enforce_row_quota();
+
+create constraint trigger promotions_quota_insert
+  after insert on public.promotions
+  deferrable initially deferred
+  for each row execute function private.enforce_row_quota();
+
+create constraint trigger promotion_items_quota_insert
+  after insert on public.promotion_items
+  deferrable initially deferred
+  for each row execute function private.enforce_row_quota();
+
+create constraint trigger option_groups_quota_insert
+  after insert on public.option_groups
+  deferrable initially deferred
+  for each row execute function private.enforce_row_quota();
+
+create constraint trigger options_quota_insert
+  after insert on public.options
+  deferrable initially deferred
+  for each row execute function private.enforce_row_quota();
+
+create constraint trigger business_hours_quota_insert
+  after insert on public.business_hours
+  deferrable initially deferred
+  for each row execute function private.enforce_row_quota();
+
+-- Re-parenting: cuenta el negocio destino (new.business_id). Un update sin
+-- cambio de business_id no dispara la cuota (cláusula when). No es diferido:
+-- falla en la statement.
+create trigger categories_quota_update
+  after update of business_id on public.categories
+  for each row
+  when (old.business_id is distinct from new.business_id)
+  execute function private.enforce_row_quota();
+
+create trigger products_quota_update
+  after update of business_id on public.products
+  for each row
+  when (old.business_id is distinct from new.business_id)
+  execute function private.enforce_row_quota();
+
+create trigger presentations_quota_update
+  after update of business_id on public.presentations
+  for each row
+  when (old.business_id is distinct from new.business_id)
+  execute function private.enforce_row_quota();
+
+create trigger promotions_quota_update
+  after update of business_id on public.promotions
+  for each row
+  when (old.business_id is distinct from new.business_id)
+  execute function private.enforce_row_quota();
+
+create trigger promotion_items_quota_update
+  after update of business_id on public.promotion_items
+  for each row
+  when (old.business_id is distinct from new.business_id)
+  execute function private.enforce_row_quota();
+
+create trigger option_groups_quota_update
+  after update of business_id on public.option_groups
+  for each row
+  when (old.business_id is distinct from new.business_id)
+  execute function private.enforce_row_quota();
+
+create trigger options_quota_update
+  after update of business_id on public.options
+  for each row
+  when (old.business_id is distinct from new.business_id)
+  execute function private.enforce_row_quota();
+
+create trigger business_hours_quota_update
+  after update of business_id on public.business_hours
+  for each row
+  when (old.business_id is distinct from new.business_id)
+  execute function private.enforce_row_quota();
+
+-- ── Guardrail: cuota de imágenes (Storage) ─────
+-- Cuota por carpeta del bucket product-images: 500 objetos por negocio, con el
+-- mismo patrón de carpeta que la RLS existente ((storage.foldername(name))[1]).
+-- Toca el esquema de sistema de Supabase (frágil ante upgrades de plataforma):
+-- etapa separada, validada en local antes de activar. El error salta en la
+-- statement (trigger común, no constraint): PostgREST lo propaga igual.
+create or replace function private.assert_image_quota()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_business_id bigint;
+  v_count bigint;
+begin
+  v_business_id := (storage.foldername(new.name))[1]::bigint;
+  perform pg_advisory_xact_lock(v_business_id);
+  select count(*) into v_count
+    from storage.objects
+   where bucket_id = 'product-images'
+     and (storage.foldername(name))[1] = v_business_id::text;
+  if v_count > 500 then
+    raise exception 'Límite de 500 imágenes alcanzado para el negocio %.', v_business_id
+      using errcode = 'check_violation';
+  end if;
+  return null;
+end;
+$$;
+
+revoke all on function private.assert_image_quota() from public, anon, authenticated;
+
+-- Trigger común (no constraint): el error salta en la statement.
+create trigger product_images_quota_insert
+  after insert on storage.objects
+  for each row
+  when (new.bucket_id = 'product-images')
+  execute function private.assert_image_quota();
