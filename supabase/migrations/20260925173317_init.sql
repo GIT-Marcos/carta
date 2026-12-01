@@ -1326,3 +1326,14 @@ create trigger product_images_quota_insert
   for each row
   when (new.bucket_id = 'product-images')
   execute function private.assert_image_quota();
+
+-- ── Marcador "Recomendado de la casa" (products) ───────
+-- Apéndice 2026-12-01: señal de venta curada a mano por el dueño (el sistema
+-- no procesa pedidos, no hay data para derivar nada). Default false: los
+-- productos existentes no quedan marcados. Sin RLS ni grants nuevos: la
+-- columna es pública por diseño y los grants de tabla ya la cubren.
+alter table public.products
+  add column is_recommended boolean not null default false;
+
+comment on column public.products.is_recommended is
+  'Marcador "Recomendado de la casa": señal de venta curada a mano. El sitio la muestra (estrella junto al nombre) solo en productos vendibles.';

@@ -40,7 +40,7 @@ export async function listProducts(businessId: number): Promise<Product[]> {
   const { data, error } = await supabase
     .from(TABLE)
     .select(
-      'id, business_id, category_id, name, description, image_path, dietary_tags, allergens, sort_order, is_active, is_available',
+      'id, business_id, category_id, name, description, image_path, dietary_tags, allergens, sort_order, is_active, is_available, is_recommended',
     )
     .eq('business_id', businessId)
     .order('sort_order')

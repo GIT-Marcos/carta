@@ -36,6 +36,7 @@ export interface Product {
   sort_order: number;
   is_active: boolean;
   is_available: boolean;
+  is_recommended: boolean;
 }
 
 export type DietaryTag =

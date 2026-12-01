@@ -1,7 +1,7 @@
 import { allergenLabel, dietaryTagLabel, formatPrice, isCategoryUnavailable } from '@carta/core';
 import type { CatalogOptionGroup, CatalogProduct, Presentation } from '@carta/core';
 import { h } from './dom';
-import { createIcon, alert, minus, plus, tagIcons } from './icons';
+import { createIcon, alert, minus, plus, star, tagIcons } from './icons';
 
 export interface ProductDetailOptions {
   imageUrl: (path: string | null) => string | null;
@@ -44,7 +44,26 @@ export function openProductDetail(
   dialog.addEventListener('close', () => dialog.remove());
 
   const content = h('div', { class: 'detail' });
-  content.append(h('h2', { class: 'detail__title' }, product.name));
+  const detailTitle = h('h2', { class: 'detail__title' }, product.name);
+  // Vendibilidad igual a la de la card: product.is_available + categoría +
+  // alguna presentación disponible. Caso parcial (la seleccionada tachada,
+  // otras no): el modal deja elegir otra presentación y la estrella sigue.
+  // Caso total (ninguna disponible): la card muestra el pill y acá tampoco
+  // va estrella — no se recomienda lo no vendible.
+  if (
+    product.is_recommended &&
+    product.is_available &&
+    !categoryUnavailable &&
+    presentations.some((presentation) => presentation.is_available)
+  ) {
+    const recommended = h('span', { class: 'card__recommended' });
+    recommended.append(
+      createIcon(star),
+      h('span', { class: 'visually-hidden' }, 'Recomendado de la casa'),
+    );
+    detailTitle.append(recommended);
+  }
+  content.append(detailTitle);
 
   const url = options.imageUrl(product.image_path);
   if (url) {

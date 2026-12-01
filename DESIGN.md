@@ -97,7 +97,8 @@ foot son obligatorios, el resto opcional):
    `.promotion-items` ("Incluye", siempre visible si hay ítems) va entre
    el cuerpo y el foot.
 
-**Copy rules** (sobre datos existentes, sin campos nuevos):
+**Copy rules** (sobre datos existentes; la estrella de recomendado es la
+única excepción: usa el campo `is_recommended`, curación del dueño):
 
 - Sin monto titular ni prefijo ("desde"): el precio de la card vive
   exclusivamente en las filas de presentaciones.
@@ -113,6 +114,13 @@ foot son obligatorios, el resto opcional):
   `strong.card__savings-now`. Sin referencia: precio simple en el foot.
 - Badge de días `.card__badge`: con cualquier pill de estado presente se
   omite — tope 2 señales por card, nunca 3 badges.
+- Estrella "Recomendado de la casa" (`.card__recommended`): señal de producto
+  (solo `products`, nunca promos ni presentaciones), visible solo en el ítem
+  vendible. Presupuesto de señales: recomendado y badge de promo caben juntos
+  en el catálogo — la estrella en la card de producto, el badge en la de
+  promo — y no compiten por el tope; el pill de estado es excluyente con
+  ambos, nunca 3 señales por card. En la card de producto: estrella o pill,
+  nunca ambas.
 
 **Estados:**
 
@@ -135,6 +143,10 @@ lectura: nombre → precio → opciones). No "arreglar" con spans ni `role`.
 
 - Quick-add en la card: cambia el modelo card→detalle→WhatsApp. Descartado.
 - Badge "Recomendado": exige esquema + CRUD por un adorno. Fuera.
+  Revocado 2026-12-01: es señal de venta (curación del dueño, con impacto
+  medido en el rubro), no adorno, y el coste real era menor al asumido: el
+  CRUD del panel y el render de señales ya existían. Vive como estrella junto
+  al nombre (`.card__recommended`), no como badge pill.
 - Card pergamino o hover con sombra: nueva capa de fills/elevación; flat
   por sistema.
 - Mayúsculas de sello en pills (tell genérico).

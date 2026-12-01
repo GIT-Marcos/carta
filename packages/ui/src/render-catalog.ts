@@ -16,7 +16,7 @@ import type {
   PromotionEvaluation,
 } from '@carta/core';
 import { h, clear } from './dom';
-import { createIcon, alert, image, tagIcons } from './icons';
+import { createIcon, alert, image, star, tagIcons } from './icons';
 
 export interface RenderOptions {
   imageUrl: (path: string | null) => string | null;
@@ -106,6 +106,16 @@ function productCard(catalogProduct: CatalogProduct, options: RenderOptions): HT
   const name = h('h3', { class: 'card__name' }, product.name);
   if (unavailable) {
     name.append(h('span', { class: 'card__status' }, 'No disponible'));
+  } else if (product.is_recommended) {
+    // Misma mecánica que los tags: icono + texto oculto (WCAG 1.1.1).
+    // El marcador no se recomienda de lo no vendible: por eso vive en la
+    // rama else del pill, y no como condición independiente.
+    const recommended = h('span', { class: 'card__recommended' });
+    recommended.append(
+      createIcon(star),
+      h('span', { class: 'visually-hidden' }, 'Recomendado de la casa'),
+    );
+    name.append(recommended);
   }
   card.append(name);
   const description = product.description?.trim();

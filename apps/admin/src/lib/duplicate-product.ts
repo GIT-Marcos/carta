@@ -3,7 +3,7 @@ import { listPresentations } from './presentations';
 import type { Option, OptionGroup, Product } from './types';
 
 const PRODUCT_SELECT =
-  'id, business_id, category_id, name, description, image_path, dietary_tags, allergens, sort_order, is_active, is_available';
+  'id, business_id, category_id, name, description, image_path, dietary_tags, allergens, sort_order, is_active, is_available, is_recommended';
 const OPTION_GROUP_SELECT =
   'id, business_id, product_id, name, min_select, max_select, sort_order, is_active';
 const OPTION_SELECT =
@@ -37,6 +37,7 @@ export async function duplicateProduct(
       description: source.description,
       dietary_tags: source.dietary_tags,
       allergens: source.allergens,
+      is_recommended: source.is_recommended,
       is_active: false,
       is_available: false,
     })

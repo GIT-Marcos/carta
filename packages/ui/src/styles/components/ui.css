@@ -372,6 +372,13 @@
     overflow-wrap: anywhere;
   }
 
+  .card__recommended {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-left: var(--space-2);
+  }
+
   .promotion-items {
     display: grid;
     gap: var(--space-1);

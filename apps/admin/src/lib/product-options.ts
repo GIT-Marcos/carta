@@ -22,7 +22,7 @@ import { createIcon, pencil, plus, trash } from '@carta/ui/icons';
 import type { IconSource } from '@carta/ui/icons';
 
 const PRODUCT_SELECT =
-  'id, business_id, category_id, name, description, image_path, dietary_tags, allergens, sort_order, is_active, is_available';
+  'id, business_id, category_id, name, description, image_path, dietary_tags, allergens, sort_order, is_active, is_available, is_recommended';
 
 export interface ProductOptionsDeps {
   isProductActive(): boolean;

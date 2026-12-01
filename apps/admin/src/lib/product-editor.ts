@@ -3,12 +3,14 @@ import { ALLERGENS, DIETARY_TAGS } from '@carta/core';
 import { listCategories } from './categories';
 import { formatError } from './errors';
 import {
+  checkboxField,
   checkboxGroup,
   clearFormError,
   formActions,
   formErrorMessage,
   labeledBlock,
   labeledField,
+  readBoolean,
   readId,
   readOptionalString,
   readString,
@@ -28,7 +30,7 @@ import type { AppContext, Category, Product, Presentation } from './types';
 import { createIcon, alert, arrowLeft, check } from '@carta/ui/icons';
 
 const PRODUCT_SELECT =
-  'id, business_id, category_id, name, description, image_path, dietary_tags, allergens, sort_order, is_active, is_available';
+  'id, business_id, category_id, name, description, image_path, dietary_tags, allergens, sort_order, is_active, is_available, is_recommended';
 
 export async function mountProductEditor(
   root: HTMLElement,
@@ -337,6 +339,14 @@ export async function mountProductEditor(
       labeledField('Descripción', textareaInput('description', current?.description ?? null)),
       labeledBlock('Etiquetas dietarias', checkboxGroup('dietary_tags', DIETARY_TAGS, current?.dietary_tags ?? [])),
       labeledBlock('Alérgenos', checkboxGroup('allergens', ALLERGENS, current?.allergens ?? [])),
+      labeledBlock(
+        'Recomendado de la casa',
+        checkboxField(
+          'is_recommended',
+          'Señalar con una estrella junto al nombre en el sitio',
+          current?.is_recommended ?? false,
+        ),
+      ),
       h(
         'div',
         { class: 'save-bar' },
@@ -367,6 +377,7 @@ export async function mountProductEditor(
         description: readOptionalString(form, 'description'),
         dietary_tags: readValues(form, 'dietary_tags'),
         allergens: readValues(form, 'allergens'),
+        is_recommended: readBoolean(form, 'is_recommended'),
       };
 
       if (submitting) return;
