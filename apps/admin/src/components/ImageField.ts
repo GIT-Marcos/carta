@@ -88,6 +88,10 @@ export class ImageField extends HTMLElement {
     fileInput.accept = 'image/jpeg,image/png,image/webp';
     fileInput.className = 'editor__file';
     fileInput.setAttribute('aria-label', this.name ? `Imagen de ${this.name}` : 'Imagen');
+    // El host <image-field> no es focusable: el hint que labeledBlock le
+    // asocia se replica en el control de archivo, que es el foco real.
+    const describedBy = this.getAttribute('aria-describedby');
+    if (describedBy) fileInput.setAttribute('aria-describedby', describedBy);
     fileInput.disabled = this.busy;
     fileInput.addEventListener('change', () => {
       const file = fileInput.files?.[0];

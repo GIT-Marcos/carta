@@ -9,7 +9,30 @@ function nextId(name: string): string {
   return `${name}-${fieldCounter}`;
 }
 
-export function labeledField(labelText: string, control: HTMLElement): HTMLElement {
+// Guía de formato opcional entre el label y el control. El id del control es
+// requisito para asociarla (aria-describedby = `${control.id}-hint`).
+function appendLabelAndControl(
+  field: HTMLElement,
+  label: HTMLElement,
+  control: HTMLElement,
+  hint?: string,
+): void {
+  if (hint === undefined) {
+    field.append(label, control);
+    return;
+  }
+  if (!control.id) {
+    console.warn('[admin:form-hint] El control no tiene id; el hint queda sin aria-describedby.');
+  }
+  const hintEl = h('p', { class: 'hint' }, hint);
+  if (control.id) {
+    hintEl.id = `${control.id}-hint`;
+    control.setAttribute('aria-describedby', hintEl.id);
+  }
+  field.append(label, hintEl, control);
+}
+
+export function labeledField(labelText: string, control: HTMLElement, hint?: string): HTMLElement {
   const field = h('div', { class: 'field' });
   const label = h('label', { class: 'field__label', for: control.id }, labelText);
   // Indicador de obligatorio: el atributo required ya lo anuncia a los
@@ -18,20 +41,20 @@ export function labeledField(labelText: string, control: HTMLElement): HTMLEleme
   if ((control as HTMLInputElement | HTMLSelectElement).required === true) {
     label.append(h('span', { class: 'field__required', 'aria-hidden': 'true' }, '*'));
   }
-  field.append(label, control);
+  appendLabelAndControl(field, label, control, hint);
   return field;
 }
 
-export function labeledBlock(labelText: string, control: HTMLElement): HTMLElement {
+export function labeledBlock(labelText: string, control: HTMLElement, hint?: string): HTMLElement {
   const field = h('div', { class: 'field' });
-  field.append(h('span', { class: 'field__label' }, labelText), control);
+  appendLabelAndControl(field, h('span', { class: 'field__label' }, labelText), control, hint);
   return field;
 }
 
 export function textInput(
   name: string,
   value?: string | null,
-  type: 'text' | 'password' = 'text',
+  type: 'text' | 'password' | 'tel' = 'text',
   maxLength: number = TEXT_MAXLENGTH,
 ): HTMLInputElement {
   const input = h('input', { class: 'field__input', type, name, id: nextId(name) });

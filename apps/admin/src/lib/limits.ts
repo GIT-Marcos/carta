@@ -9,3 +9,5 @@ export const MIN_PRICE_DELTA = -9999.99;  // options.price_delta; subrango legí
 export const MAX_PRICE_DELTA = 99999.99;  // options.price_delta
 export const TEXT_MAXLENGTH = 200;        // espejo DB name <= 200 (brief paralelo 2026-11-04-db-text-length-checks)
 export const TEXTAREA_MAXLENGTH = 2000;   // espejo DB description <= 2000 (brief paralelo)
+export const ADDRESS_MAXLENGTH = 300;     // espejo DB businesses.address <= 300 (init.sql :36)
+export const LOCALITY_MAXLENGTH = 140;    // espejo DB businesses.locality <= 140 (init.sql :37)

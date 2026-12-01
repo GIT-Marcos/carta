@@ -18,32 +18,99 @@ import {
   readBoolean,
 } from './form';
 import type { AppContext } from './types';
+import { ADDRESS_MAXLENGTH, LOCALITY_MAXLENGTH } from './limits';
 import { createIcon, check } from '@carta/ui/icons';
+
+function normalizeWhatsapp(value: string | null): string | null {
+  if (value === null) return null;
+  const cleaned = value.replace(/[\s().-]/g, '');
+  return cleaned === '' ? null : cleaned;
+}
+
+function normalizeInstagram(value: string | null): string | null {
+  if (value === null) return null;
+  const cleaned = value.replace(/^@/, '');
+  return cleaned === '' ? null : cleaned;
+}
 
 export async function mountBusiness(root: HTMLElement, ctx: AppContext): Promise<void> {
   const businessId = ctx.business.id;
   clear(root);
 
+  const container = h('div', { class: 'business' });
   const header = h('div', { class: 'section__header' });
   header.append(h('h2', { class: 'section__title' }, 'Datos del negocio'));
 
   const form = h('form', {});
   const name = textInput('name', ctx.business.name);
   name.required = true;
+  name.setAttribute('autocomplete', 'off');
+
+  const whatsapp = textInput('whatsapp', ctx.business.whatsapp, 'tel', 32);
+  whatsapp.setAttribute('inputmode', 'tel');
+  whatsapp.setAttribute('autocomplete', 'off');
+  whatsapp.setAttribute('spellcheck', 'false');
+
+  const instagram = textInput('instagram', ctx.business.instagram, 'text', 31);
+  instagram.setAttribute('autocomplete', 'off');
+  instagram.setAttribute('spellcheck', 'false');
+
+  const deliveryFee = numberInput('delivery_fee', ctx.business.delivery_fee, 0, '0.01');
+
+  const logo = imageField('business', businessId, businessId, ctx.business.logo_path, ctx.business.name);
+  logo.id = 'business-logo';
+
+  const nameField = labeledField('Nombre', name);
+  nameField.classList.add('field--full');
+  const addressField = labeledField(
+    'Dirección',
+    textInput('address', ctx.business.address, 'text', ADDRESS_MAXLENGTH),
+  );
+  addressField.classList.add('field--full');
+  const logoField = labeledBlock('Logo', logo, 'Se guarda al subir la imagen, sin usar Guardar');
+  logoField.classList.add('field--full');
+
+  const deliveryCheck = checkboxField('delivery_fee_enabled', 'Ofrezco envío a domicilio', ctx.business.delivery_fee_enabled);
+  const deliveryInput = deliveryCheck.querySelector('input');
+  const deliveryRow = h('div', { class: 'field field--full' }, deliveryCheck);
+  if (deliveryInput instanceof HTMLInputElement) {
+    const deliveryHint = h(
+      'p',
+      { class: 'hint', id: `${deliveryInput.id}-hint` },
+      'El cliente elige entre envío y retiro en el carrito',
+    );
+    deliveryInput.setAttribute('aria-describedby', deliveryHint.id);
+    deliveryRow.append(deliveryHint);
+    const syncDeliveryFee = (): void => {
+      deliveryFee.disabled = !deliveryInput.checked;
+    };
+    deliveryInput.addEventListener('change', syncDeliveryFee);
+    syncDeliveryFee();
+  }
+
+  const grid = h('div', { class: 'form-grid' });
+  grid.append(
+    nameField,
+    labeledField('WhatsApp', whatsapp, 'Con código de país. Ej.: +54 9 11 2345 6789'),
+    labeledField('Instagram', instagram, 'Usuario sin @'),
+    addressField,
+    deliveryRow,
+    labeledField(
+      'Localidad',
+      textInput('locality', ctx.business.locality, 'text', LOCALITY_MAXLENGTH),
+      'Ciudad o localidad; se muestra en el pie del sitio',
+    ),
+    labeledField('Costo de envío', deliveryFee, 'Se suma al total del carrito cuando el cliente elige envío'),
+    logoField,
+  );
+
   const status = message('success');
   status.hidden = true;
 
   form.append(
     formErrorMessage(),
     h('p', { class: 'hint' }, 'Los campos con * son obligatorios.'),
-    labeledField('Nombre', name),
-    labeledField('WhatsApp', textInput('whatsapp', ctx.business.whatsapp)),
-    labeledField('Instagram', textInput('instagram', ctx.business.instagram)),
-    labeledField('Dirección', textInput('address', ctx.business.address)),
-    labeledField('Localidad', textInput('locality', ctx.business.locality)),
-    labeledField('Costo de envío', numberInput('delivery_fee', ctx.business.delivery_fee, 0, '0.01')),
-    checkboxField('delivery_fee_enabled', 'Mostrar costo de envío en el sitio', ctx.business.delivery_fee_enabled),
-    labeledBlock('Logo', imageField('business', businessId, businessId, ctx.business.logo_path, ctx.business.name)),
+    grid,
     h(
       'div',
       { class: 'save-bar' },
@@ -53,6 +120,7 @@ export async function mountBusiness(root: HTMLElement, ctx: AppContext): Promise
         createIcon(check),
         h('span', {}, 'Guardar'),
       ),
+      status,
     ),
   );
 
@@ -60,14 +128,21 @@ export async function mountBusiness(root: HTMLElement, ctx: AppContext): Promise
     event.preventDefault();
     clearFormError(form);
     status.hidden = true;
+    const deliveryEnabled = readBoolean(form, 'delivery_fee_enabled');
+    const deliveryFeeValue = readOptionalNumber(form, 'delivery_fee');
+    if (deliveryEnabled && deliveryFeeValue === null) {
+      showFormError(form, 'Para ofrecer envío, cargá el costo.');
+      deliveryFee.focus();
+      return;
+    }
     const payload = {
       name: readString(form, 'name'),
-      whatsapp: readOptionalString(form, 'whatsapp'),
-      instagram: readOptionalString(form, 'instagram'),
+      whatsapp: normalizeWhatsapp(readOptionalString(form, 'whatsapp')),
+      instagram: normalizeInstagram(readOptionalString(form, 'instagram')),
       address: readOptionalString(form, 'address'),
       locality: readOptionalString(form, 'locality'),
-      delivery_fee: readOptionalNumber(form, 'delivery_fee'),
-      delivery_fee_enabled: readBoolean(form, 'delivery_fee_enabled'),
+      delivery_fee: deliveryFeeValue,
+      delivery_fee_enabled: deliveryEnabled,
     };
     try {
       const { error } = await supabase.from('businesses').update(payload).eq('id', businessId);
@@ -87,6 +162,7 @@ export async function mountBusiness(root: HTMLElement, ctx: AppContext): Promise
     }
   });
 
-  root.append(header, h('div', { class: 'card' }, form));
-  await mountBusinessHours(root, ctx);
+  container.append(header, h('div', { class: 'card' }, form));
+  root.append(container);
+  await mountBusinessHours(container, ctx);
 }

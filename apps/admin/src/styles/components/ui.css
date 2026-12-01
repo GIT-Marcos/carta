@@ -114,6 +114,14 @@
     outline-offset: 0;
   }
 
+  /* El color/fondo de autor pisa el gris del UA: el disabled necesita su
+     propio estado (mismo criterio que .btn:disabled). */
+  .field__input:disabled {
+    color: var(--color-text-muted);
+    background: var(--color-bg);
+    cursor: not-allowed;
+  }
+
   .field__row {
     display: flex;
     align-items: center;
@@ -124,6 +132,31 @@
     flex: 1;
     width: auto;
     min-width: 0;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-6);
+    row-gap: var(--space-4);
+  }
+
+  /* Dentro de la grilla el ritmo vertical lo da el row-gap. */
+  .form-grid .field,
+  .form-grid .checkbox-field {
+    margin-bottom: 0;
+  }
+
+  .field--full {
+    grid-column: 1 / -1;
+  }
+
+  /* El corte va con el tope de .business, no con el del sidebar: entre 48 y
+     60rem el sidebar de 12rem deja celdas de ~15rem (anti-goal del brief). */
+  @media (max-width: 60rem) {
+    .form-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
   .form__status {
@@ -334,6 +367,25 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
+  }
+
+  /* Columna única de la sección Negocio: agrupa header, tarjeta de datos y
+     horarios (el gap reemplaza el margen de las cards) y acota el ancho en
+     pantallas anchas. Alineada al inicio: el brief pide tope, no centrado. */
+  .business {
+    display: grid;
+    gap: var(--space-6);
+    max-width: 60rem;
+  }
+
+  .business .section__header {
+    margin-bottom: 0;
+  }
+
+  /* .hours se separaba con margin-top cuando el root era plano; en el grid la
+     separación la da el gap. */
+  .business > .hours {
+    margin-top: 0;
   }
 
   .table-wrap {
@@ -753,6 +805,12 @@
     margin-top: 0;
   }
 
+  /* Neutraliza el margen del mensaje (mismo criterio que
+     .hours__save-bar .form__status). */
+  .save-bar .message {
+    margin: 0;
+  }
+
   .days {
     display: flex;
     flex-wrap: wrap;
@@ -840,6 +898,11 @@
 
   .hint--start {
     color: var(--color-text);
+  }
+
+  /* Dentro de .field la separación la da su gap. */
+  .field .hint {
+    margin: 0;
   }
 
   .hours__day {
@@ -1039,6 +1102,13 @@
     max-height: 12rem;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
+  }
+
+  /* Logo del negocio: preview chico para no dominar la columna del form.
+     Las fotos de producto conservan 16/12 rem (.editor__preview base). */
+  image-field[entity='business'] .editor__preview {
+    max-width: min(8rem, 100%);
+    max-height: 8rem;
   }
 
   .editor__placeholder {

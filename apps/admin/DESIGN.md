@@ -75,3 +75,26 @@ Aplicar = implementar exactamente esto, nada más:
   `.modal__title`.
 - **P2** — empty-state compuesto extendiendo `emptyState()` (BEM
   `.empty-state__title` / `.empty-state__message`, sin lógica).
+
+## 6. Formularios
+
+- Sección de formulario: `.business` (grid de una columna,
+  `gap: var(--space-6)`, `max-width: 60rem`); header, cards y barras comparten
+  columna y el gap reemplaza el margen de las cards.
+- Grilla: `.form-grid` (2 columnas `minmax(0, 1fr)`, `column-gap: --space-6`,
+  `row-gap: --space-4`); colapsa a 1 columna a ≤60 rem (el tope de `.business`,
+  no la bisagra del sidebar); `.field--full` para Nombre, Dirección, check y
+  Logo.
+- Dentro de `.form-grid`, `.field`/`.checkbox-field` no llevan margen: el
+  ritmo lo da el `row-gap`.
+- Guía de formato: tercer parámetro opcional de `labeledField`/`labeledBlock`;
+  se renderiza como `.hint` entre label y control, con `aria-describedby` =
+  `${control.id}-hint`; una frase corta, sin links ni negritas. En
+  `image-field` la asociación se replica al input de archivo (el host no es
+  focusable).
+- `.save-bar` fuera de la grilla, con el `message('success')`
+  (`role="status"`) después del botón y `.save-bar .message { margin: 0 }`.
+- Preview del logo del negocio ≤8 rem (`image-field[entity='business']
+  .editor__preview`); las fotos de producto conservan 16/12 rem.
+- Campos que habilitan otro campo: el deshabilitado se ve inerte (`disabled`)
+  sin mover el layout y conserva su valor en el payload (caso: costo de envío).
