@@ -78,6 +78,41 @@
   }
 
   @media (max-width: 40rem) {
+    .header__brand {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-areas:
+        "logo name"
+        "logo status";
+      column-gap: 0;
+      row-gap: var(--space-1);
+      flex: 1 1 auto;
+      min-width: 0;
+      align-items: center;
+    }
+
+    .header__logo {
+      grid-area: logo;
+      margin-right: var(--space-3);
+    }
+
+    .header__name {
+      grid-area: name;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      text-wrap: balance;
+    }
+
+    .header__status {
+      grid-area: status;
+      justify-self: start;
+      white-space: normal;
+    }
+
+    .header__cart {
+      flex: none;
+    }
+
     .header__cart-label {
       display: none;
     }
@@ -912,7 +947,7 @@
     text-align: center;
   }
 
-  /* Seam del sistema móvil/desktop: 40rem (footer, .filters-dialog y .header__cart-label). */
+  /* Seam del sistema móvil/desktop: 40rem (footer, .filters-dialog, .header__cart-label y el layout mobile del header). */
   @media (min-width: 40rem) {
     .footer__inner {
       display: flex;
