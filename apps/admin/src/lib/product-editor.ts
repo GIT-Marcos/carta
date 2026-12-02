@@ -324,9 +324,33 @@ export async function mountProductEditor(
       { value: '', label: 'Sin categoría' },
       ...categories.map((category) => ({ value: String(category.id), label: category.name })),
     ];
-    form.append(
-      formErrorMessage(),
-      h('p', { class: 'hint' }, 'Los campos con * son obligatorios.'),
+    const descriptionField = labeledField(
+      'Descripción',
+      textareaInput('description', current?.description ?? null),
+    );
+    descriptionField.classList.add('field--full');
+    const dietaryField = labeledBlock(
+      'Etiquetas dietarias',
+      checkboxGroup('dietary_tags', DIETARY_TAGS, current?.dietary_tags ?? []),
+    );
+    dietaryField.classList.add('field--full');
+    const allergensField = labeledBlock(
+      'Alérgenos',
+      checkboxGroup('allergens', ALLERGENS, current?.allergens ?? []),
+    );
+    allergensField.classList.add('field--full');
+    const recommendedField = labeledBlock(
+      'Recomendado de la casa',
+      checkboxField(
+        'is_recommended',
+        'Señalar con una estrella junto al nombre en el sitio',
+        current?.is_recommended ?? false,
+      ),
+    );
+    recommendedField.classList.add('field--full');
+
+    const grid = h('div', { class: 'form-grid' });
+    grid.append(
       labeledField('Nombre', name),
       labeledField(
         'Categoría',
@@ -336,17 +360,16 @@ export async function mountProductEditor(
           current?.category_id != null ? String(current.category_id) : '',
         ),
       ),
-      labeledField('Descripción', textareaInput('description', current?.description ?? null)),
-      labeledBlock('Etiquetas dietarias', checkboxGroup('dietary_tags', DIETARY_TAGS, current?.dietary_tags ?? [])),
-      labeledBlock('Alérgenos', checkboxGroup('allergens', ALLERGENS, current?.allergens ?? [])),
-      labeledBlock(
-        'Recomendado de la casa',
-        checkboxField(
-          'is_recommended',
-          'Señalar con una estrella junto al nombre en el sitio',
-          current?.is_recommended ?? false,
-        ),
-      ),
+      descriptionField,
+      dietaryField,
+      allergensField,
+      recommendedField,
+    );
+
+    form.append(
+      formErrorMessage(),
+      h('p', { class: 'hint' }, 'Los campos con * son obligatorios.'),
+      grid,
       h(
         'div',
         { class: 'save-bar' },
