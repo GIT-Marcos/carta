@@ -1397,6 +1397,20 @@
     transform: translateY(1px);
   }
 
+  /* El título es el label de la acción primaria: se pinta cuando
+     el :hover llega vía el overlay (puntero sobre el cuerpo de la card, no
+     sobre un tag) o con foco de teclado (paridad). Media query para touch:
+     :hover queda pegado tras el tap. */
+  @media (hover: hover) {
+    .card__action:not(:disabled):hover {
+      color: var(--color-primary);
+    }
+  }
+
+  .card__action:not(:disabled):focus-visible {
+    color: var(--color-primary);
+  }
+
   .chip:not(.chip--active):hover {
     background: var(--color-surface);
   }
