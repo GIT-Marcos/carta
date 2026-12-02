@@ -14,7 +14,8 @@ import type {
   DietaryTag,
 } from '@carta/core';
 import { h, clear } from './dom';
-import { createIcon, filters, search, x } from './icons';
+import { createIcon, filters, search, tagIcons, x } from './icons';
+import type { IconSource } from './icons';
 
 export const NO_MATCHES_MESSAGE = 'No hay productos que coincidan con la búsqueda o los filtros.';
 
@@ -106,7 +107,7 @@ function hasAllergenDeclarations(catalog: Catalog): boolean {
 
 function makeGroup(
   legendText: string,
-  options: readonly { value: string; label: string }[],
+  options: readonly { value: string; label: string; icon: IconSource }[],
 ): FilterGroup {
   const fieldset = h('fieldset', { class: 'filters-dialog__group' });
   fieldset.append(h('legend', { class: 'filters-dialog__legend' }, legendText));
@@ -115,6 +116,8 @@ function makeGroup(
     const input = h('input', { type: 'checkbox', value: option.value });
     inputs.push(input);
     const label = h('label', { class: 'filters-dialog__option' }, input);
+    // Ícono decorativo (aria-hidden): el nombre accesible es el texto visible.
+    label.append(createIcon(option.icon));
     label.append(h('span', { class: 'filters-dialog__option-name' }, option.label));
     fieldset.append(label);
   }
@@ -145,8 +148,14 @@ export function mountCatalogFilters(
   let state: CatalogFilters = EMPTY_FILTERS;
   let result: CatalogFilterResult = filterCatalog(catalog, state);
 
-  const dietaryGroup = makeGroup('Dietas y preferencias (incluir)', DIETARY_TAGS);
-  const allergenGroup = makeGroup('Excluir productos con', ALLERGENS);
+  const dietaryGroup = makeGroup(
+    'Dietas y preferencias (incluir)',
+    DIETARY_TAGS.map((tag) => ({ ...tag, icon: tagIcons[tag.value] })),
+  );
+  const allergenGroup = makeGroup(
+    'Excluir productos con',
+    ALLERGENS.map((allergen) => ({ ...allergen, icon: tagIcons[allergen.value] })),
+  );
   if (!hasAllergenDeclarations(catalog)) {
     allergenGroup.fieldset.disabled = true;
     allergenGroup.fieldset.append(

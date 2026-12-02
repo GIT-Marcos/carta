@@ -17,6 +17,7 @@ import type {
 } from '@carta/core';
 import { h, clear } from './dom';
 import { createIcon, alert, image, star, tagIcons } from './icons';
+import { tagPill, wireTagTooltips } from './tags';
 
 export interface RenderOptions {
   imageUrl: (path: string | null) => string | null;
@@ -101,16 +102,18 @@ function productCard(catalogProduct: CatalogProduct, options: RenderOptions): HT
     !product.is_available ||
     presentations.every((presentation) => !presentation.is_available) ||
     isCategoryUnavailable(catalogProduct);
-  const card = h('button', {
-    class: unavailable ? 'card card--unavailable' : 'card',
-    type: 'button',
-  });
+  // Contenedor no interactivo: el hit-area de toda la card es el ::after de
+  // .card__action (patrón stretched). Los tags son botones hermanos elevados.
+  const card = h('div', { class: unavailable ? 'card card--unavailable' : 'card' });
 
   const fullUrl = options.imageUrl(product.image_path);
   const cardUrl = options.cardImageUrl ? options.cardImageUrl(product.image_path) : fullUrl;
-  card.append(cardUrl ? cardImage(cardUrl, product.name, fullUrl) : imagePlaceholder());
+  // La foto es decorativa: quien la describe es el label del botón primario.
+  card.append(cardUrl ? cardImage(cardUrl, '', fullUrl) : imagePlaceholder());
 
-  const name = h('h3', { class: 'card__name' }, product.name);
+  const name = h('h3', { class: 'card__name' });
+  const action = h('button', { class: 'card__action', type: 'button' }, product.name);
+  name.append(action);
   if (unavailable) {
     name.append(h('span', { class: 'card__status' }, 'No disponible'));
   } else if (product.is_recommended) {
@@ -139,27 +142,13 @@ function productCard(catalogProduct: CatalogProduct, options: RenderOptions): HT
   if (product.dietary_tags.length > 0 || product.allergens.length > 0) {
     const tags = h('div', { class: 'tags' });
     for (const tag of product.dietary_tags) {
-      tags.append(
-        h(
-          'span',
-          { class: 'tag' },
-          createIcon(tagIcons[tag]),
-          h('span', { class: 'visually-hidden' }, dietaryTagLabel(tag)),
-        ),
-      );
+      tags.append(tagPill('tag', tagIcons[tag], dietaryTagLabel(tag)));
     }
     if (product.allergens.length > 0) {
       tags.append(h('span', { class: 'tags__label' }, createIcon(alert), 'Contiene:'));
     }
     for (const allergen of product.allergens) {
-      tags.append(
-        h(
-          'span',
-          { class: 'tag tag--allergen' },
-          createIcon(tagIcons[allergen]),
-          h('span', { class: 'visually-hidden' }, allergenLabel(allergen)),
-        ),
-      );
+      tags.append(tagPill('tag tag--allergen', tagIcons[allergen], allergenLabel(allergen)));
     }
     card.append(tags);
   }
@@ -189,7 +178,7 @@ function productCard(catalogProduct: CatalogProduct, options: RenderOptions): HT
   card.append(foot);
 
   if (options.onProductClick) {
-    card.addEventListener('click', () => options.onProductClick?.(catalogProduct));
+    action.addEventListener('click', () => options.onProductClick?.(catalogProduct));
   }
 
   return card;
@@ -202,10 +191,7 @@ function promotionCard(
   options: RenderOptions,
 ): HTMLElement {
   const { promotion } = catalogPromotion;
-  const card = h('button', {
-    class: evaluation.isSellable ? 'card' : 'card card--unavailable',
-    type: 'button',
-  });
+  const card = h('div', { class: evaluation.isSellable ? 'card' : 'card card--unavailable' });
   const items = promotionItemsView(catalogPromotion, index);
 
   const firstWithImage = items.find(
@@ -219,7 +205,17 @@ function promotionCard(
     card.append(imagePlaceholder());
   }
 
-  const name = h('h3', { class: 'card__name' }, promotion.name);
+  const name = h('h3', { class: 'card__name' });
+  if (evaluation.isSellable) {
+    const action = h('button', { class: 'card__action', type: 'button' }, promotion.name);
+    name.append(action);
+    if (options.onPromotionClick) {
+      action.addEventListener('click', () => options.onPromotionClick?.(catalogPromotion));
+    }
+  } else {
+    // Promo no vendible: card estática, sin acción. La info queda legible.
+    name.append(promotion.name);
+  }
   if (!promotion.is_available) {
     name.append(h('span', { class: 'card__status' }, 'No disponible por ahora'));
   } else if (!isAvailableToday(promotion.days)) {
@@ -287,11 +283,6 @@ function promotionCard(
   }
   card.append(foot);
 
-  card.disabled = !evaluation.isSellable;
-  if (evaluation.isSellable && options.onPromotionClick) {
-    card.addEventListener('click', () => options.onPromotionClick?.(catalogPromotion));
-  }
-
   return card;
 }
 
@@ -320,6 +311,7 @@ export function renderCatalog(
   catalog: Catalog,
   options: RenderOptions,
 ): CatalogSectionRef[] {
+  wireTagTooltips();
   clear(root);
 
   const sections: CatalogSectionRef[] = [];

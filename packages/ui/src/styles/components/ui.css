@@ -254,7 +254,11 @@
     background: var(--color-surface);
   }
 
+  /* Contenedor no interactivo: el hit-area de toda la card es el ::after de
+     .card__action (patrón stretched). Sin botón primario (promo no vendible)
+     la card queda estática: sin cursor ni estados de hover. */
   .card {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
@@ -262,10 +266,6 @@
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
     background: var(--color-bg);
-    color: inherit;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
   }
 
   .card__image {
@@ -294,6 +294,35 @@
     margin: 0;
     font-weight: 600;
     overflow-wrap: anywhere;
+  }
+
+  /* Acción primaria: solo el nombre. El botón NO se posiciona: su ::after
+     (overlay transparente sobre toda la card) resuelve contra .card, y los
+     tags posicionados quedan por encima (orden de fuente posterior). */
+  .card__action {
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+    cursor: pointer;
+  }
+
+  .card__action::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  /* El anillo lo dibuja la card: superficie grande = foco más visible. */
+  .card__action:focus-visible {
+    outline: none;
+  }
+
+  .card:has(.card__action:focus-visible) {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
   }
 
   .card__description {
@@ -415,18 +444,9 @@
     overflow-wrap: anywhere;
   }
 
-  .card:disabled {
-    cursor: not-allowed;
-    opacity: 0.5;
-  }
-
   .card--unavailable .card__image {
     filter: grayscale(1);
     opacity: 0.6;
-  }
-
-  .card:disabled .card__image {
-    opacity: 1;
   }
 
   .presentations {
@@ -694,6 +714,14 @@
     /* único área de scroll del diálogo: el footer queda fijo en flujo */
     min-height: 0;
     overflow-y: auto;
+  }
+
+  /* Dialog angosto: .detail es scroll container y recorta el overflow del
+     lado inicial (no scrollable), así que el tooltip va anclado al inicio
+     del tag en vez de centrado. */
+  .detail .tag__tip {
+    left: 0;
+    transform: none;
   }
 
   .modal__footer {
@@ -992,14 +1020,21 @@
      Alérgenos = seguridad: outline sólido en tinta, sello cuadrado,
      texto 600. Tres señales no-color (relleno, forma, peso) para que la
      distinción no dependa del color (WCAG 1.4.1). */
+  /* Botón: reset de la fuente del UA. La posición relative lo eleva sobre
+     el overlay de .card__action; el z-index sostiene al tooltip por encima
+     de las cards vecinas cuando sobresale de la suya. */
   .tag {
+    position: relative;
+    z-index: 2;
     padding: 0 var(--space-2);
     border: 1px dashed var(--color-border);
     border-radius: var(--radius-lg);
     background: var(--color-surface);
     color: var(--color-text-muted);
+    font: inherit;
     font-size: var(--font-size-sm);
     white-space: nowrap;
+    cursor: pointer;
   }
 
   .tag--allergen {
@@ -1008,6 +1043,38 @@
     background: transparent;
     color: var(--color-text);
     font-weight: 600;
+  }
+
+  /* Tooltip: mismo tratamiento visual que .card__status. Va contiguo al tag
+     (sin gap) y es parte del botón, así el puntero puede entrar en él sin
+     cerrarlo (1.4.13) y el :hover del tag se mantiene. */
+  .tag__tip {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 3;
+    display: none;
+    padding: 0 var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: var(--font-size-sm);
+    white-space: nowrap;
+  }
+
+  .tag:focus-visible .tag__tip,
+  .tag--open .tag__tip {
+    display: block;
+  }
+
+  /* Hover solo en punteros con hover: en touch :hover queda pegado tras el
+     primer tap y competiría con el toggle .tag--open. */
+  @media (hover: hover) {
+    .tag:hover .tag__tip {
+      display: block;
+    }
   }
 
   .tags__label {
@@ -1319,12 +1386,14 @@
     }
   }
 
-  /* Estados interactivos: paridad con .btn */
-  .card:not(:disabled):hover {
+  /* Estados interactivos: paridad con .btn. Vía :has() desde la acción
+     primaria: el hover de un tag (elevado sobre el overlay) no enciende la
+     card, y las cards estáticas no matchean nada. */
+  .card:has(.card__action:not(:disabled):hover) {
     border-color: var(--color-text-muted);
   }
 
-  .card:not(:disabled):active {
+  .card:has(.card__action:not(:disabled):active) {
     transform: translateY(1px);
   }
 

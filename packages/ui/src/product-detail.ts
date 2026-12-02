@@ -2,6 +2,7 @@ import { allergenLabel, dietaryTagLabel, formatPrice, isCategoryUnavailable } fr
 import type { CatalogOptionGroup, CatalogProduct, Presentation } from '@carta/core';
 import { h } from './dom';
 import { createIcon, alert, minus, plus, star, tagIcons } from './icons';
+import { tagPill, wireTagTooltips } from './tags';
 
 export interface ProductDetailOptions {
   imageUrl: (path: string | null) => string | null;
@@ -28,6 +29,8 @@ export function openProductDetail(
   options: ProductDetailOptions,
   onAdd: (selection: ProductSelection) => void,
 ): void {
+  // Idempotente: comparte el wiring del tooltip con el catálogo.
+  wireTagTooltips();
   const { product, presentations, optionGroups } = catalogProduct;
   const categoryUnavailable = isCategoryUnavailable(catalogProduct);
   let selected: Presentation | null = presentations.find((presentation) => presentation.is_available) ?? presentations[0] ?? null;
@@ -77,29 +80,16 @@ export function openProductDetail(
   }
 
   if (product.dietary_tags.length > 0 || product.allergens.length > 0) {
+    // Mismo componente que la card: pill con tooltip por hover/foco/tap.
     const tags = h('div', { class: 'tags' });
     for (const tag of product.dietary_tags) {
-      tags.append(
-        h(
-          'span',
-          { class: 'tag' },
-          createIcon(tagIcons[tag]),
-          h('span', { class: 'visually-hidden' }, dietaryTagLabel(tag)),
-        ),
-      );
+      tags.append(tagPill('tag', tagIcons[tag], dietaryTagLabel(tag)));
     }
     if (product.allergens.length > 0) {
       tags.append(h('span', { class: 'tags__label' }, createIcon(alert), 'Contiene:'));
     }
     for (const allergen of product.allergens) {
-      tags.append(
-        h(
-          'span',
-          { class: 'tag tag--allergen' },
-          createIcon(tagIcons[allergen]),
-          h('span', { class: 'visually-hidden' }, allergenLabel(allergen)),
-        ),
-      );
+      tags.append(tagPill('tag tag--allergen', tagIcons[allergen], allergenLabel(allergen)));
     }
     content.append(tags);
   }
