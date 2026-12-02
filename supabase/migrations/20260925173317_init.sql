@@ -1103,8 +1103,7 @@ begin
   update public.presentations as p
      set price = items.price
     from (
-      select (item->>'id')::bigint as id,
-             (item->>'price')::numeric as price
+      select item.id, item.price
         from jsonb_to_recordset(p_items) as item(id bigint, price numeric)
     ) as items
    where p.id = items.id
