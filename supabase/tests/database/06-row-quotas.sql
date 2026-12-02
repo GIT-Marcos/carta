@@ -3,6 +3,19 @@ create extension if not exists pgtap with schema extensions;
 create extension if not exists dblink;
 set search_path = public, extensions;
 
+-- dblink se conecta por la IP del contenedor con password (scram): en el stack
+-- local el rol postgres no es superusuario y dblink (PG 18) exige a los
+-- no-superusuarios credenciales usadas de verdad por el server. El socket
+-- local (peer/trust) no cuenta como credencial. `supabase test db` es local.
+do $$
+begin
+  perform set_config(
+    'carta.dblink_connstr',
+    format('dbname=postgres user=postgres password=postgres host=%s port=5432', inet_server_addr()),
+    true
+  );
+end $$;
+
 -- 31 asserts: 1 privilegios + 8 wiring + 1 check wiring + 2 horarios exactos
 -- + 3 categorías exactas + 4 violaciones + 9 carrera dblink + 2 re-parenting
 -- + 1 limpieza del negocio 50 commiteado vía dblink.
@@ -90,7 +103,7 @@ set constraints all deferred;
 -- ── Límite exacto business_hours (2 asserts) ──────────────────────────
 select lives_ok(
   $$ insert into public.business_hours (business_id, day_of_week, opens_at, closes_at)
-     select 30, 0, make_time(0, g*30, 0), '18:00' from generate_series(0,29) g $$,
+     select 30, 0, make_time(g/2, (g%2)*30, 0), '18:00' from generate_series(0,29) g $$,
   'insertar exactamente 30 horarios pasa (cuota exacta)'
 );
 
@@ -158,12 +171,12 @@ select lives_ok(
 -- El check diferido corre al COMMIT con snapshot fresco: c2 commitea la fila
 -- 101 porque ve 100 ≤ 100, y el commit de c1 (insertada antes) ve 101 > 100.
 select lives_ok(
-  $$ select dblink_connect('c1','dbname=postgres') $$,
+  $$ select dblink_connect('c1', current_setting('carta.dblink_connstr')) $$,
   'conexión dblink c1 abierta'
 );
 
 select lives_ok(
-  $$ select dblink_connect('c2','dbname=postgres') $$,
+  $$ select dblink_connect('c2', current_setting('carta.dblink_connstr')) $$,
   'conexión dblink c2 abierta'
 );
 

@@ -1,4 +1,7 @@
 begin;
+-- El Storage API setea este GUC antes de borrar; sin él, el trigger
+-- protect_objects_delete bloquea los DELETE directos en storage.objects.
+set local storage.allow_delete_query = 'true';
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
