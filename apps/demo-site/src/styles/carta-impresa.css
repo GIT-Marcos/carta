@@ -102,6 +102,14 @@
     font-size: var(--font-size-xxxl);
   }
 
+  /* La initial-letter agrandada deja aire bajo la line-box: en mobile se
+     recupera ~0.2em acercando el título al filete doble. */
+  @media (max-width: 40rem) {
+    .section__header .section__title {
+      margin-bottom: -0.3em;
+    }
+  }
+
   .card {
     background: var(--color-bg);
     border: 1px solid var(--color-text);
