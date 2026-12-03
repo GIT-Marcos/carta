@@ -4,7 +4,8 @@
 //
 // Contrato DOM (ids que el sitio debe proveer):
 //   #catalog, #cart-drawer (<dialog>), #cart-toggle (aria-controls/aria-expanded),
-//   #cart-count, #cart-status, #status, #store-name, #store-status, #store-logo, #store-footer
+//   #cart-count, #cart-status, #status, #store-name, #store-status, #store-logo,
+//   #intro-logo (opcional), #store-footer
 //   #store-status — badge abierto/cerrado (SSG lo inicia hidden; el sitio que no lo provea no muestra badge).
 import {
   addItem,

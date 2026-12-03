@@ -8,7 +8,8 @@ export interface ShellOptions extends RenderOptions {
   payments?: readonly string[];
 }
 
-// Contrato: opera sobre #store-name, #store-logo y #store-footer del sitio.
+// Contrato: opera sobre #store-name, #store-logo, #intro-logo y #store-footer del sitio.
+// Los dos logos reciben la misma URL y alt; los nodos ausentes se ignoran.
 // Además crea/actualiza .whatsapp-fab en <body> (solo si business.whatsapp),
 // .scroll-top en <body> (volver arriba, umbral ~1.5vh) y alterna
 // .footer--with-fab en #store-footer.
@@ -18,15 +19,17 @@ export function renderShell(business: Business, options: ShellOptions): void {
   const nameEl = document.getElementById('store-name');
   if (nameEl) nameEl.textContent = business.name;
 
-  const logoEl = document.getElementById('store-logo');
-  if (logoEl instanceof HTMLImageElement) {
-    const url = options.imageUrl(business.logo_path);
-    if (url) {
-      logoEl.src = url;
-      logoEl.alt = business.name;
-      logoEl.hidden = false;
-    } else {
-      logoEl.hidden = true;
+  const logoUrl = options.imageUrl(business.logo_path);
+  const logoEls = document.querySelectorAll('#store-logo, #intro-logo');
+  for (const logoEl of logoEls) {
+    if (logoEl instanceof HTMLImageElement) {
+      if (logoUrl) {
+        logoEl.src = logoUrl;
+        logoEl.alt = business.name;
+        logoEl.hidden = false;
+      } else {
+        logoEl.hidden = true;
+      }
     }
   }
 

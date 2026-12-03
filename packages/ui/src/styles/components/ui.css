@@ -91,9 +91,12 @@
       align-items: center;
     }
 
+    /* En mobile el logo de marca vive en la intro (#intro-logo del sitio);
+       el header queda con nombre + estado + carrito. Desktop no cambia. */
     .header__logo {
+      display: none;
       grid-area: logo;
-      margin-right: var(--space-3);
+      margin-right: var(--space-2);
     }
 
     .header__name {

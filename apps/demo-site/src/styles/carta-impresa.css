@@ -72,7 +72,7 @@
   }
 
   .header__status--open {
-    color: var(--color-available-text);
+    color: var(--color-available);
   }
 
   .header__status--closed {

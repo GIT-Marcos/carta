@@ -30,6 +30,7 @@ const cartIcon = iconSvg(cart);
 	<main class="catalog" id="catalog">
 		<section class="intro" aria-labelledby="intro-title">
 			<h2 class="intro__title" id="intro-title">Nuestra carta</h2>
+			<img class="intro__logo" id="intro-logo" alt="" hidden />
 			<p class="intro__description">{site.description}</p>
 		</section>
 	</main>
@@ -73,12 +74,28 @@ const cartIcon = iconSvg(cart);
 		color: var(--color-text);
 	}
 
+	/* El logo de marca vive en la intro solo en mobile (seam 40rem del sistema).
+	   Base oculto: en desktop lo muestra el header. `:not([hidden])` es obligatorio:
+	   el shell solo destapa el logo si el negocio tiene uno — sin él, un negocio
+	   sin logo vería imagen rota. 4rem: dimensión local de la app (no token). */
+	.intro__logo {
+		display: none;
+		width: 6rem;
+		height: 6rem;
+		object-fit: contain;
+		margin: 0 auto var(--space-2);
+	}
+
 	/* Mobile (seam 40rem del sistema): el tracking 0.1em del display serif
 	   envuelve mal en pantalla angosta; el escalón sm ya vive en la identidad
 	   del demo (carta-impresa.css). */
 	@media (max-width: 40rem) {
 		.intro__title {
 			letter-spacing: var(--letter-spacing-sm);
+		}
+
+		.intro__logo:not([hidden]) {
+			display: block;
 		}
 	}
 </style>
