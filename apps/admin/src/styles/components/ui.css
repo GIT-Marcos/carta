@@ -1488,7 +1488,10 @@
       border-top: 1px solid var(--color-border);
     }
 
-    .table tbody td:last-child::before,
+    /* Sin label en acciones (botones) ni en celdas colspan (filas de grupo o
+       edición). El resto conserva su data-label: la última columna también
+       puede ser un dato, como "Nuevo precio" en Precios. */
+    .table tbody td.table__cell--actions::before,
     .table tbody td[colspan]::before {
       display: none;
     }

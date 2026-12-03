@@ -251,7 +251,7 @@ export function mountCatalogFilters(
     createIcon(x),
     h('span', {}, 'Limpiar'),
   );
-  const filtersLabel = h('span', {}, 'Filtros');
+  const filtersLabel = h('span', { class: 'catalog-filters__button-label' }, 'Filtros');
   const filtersButton = h(
     'button',
     {
@@ -259,6 +259,7 @@ export function mountCatalogFilters(
       type: 'button',
       'aria-haspopup': 'dialog',
       'aria-controls': FILTERS_DIALOG_ID,
+      'aria-label': 'Filtros',
     },
     createIcon(filters),
     filtersLabel,

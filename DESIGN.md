@@ -97,6 +97,15 @@ foot son obligatorios, el resto opcional):
    `.promotion-items` ("Incluye", siempre visible si hay ítems) va entre
    el cuerpo y el foot.
 
+**Excepciones mobile (≤31rem, umbral de `--catalog-card-min` en
+tokens.css):** la imagen de card baja a ratio 3/2 (crop runtime del 4/3
+vía `object-fit: cover`; el placeholder "Sin foto" comparte clase y
+ratio) y la descripción del producto no se muestra (el wrapper con clamp
+interno va `display: none`; sigue en el DOM y en el dialog de detalle).
+Desktop conserva 4/3 y la descripción con clamp. Las promos muestran su
+descripción en todos los breakpoints (no tienen dialog donde
+recuperarla). (brief card esbelta)
+
 **Copy rules** (sobre datos existentes; la estrella de recomendado es la
 única excepción: usa el campo `is_recommended`, curación del dueño):
 

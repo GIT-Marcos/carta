@@ -28,7 +28,10 @@
     --color-primary-hover: #5c1f2d;
     --color-primary-text: #ffffff;
     --color-focus: #7c2d3e;
+
+    --letter-spacing-sm: 0.05em;
     --letter-spacing: 0.1em;
+
     --font-display:
       'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman',
       serif;
