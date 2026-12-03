@@ -483,6 +483,15 @@
     display: block;
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
+    /* El meta puede vivir dentro de un th de fila (nombre del producto):
+       sin esto hereda el bold del UA y compite con .table__primary. */
+    font-weight: 400;
+  }
+
+  /* Etiqueta visual de Orden: solo en el footer de la card; en desktop la
+     columna ya tiene su thead. */
+  .table__order-label {
+    display: none;
   }
 
   /* Versión botón del meta (conteo de categorías → Productos filtrado). */
@@ -492,7 +501,8 @@
     padding: 0;
     border: 0;
     background: none;
-    font: inherit;
+    font-family: inherit;
+    line-height: inherit;
     color: var(--color-primary);
     cursor: pointer;
   }
@@ -1411,14 +1421,62 @@
       margin-top: var(--space-6);
     }
 
+    /* En cards el divisor de grupo va en el borde de la card, no en cada
+       celda: cada th/td es un bloque y el border-top se repetiría fila por
+       fila. El reset no debe borrar los divisores propios de estado y
+       acciones (esas reglas les vuelven a dar su border-top). */
+    .table tbody tr.table__row--group-start th,
+    .table tbody tr.table__row--group-start td {
+      border-top: 0;
+    }
+
+    .table tbody tr.table__row--group-start {
+      border-top: 2px solid var(--color-border-strong);
+    }
+
     .table tbody tr:has(> .table__cell--name) {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       min-width: 0;
     }
 
+    /* Productos: Orden comparte la última fila con las acciones. Se scopea
+       a las filas que tienen la celda de Orden para no alterar las demás
+       cards (presentaciones, opciones, categorías, promociones). */
+    .table tbody tr:has(> .table__cell--name):has(> .table__cell--order) {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
     .table tbody tr:has(> .table__cell--name) > * {
       min-width: 0;
+      grid-column: 1 / -1;
+    }
+
+    /* Categorías: nombre y conteo comparten la primera línea de la card.
+       El nombre cede ancho y puede partir; el conteo no se va solo a una
+       segunda línea. En desktop el wrapper queda en bloque. */
+    .table__name-block {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: var(--space-1) var(--space-2);
+      min-width: 0;
+    }
+
+    .table__name-block > .table__card-header {
+      flex: 0 1 auto;
+      min-width: 0;
+    }
+
+    .table__name-block > .table__summary {
+      flex: 0 0 auto;
+    }
+
+    .table__name-block .table__summary::before {
+      content: "·";
+      content: "·" / "";
+      color: var(--color-text-muted);
+      font-size: var(--font-size-sm);
     }
 
     .table tbody tr:has(> .table__cell--name) > .table__cell--name {
@@ -1431,6 +1489,12 @@
 
     .table tbody tr:has(> .table__cell--name) > .table__cell--actions {
       order: 4;
+      /* El width 7rem es el ancho de columna de desktop; en la card la celda
+         debe ocupar la card para que justify-content: flex-end lleve las
+         acciones al borde derecho. El border-top explícito sobrevive al
+         reset de group-start (mayor especificidad que td:last-child). */
+      width: auto;
+      border-top: 1px solid var(--color-border);
     }
 
     .table tbody tr:has(> .table__cell--name) > .table__cell--actions > .table__actions {
@@ -1439,6 +1503,29 @@
 
     .table tbody tr:has(> .table__cell--name) > .table__cell--summary {
       order: 2;
+    }
+
+    /* Orden en el footer, junto a las acciones: posición + flechas a la
+       izquierda, sin label (el thead conserva la semántica). El border-top
+       explícito sobrevive al reset de group-start. */
+    .table tbody tr:has(> .table__cell--name):has(> .table__cell--order) > .table__cell--order {
+      order: 4;
+      grid-column: 1;
+      padding-top: var(--space-2);
+      border-top: 1px solid var(--color-border);
+    }
+
+    .table tbody tr:has(> .table__cell--name):has(> .table__cell--order) > .table__cell--order .table__summary {
+      align-items: center;
+    }
+
+    .table tbody tr:has(> .table__cell--name):has(> .table__cell--order) > .table__cell--order .table__order-label {
+      display: block;
+    }
+
+    .table tbody tr:has(> .table__cell--name):has(> .table__cell--order) > .table__cell--actions {
+      grid-column: 2;
+      align-items: center;
     }
 
     .table tbody th,
@@ -1488,10 +1575,12 @@
       border-top: 1px solid var(--color-border);
     }
 
-    /* Sin label en acciones (botones) ni en celdas colspan (filas de grupo o
-       edición). El resto conserva su data-label: la última columna también
-       puede ser un dato, como "Nuevo precio" en Precios. */
+    /* Sin label en acciones (botones), en la celda Orden movida al footer ni
+       en celdas colspan (filas de grupo o edición). El resto conserva su
+       data-label: la última columna también puede ser un dato, como "Nuevo
+       precio" en Precios. */
     .table tbody td.table__cell--actions::before,
+    .table tbody td.table__cell--order::before,
     .table tbody td[colspan]::before {
       display: none;
     }

@@ -35,6 +35,8 @@ import { listPresentations } from './presentations';
 import type { AppContext, Category, Product, Presentation } from './types';
 
 const TABLE = 'products';
+/** Etiqueta de la columna Orden; se reusa en el footer mobile. */
+const ORDER_LABEL = 'Orden';
 
 export async function listProducts(businessId: number): Promise<Product[]> {
   const { data, error } = await supabase
@@ -393,6 +395,7 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
     const orderCell = h(
       'div',
       { class: 'table__summary' },
+      h('span', { class: 'table__meta table__order-label', 'aria-hidden': 'true' }, ORDER_LABEL),
       h('span', { class: 'table__meta' }, `${row.index + 1}/${row.scopeLength}`),
       reorderCell({
         label: row.product.name,
@@ -506,7 +509,7 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
         columns: [
           { label: 'Nombre', className: 'table__cell--name' },
           { label: 'Categoría', className: 'table__cell--summary' },
-          { label: 'Orden', className: 'table__cell--summary' },
+          { label: ORDER_LABEL, className: 'table__cell--summary table__cell--order' },
           {
             label: 'Estado',
             className: 'table__cell--status',

@@ -20,6 +20,8 @@ import {
 import type { AppContext, Category } from './types';
 
 const TABLE = 'categories';
+/** Etiqueta de la columna Orden; se reusa en el footer mobile. */
+const ORDER_LABEL = 'Orden';
 
 interface CategoryPayload {
   name: string;
@@ -162,7 +164,7 @@ export async function mountCategories(root: HTMLElement, ctx: AppContext): Promi
     table: TABLE,
     columns: [
       { label: 'Nombre', className: 'table__cell--name' },
-      { label: 'Orden', className: 'table__cell--summary' },
+      { label: ORDER_LABEL, className: 'table__cell--summary table__cell--order' },
       {
         label: 'Estado',
         className: 'table__cell--status',
@@ -171,7 +173,7 @@ export async function mountCategories(root: HTMLElement, ctx: AppContext): Promi
           lines: [
             'Disponible: visible y a la venta.',
             'No disponible: activa, sin venta.',
-            'Oculto: no aparece en el sitio (tampoco sus productos).',
+            'Oculta: no aparece en el sitio (tampoco sus productos).',
             'Si la categoría no está disponible, sus productos dejan de venderse, aunque estén disponibles.',
           ],
         },
@@ -181,14 +183,15 @@ export async function mountCategories(root: HTMLElement, ctx: AppContext): Promi
     list: (id) => listCategories(id),
     cells: (category, { rows, reload, applyRows, showError }) => {
       const index = rows.findIndex((row) => row.id === category.id);
+      const countText = `${category.productCount} ${category.productCount === 1 ? 'producto' : 'productos'}`;
       const productCountButton = h(
         'button',
         {
           class: 'table__meta table__meta--link',
           type: 'button',
-          'aria-label': `Ver productos de "${category.name}"`,
+          'aria-label': `Ver ${countText} de "${category.name}"`,
         },
-        `${category.productCount} ${category.productCount === 1 ? 'producto' : 'productos'}`,
+        countText,
       );
       productCountButton.addEventListener('click', () => {
         requestCategoryFilter(category.id);
@@ -196,13 +199,14 @@ export async function mountCategories(root: HTMLElement, ctx: AppContext): Promi
       });
       const nameCell = h(
         'div',
-        {},
+        { class: 'table__name-block' },
         h('div', { class: 'table__card-header' }, h('span', { class: 'table__primary' }, category.name)),
         h('div', { class: 'table__summary' }, productCountButton),
       );
       const orderCell = h(
         'div',
         { class: 'table__summary' },
+        h('span', { class: 'table__meta table__order-label', 'aria-hidden': 'true' }, ORDER_LABEL),
         h('span', { class: 'table__meta' }, `${index + 1} de ${rows.length}`),
         reorderCell({
           label: category.name,
