@@ -390,6 +390,8 @@
     justify-content: space-between;
     gap: var(--space-4);
     margin-bottom: var(--space-4);
+    padding-bottom: var(--space-3);
+    border-bottom: 2px solid var(--color-header-bg);
   }
 
   .section__title {
@@ -402,6 +404,16 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
+  }
+
+  /* Títulos sueltos de card o sección (sin wrapper .section__header):
+     account, business y el editor de producto montan h3.section__title
+     directos. Misma regla y ritmo que los headers con wrapper. */
+  .card > .section__title,
+  .product-view__section > .section__title {
+    margin-bottom: var(--space-4);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--color-border);
   }
 
   /* Columna única de la sección Negocio: agrupa header, tarjeta de datos y
