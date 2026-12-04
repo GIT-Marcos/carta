@@ -1049,6 +1049,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
+    max-width: 68rem;
   }
 
   /* Anclaje al título: back y acciones alinean con su línea (flex-start),
@@ -1068,6 +1069,8 @@
     flex-direction: column;
     align-items: flex-start;
     gap: var(--space-1);
+    flex: 1 1 16rem;
+    min-width: 0;
   }
 
   .product-view__status {
@@ -1089,13 +1092,49 @@
     gap: var(--space-2);
   }
 
+  .product-view__action-hint {
+    max-width: 70ch;
+    padding-inline-start: var(--space-3);
+    border-inline-start: 2px solid var(--color-border-strong);
+  }
+
   .product-view__section {
     min-width: 0;
-    margin-top: var(--space-4);
+    margin: 0;
     /* Container del alta/edición de presentaciones: colapsan al mismo ancho
        que vuelve cards a su tabla (la fila de edición consulta el .table-wrap,
        mismo ancho que esta sección). */
     container-type: inline-size;
+  }
+
+  .product-view__section:not(.card) {
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .product-view .section__title-group {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  .product-view .section__header {
+    align-items: flex-start;
+  }
+
+  .product-view__identity .section__title {
+    overflow-wrap: anywhere;
+  }
+
+  .option-groups > .card {
+    min-width: 0;
+    padding: var(--space-4);
+  }
+
+  .option-groups > .card .section__header > div:first-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .editor {
@@ -1335,6 +1374,10 @@
 
     .product-view__actions {
       width: 100%;
+    }
+
+    .product-view__actions .btn {
+      flex: 1 1 8rem;
     }
 
     .toolbar {
@@ -1633,7 +1676,17 @@
   @container (max-width: 40rem) {
     .presentation-add,
     .presentation-edit {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .presentation-add > *,
+    .presentation-edit > * {
+      min-width: 0;
+    }
+
+    .presentation-add .field__input,
+    .presentation-edit .field__input {
+      width: 100%;
     }
   }
 
@@ -1669,6 +1722,13 @@
     .column-hint__button,
     .order-actions .btn,
     .table__actions .btn {
+      min-height: var(--tap-target);
+    }
+
+    .product-view__actions .btn,
+    .product-view__section > .section__header > .btn,
+    .presentation-add .btn,
+    .presentation-edit .btn {
       min-height: var(--tap-target);
     }
 

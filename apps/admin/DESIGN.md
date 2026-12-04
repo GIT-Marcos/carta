@@ -75,6 +75,10 @@ Aplicar = implementar exactamente esto, nada más:
   `.modal__title`.
 - **P2** — empty-state compuesto extendiendo `emptyState()` (BEM
   `.empty-state__title` / `.empty-state__message`, sin lógica).
+- **Excepción — editor de producto:** se permite reorganizar y dar jerarquía
+  visual a las secciones de Producto, Presentaciones y Opciones en la página
+  existente (`.product-view`), con estilos responsive acotados a ese editor.
+  No habilita cambios de flujo ni amplía el pulido visual del resto del panel.
 
 ## 6. Formularios
 

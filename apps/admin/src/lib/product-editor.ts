@@ -297,6 +297,16 @@ export async function mountProductEditor(
       actions,
     );
     view.append(header, noticeEl, actionErrorEl);
+    if (current) {
+      view.insertBefore(
+        h(
+          'p',
+          { class: 'product-view__action-hint hint' },
+          'Mostrar u Ocultar cambia si el producto se ve en el sitio. Disponible controla si se puede comprar. Estas acciones se aplican al instante; Guardar cambios guarda los datos del formulario.',
+        ),
+        noticeEl,
+      );
+    }
 
     if (current) {
       titleEl.textContent = current.name;
@@ -315,7 +325,10 @@ export async function mountProductEditor(
     if (actionError != null) showMessage(actionErrorEl, actionError);
 
     const general = h('section', { class: 'product-view__section card' });
-    general.append(h('h3', { class: 'section__title' }, 'General'));
+    general.append(
+      h('h3', { class: 'section__title' }, 'Producto'),
+      h('p', { class: 'hint' }, 'Datos generales, categoría y descripción del producto.'),
+    );
 
     const form = h('form', {});
     const name = textInput('name', current?.name ?? null);
@@ -475,6 +488,7 @@ export async function mountProductEditor(
       const presentationsSection = h('section', { class: 'product-view__section' });
       presentationsSection.append(
         h('h3', { class: 'section__title' }, 'Presentaciones'),
+        h('p', { class: 'hint' }, 'Formas vendibles del producto, cada una con su propio precio.'),
         h('p', { class: 'empty' }, 'Guardá el producto para agregar presentaciones.'),
       );
       view.append(presentationsSection);
@@ -500,6 +514,11 @@ export async function mountProductEditor(
       const optionsSection = h('section', { class: 'product-view__section' });
       optionsSection.append(
         h('h3', { class: 'section__title' }, 'Opciones'),
+        h(
+          'p',
+          { class: 'hint' },
+          'Grupos de personalización con una regla de selección y sus opciones individuales.',
+        ),
         h('p', { class: 'empty' }, 'Guardá el producto para gestionar las opciones.'),
       );
       view.append(optionsSection);

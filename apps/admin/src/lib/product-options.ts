@@ -89,7 +89,17 @@ export async function mountProductOptions(
   clear(root);
 
   const header = h('div', { class: 'section__header' });
-  header.append(h('h3', { class: 'section__title' }, 'Opciones'));
+  const titleGroup = h(
+    'div',
+    { class: 'section__title-group' },
+    h('h3', { class: 'section__title' }, 'Opciones'),
+    h(
+      'p',
+      { class: 'hint' },
+      'Creá grupos de personalización, definí cuántas opciones se eligen y agregá cada opción.',
+    ),
+  );
+  header.append(titleGroup);
   const addGroup = h(
     'button',
     { class: 'btn btn--primary', type: 'button' },
@@ -158,8 +168,8 @@ export async function mountProductOptions(
 
     const head = h('div', { class: 'section__header' });
     const info = h('div', {});
-    info.append(h('strong', {}, group.name));
-    info.append(h('div', { class: 'hint' }, ruleLabel(group)));
+    info.append(h('strong', {}, `Grupo: ${group.name}`));
+    info.append(h('div', { class: 'hint' }, `Regla de selección: ${ruleLabel(group)}`));
     head.append(info);
 
     const actions = h('div', { class: 'table__actions' });
@@ -228,7 +238,7 @@ export async function mountProductOptions(
           // rowHeader + clases de celda: en cards el nombre encabeza la card y
           // el orden name → summary → acciones matchea las reglas del container.
           columns: [
-            { label: 'Nombre', className: 'table__cell--name' },
+            { label: 'Opción', className: 'table__cell--name' },
             { label: 'Precio', className: 'table__cell--summary', align: 'center' },
             { label: 'Por defecto', className: 'table__cell--summary', align: 'center' },
             { label: 'Acciones', className: 'table__cell--actions' },

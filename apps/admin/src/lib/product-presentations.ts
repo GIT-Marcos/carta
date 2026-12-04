@@ -53,7 +53,7 @@ export async function mountProductPresentations(
   const hint = h(
     'p',
     { class: 'hint' },
-    'Cada presentación es una forma vendible: Chica, 500 g, Docena…',
+    'Cada presentación es una forma vendible con su propio precio: Chica, 500 g, Docena…',
   );
 
   const newName = textInput('new-name', null);
