@@ -39,7 +39,7 @@ export async function mountBusiness(root: HTMLElement, ctx: AppContext): Promise
 
   const container = h('div', { class: 'business' });
   const header = h('div', { class: 'section__header' });
-  header.append(h('h2', { class: 'section__title' }, 'Datos del negocio'));
+  header.append(h('h2', { class: 'section__title' }, 'Negocio'));
 
   const form = h('form', {});
   const name = textInput('name', ctx.business.name);
@@ -162,7 +162,10 @@ export async function mountBusiness(root: HTMLElement, ctx: AppContext): Promise
     }
   });
 
-  container.append(header, h('div', { class: 'card' }, form));
+  const card = h('section', { class: 'card' });
+  card.append(h('h3', { class: 'section__title' }, 'Datos del negocio'), form);
+
+  container.append(header, card);
   root.append(container);
   await mountBusinessHours(container, ctx);
 }

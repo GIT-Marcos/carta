@@ -13,13 +13,17 @@ const logoutIcon = iconSvg(logOut);
 		</div>
 		<div class="header__user">
 			<span class="header__email" id="user-email"></span>
-			<button class="btn btn--ghost" id="logout-btn" type="button">
+			<button class="btn btn--ghost" id="logout-btn" type="button" aria-label="Salir">
 				<Fragment set:html={logoutIcon} />
-				Salir
+				<span class="header__logout-label">Salir</span>
 			</button>
 		</div>
 	</header>
 	<main id="app" class="app"></main>
+	<footer class="footer">
+	    <p>Panel de administración • Creado por <a class="footer__credit-link" href="https://github.com/GIT-Marcos" target="_blank" rel="noopener">Marcos</a></p>
+
+	</footer>
 
 	<script>
 		import { bootstrapAdmin } from '@/lib/admin-app';

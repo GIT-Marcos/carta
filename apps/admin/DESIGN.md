@@ -17,6 +17,8 @@ Neutros zinc + un acento azul (tokens en `src/styles/tokens.css`):
 | Borde | `#d4d4d8` | `--color-border` |
 | Borde fuerte (divisor de grupo) | `#a1a1aa` | `--color-border-strong` |
 | Hover de fila/card | `#d4d4d8` | `--color-row-hover` |
+| Header (banda oscura) | `#18181b` | `--color-header-bg` |
+| Header (texto atenuado) | `#a1a1aa` | `--color-header-muted` |
 | Primario | `#2563eb` | `--color-primary` |
 | Primario hover | `#1d4ed8` | `--color-primary-hover` |
 | Texto sobre primario | `#ffffff` | `--color-primary-text` |

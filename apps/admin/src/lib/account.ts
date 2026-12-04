@@ -100,5 +100,16 @@ export async function mountAccount(root: HTMLElement, _ctx: AppContext): Promise
     }
   });
 
-  root.append(header, h('div', { class: 'card' }, form));
+  const card = h('section', { class: 'card' });
+  card.append(
+    h('h3', { class: 'section__title' }, 'Cambiar contraseña'),
+    h(
+      'p',
+      { class: 'hint' },
+      `Mínimo ${PASSWORD_MIN_LENGTH} caracteres. Al cambiarla se cerrarán tus otras sesiones.`,
+    ),
+    form,
+  );
+
+  root.append(header, card);
 }
