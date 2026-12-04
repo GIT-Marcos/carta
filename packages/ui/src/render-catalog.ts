@@ -115,7 +115,9 @@ function productCard(catalogProduct: CatalogProduct, options: RenderOptions): HT
   const action = h('button', { class: 'card__action', type: 'button' }, product.name);
   name.append(action);
   if (unavailable) {
-    name.append(h('span', { class: 'card__status' }, 'No disponible'));
+    const statusId = `product-${product.id}-status`;
+    name.append(h('span', { class: 'card__status', id: statusId }, 'No disponible'));
+    action.setAttribute('aria-describedby', statusId);
   } else if (product.is_recommended) {
     // Misma mecánica que los tags: icono + texto oculto (WCAG 1.1.1).
     // El marcador no se recomienda de lo no vendible: por eso vive en la
@@ -169,7 +171,11 @@ function productCard(catalogProduct: CatalogProduct, options: RenderOptions): HT
         ? 'presentations__item'
         : 'presentations__item presentations__item--unavailable',
     });
-    item.append(h('span', { class: 'presentations__label' }, presentation.name));
+    const label = h('span', { class: 'presentations__label' }, presentation.name);
+    if (!presentation.is_available) {
+      label.append(h('span', { class: 'visually-hidden' }, ' (no disponible)'));
+    }
+    item.append(label);
     item.append(h('span', { class: 'card__price' }, formatPrice(presentation.price)));
     list.append(item);
   }

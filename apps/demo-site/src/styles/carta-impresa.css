@@ -119,6 +119,10 @@
     border-color: var(--color-primary);
   }
 
+  .card__recommended .icon {
+      fill: var(--color-gold)
+  }
+
   /* Nombres en display serif (rol de DESIGN.md); precios siempre en sans
      (tabular-nums y nowrap viven en la base). */
   .card__name {

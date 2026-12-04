@@ -132,9 +132,16 @@ export function openProductDetail(
     (a, b) => Number(a.price) - Number(b.price) || a.id - b.id,
   );
   for (const presentation of ordered) {
-    const chip = h('button', { class: 'chip', type: 'button' }, presentation.name);
+    const chip = h(
+      'button',
+      { class: 'chip', type: 'button' },
+      h('span', { class: 'chip__name' }, presentation.name),
+    );
     if (presentation === selected) chip.classList.add('chip--active');
-    if (!presentation.is_available) chip.disabled = true;
+    if (!presentation.is_available) {
+      chip.append(h('span', { class: 'chip__status' }, 'No disponible'));
+      chip.disabled = true;
+    }
     chip.addEventListener('click', () => {
       selected = presentation;
       Array.from(chips.children).forEach((child) => {
@@ -222,10 +229,16 @@ export function openProductDetail(
   content.append(h('div', { class: 'detail__row' }, h('span', {}, 'Cantidad'), stepper));
   content.append(h('div', { class: 'detail__row' }, h('span', {}, 'Precio'), priceEl));
 
-  const addButton = h('button', { class: 'btn btn--primary btn--block', type: 'button' }, 'Agregar al carrito');
-  const unavailable = !product.is_available || !selected || !selected.is_available;
-  if (unavailable) {
-    content.append(h('p', { class: 'card__badge' }, 'No disponible por ahora'));
+  const productUnavailable = !product.is_available;
+  const noPresentationAvailable =
+    !selected || presentations.every((presentation) => !presentation.is_available);
+  const unavailable = productUnavailable || noPresentationAvailable;
+  const addLabel = unavailable || categoryUnavailable ? 'No disponible' : 'Agregar al carrito';
+  const addButton = h('button', { class: 'btn btn--primary btn--block', type: 'button' }, addLabel);
+  if (productUnavailable) {
+    content.append(h('p', { class: 'card__badge' }, 'Este producto no está disponible por ahora.'));
+  } else if (noPresentationAvailable) {
+    content.append(h('p', { class: 'card__badge' }, 'Ninguna presentación está disponible por ahora.'));
   }
   if (categoryUnavailable && catalogProduct.category) {
     content.append(
