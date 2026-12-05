@@ -293,6 +293,10 @@
     text-decoration: none;
   }
 
+  .footer p {
+      margin: var(--space-1) 0;
+  }
+
   .footer__credit-link {
     color: var(--color-header-muted);
   }
@@ -817,14 +821,20 @@
     background: var(--color-overlay);
   }
 
-  .modal__title {
-    margin: 0 0 var(--space-4);
-    font-size: var(--font-size-lg);
-    text-wrap: balance;
+  /* Cabecera del diálogo: título a la izquierda, cierre a la derecha
+     (mismo patrón que .section__header). */
+  .modal__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-bottom: var(--space-4);
   }
 
-  .modal__close {
-    margin-bottom: var(--space-4);
+  .modal__title {
+    margin: 0;
+    font-size: var(--font-size-lg);
+    text-wrap: balance;
   }
 
   .checkbox-field {

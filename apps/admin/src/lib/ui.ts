@@ -244,7 +244,8 @@ export function showFormDialog(title: string, form: HTMLFormElement): HTMLDialog
     h('span', {}, 'Cerrar'),
   );
   close.addEventListener('click', () => dialog.close());
-  dialog.append(heading, close, form);
+  const header = h('div', { class: 'modal__header' }, heading, close);
+  dialog.append(header, form);
   dialog.addEventListener('close', () => dialog.remove());
   document.body.append(dialog);
   dialog.showModal();
