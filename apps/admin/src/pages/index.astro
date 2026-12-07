@@ -27,7 +27,7 @@ const logoutIcon = iconSvg(logOut);
 
 	<script>
 		import { bootstrapAdmin } from '@/lib/admin-app';
-		import { requireSession, signOut } from '@/lib/auth';
+		import { requireSession } from '@/lib/auth';
 
 		async function init(): Promise<void> {
 			const user = await requireSession();
@@ -35,11 +35,6 @@ const logoutIcon = iconSvg(logOut);
 
 			const emailEl = document.getElementById('user-email');
 			if (emailEl) emailEl.textContent = user.email ?? '';
-
-			const logoutBtn = document.getElementById('logout-btn');
-			logoutBtn?.addEventListener('click', () => {
-				void signOut();
-			});
 
 			const business = await bootstrapAdmin(document.getElementById('app') as HTMLElement);
 

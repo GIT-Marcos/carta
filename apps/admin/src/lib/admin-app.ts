@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { signOut } from './auth';
 import { h, message } from './ui';
 import { mountCategories } from './categories';
 import { mountProducts } from './products';
@@ -108,9 +109,29 @@ function renderPanelSuspended(root: HTMLElement, business: Business): void {
   root.replaceChildren(...nodes);
 }
 
-function renderShell(root: HTMLElement, business: Business): void {
+interface DirtyState {
+  dirty: boolean;
+}
+
+// El logout vive acá (no en index.astro) para poder neutralizar el guard de
+// beforeunload antes de revocar la sesión: si el guard disparara después,
+// cancelar el prompt dejaría al usuario en el panel sin sesión.
+function wireLogout(state: DirtyState): void {
+  const logoutBtn = document.getElementById('logout-btn');
+  if (!logoutBtn) return;
+
+  logoutBtn.addEventListener('click', () => {
+    if (!window.confirm('¿Cerrar sesión?')) return;
+    const wasDirty = state.dirty;
+    state.dirty = false;
+    void signOut().catch(() => {
+      state.dirty = wasDirty;
+    });
+  });
+}
+
+function renderShell(root: HTMLElement, business: Business, dirtyState: DirtyState): void {
   const navLabel = h('div', { class: 'app-shell__nav-label' }, 'Navegación');
-  let dirty = false;
   let activeId: string | null = null;
   const ctx: AppContext = {
     business,
@@ -119,7 +140,7 @@ function renderShell(root: HTMLElement, business: Business): void {
       if (subtitle) subtitle.textContent = name;
     },
     setDirty: (value) => {
-      dirty = value;
+      dirtyState.dirty = value;
     },
     goto: (view) => void activate(view),
   };
@@ -131,8 +152,8 @@ function renderShell(root: HTMLElement, business: Business): void {
     if (activeId === id) return;
     const section = sections.find((s) => s.id === id);
     if (!section) return;
-    if (dirty && !window.confirm('Tenés cambios sin guardar en los horarios. ¿Salir igual?')) return;
-    dirty = false;
+    if (dirtyState.dirty && !window.confirm('Tenés cambios sin guardar en los horarios. ¿Salir igual?')) return;
+    dirtyState.dirty = false;
     activeId = id;
     for (const [key, button] of buttons) {
       button.classList.toggle('nav__item--active', key === id);
@@ -151,7 +172,7 @@ function renderShell(root: HTMLElement, business: Business): void {
   }
 
   window.addEventListener('beforeunload', (event) => {
-    if (!dirty) return;
+    if (!dirtyState.dirty) return;
     event.preventDefault();
     event.returnValue = '';
   });
@@ -197,6 +218,9 @@ function renderShell(root: HTMLElement, business: Business): void {
 }
 
 export async function bootstrapAdmin(root: HTMLElement): Promise<Business | null> {
+  const dirtyState: DirtyState = { dirty: false };
+  wireLogout(dirtyState);
+
   try {
     const business = await resolveBusiness();
     if (!business) {
@@ -207,7 +231,7 @@ export async function bootstrapAdmin(root: HTMLElement): Promise<Business | null
       renderPanelSuspended(root, business);
       return business;
     }
-    renderShell(root, business);
+    renderShell(root, business, dirtyState);
     return business;
   } catch (error) {
     console.error('[admin:bootstrap]', error);

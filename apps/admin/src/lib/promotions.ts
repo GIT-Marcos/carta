@@ -1,6 +1,6 @@
 import { createCrudSection } from './crud';
 import { supabase } from './supabase';
-import { statusContent } from './table-cells';
+import { stateBadge, statusContent } from './table-cells';
 import { h, message } from './ui';
 import {
   showFormError,
@@ -10,14 +10,12 @@ import {
   numberInput,
   textareaInput,
   checkboxField,
-  selectField,
   formActions,
   formErrorMessage,
   readString,
   readOptionalString,
   readNumber,
   readState,
-  type SelectOption,
 } from './form';
 import {
   DAY_DISPLAY_ORDER,
@@ -57,9 +55,15 @@ interface ItemInput {
   quantity: number;
 }
 
+interface PresentationEntry {
+  presentation: Presentation;
+  productName: string;
+  productSuffix: string;
+  categoryName: string;
+}
+
 interface PresentationOptionSets {
-  all: SelectOption[];
-  active: SelectOption[];
+  entries: PresentationEntry[];
   priceByPresentation: Map<number, number>;
 }
 
@@ -154,64 +158,142 @@ function readDays(form: HTMLFormElement): number[] {
   return days;
 }
 
+function normalizeText(value: string): string {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+/* En el picker el badge es excepcional: las filas disponibles quedan limpias
+   (menos ruido); ámbar/rojo marcan lo que no se vende. */
+function pickerStateBadge(presentation: Presentation): HTMLElement | null {
+  if (!presentation.is_active) return stateBadge('hidden', 'Oculta');
+  if (!presentation.is_available) return stateBadge('unavailable', 'No disponible');
+  return null;
+}
+
+function productSuffix(product: Product | undefined): string {
+  if (!product) return '';
+  if (!product.is_active) return ' (producto oculto)';
+  if (!product.is_available) return ' (producto no disponible)';
+  return '';
+}
+
 function itemsEditor(
   presentationOptions: PresentationOptionSets,
   initial: ItemInput[],
   priceByPresentation: Map<number, number>,
-): HTMLElement {
-  const list = h('div', { class: 'promo-items' });
+): HTMLElement | null {
+  if (presentationOptions.entries.length === 0) return null;
+
+  const initialQty = new Map(initial.map((item) => [item.presentation_id, item.quantity]));
+  const filter = h('input', {
+    class: 'field__input',
+    type: 'search',
+    placeholder: 'Filtrar por producto, presentación o categoría…',
+    'aria-label': 'Filtrar presentaciones',
+  });
+  const list = h('div', { class: 'promo-picker__list' });
   const sum = h('p', { class: 'form__status' });
 
   function updateSum(): void {
-    const total = promotionReferencePrice(readItemRows(list), (id) => priceByPresentation.get(id));
+    const total = promotionReferencePrice(
+      readPromotionItems(list),
+      (id) => priceByPresentation.get(id),
+    );
     sum.textContent = `Suma de partes: ${formatPrice(total)}`;
   }
 
-  function addRow(
-    presentationId?: number,
-    quantity?: number,
-    optionsForRow: SelectOption[] = presentationOptions.active,
-  ): void {
-    const row = h('div', { class: 'promo-item' });
-    const select = selectField(
-      'item-presentation',
-      optionsForRow,
-      presentationId != null ? String(presentationId) : (optionsForRow[0]?.value ?? ''),
-    );
-    const qty = numberInput('item-quantity', quantity ?? 1, 1, '1', MAX_QUANTITY);
-    qty.required = true;
-    select.addEventListener('change', updateSum);
-    qty.addEventListener('input', updateSum);
-    const removeButton = h('button', { class: 'btn btn--link btn--danger', type: 'button' }, 'Quitar');
-    removeButton.addEventListener('click', () => {
-      row.remove();
+  const groups = new Map<number, HTMLElement>();
+  for (const {
+    presentation,
+    productName,
+    productSuffix: suffix,
+    categoryName,
+  } of presentationOptions.entries) {
+    let group = groups.get(presentation.product_id);
+    if (!group) {
+      group = h('div', {
+        class: 'promo-picker__group',
+        'data-name': normalizeText(`${productName} ${categoryName}`),
+      });
+      const title = h('p', { class: 'promo-picker__group-title' }, productName);
+      if (categoryName) {
+        title.append(h('span', { class: 'promo-picker__group-category' }, ` — ${categoryName}`));
+      }
+      if (suffix) title.append(suffix);
+      group.append(title);
+      groups.set(presentation.product_id, group);
+      list.append(group);
+    }
+
+    const id = presentation.id;
+    const checkboxId = `promo-item-${id}`;
+    const checked = initialQty.has(id);
+    const checkbox = h('input', {
+      type: 'checkbox',
+      name: 'promo-item',
+      value: String(id),
+      id: checkboxId,
+    });
+    checkbox.checked = checked;
+    if (!presentation.is_active && !checked) checkbox.disabled = true;
+    const qty = numberInput(`promo-qty-${id}`, initialQty.get(id) ?? 1, 1, '1', MAX_QUANTITY);
+    qty.setAttribute('aria-label', `Cantidad de ${presentation.name}`);
+    qty.disabled = !checkbox.checked;
+    checkbox.addEventListener('change', () => {
+      qty.disabled = !checkbox.checked;
       updateSum();
     });
-    row.append(select, qty, removeButton);
-    list.append(row);
-    updateSum();
+    qty.addEventListener('input', updateSum);
+    const row = h('div', {
+      class: 'promo-picker__row',
+      'data-name': normalizeText(presentation.name),
+    });
+    const badge = pickerStateBadge(presentation);
+    row.append(
+      checkbox,
+      h(
+        'label',
+        { class: 'promo-picker__label', for: checkboxId },
+        `${presentation.name} · ${formatPrice(presentation.price)}`,
+      ),
+      ...(badge ? [badge] : []),
+      qty,
+    );
+    group.append(row);
   }
 
-  for (const item of initial) addRow(item.presentation_id, item.quantity, presentationOptions.all);
+  filter.addEventListener('input', () => {
+    const query = normalizeText(filter.value);
+    for (const group of list.querySelectorAll<HTMLElement>('.promo-picker__group')) {
+      const groupName = group.getAttribute('data-name') ?? '';
+      let visible = 0;
+      for (const row of group.querySelectorAll<HTMLElement>('.promo-picker__row')) {
+        const haystack = `${groupName} ${row.getAttribute('data-name') ?? ''}`;
+        const match = query === '' || haystack.includes(query);
+        row.hidden = !match;
+        if (match) visible += 1;
+      }
+      group.hidden = visible === 0;
+    }
+  });
+
   updateSum();
 
-  const addButton = h('button', { class: 'btn btn--ghost', type: 'button' }, 'Agregar presentación');
-  addButton.disabled = presentationOptions.active.length === 0;
-  addButton.addEventListener('click', () => addRow());
-
-  const element = h('div', {});
-  element.append(list, sum, addButton);
+  const element = h('div', { class: 'promo-picker' });
+  element.append(filter, list, sum);
   return element;
 }
 
-function readItemRows(container: ParentNode): ItemInput[] {
+function readPromotionItems(container: ParentNode): ItemInput[] {
   const items: ItemInput[] = [];
-  for (const row of container.querySelectorAll('.promo-item')) {
-    const select = row.querySelector('select');
-    const input = row.querySelector('input[type="number"]');
-    if (!(select instanceof HTMLSelectElement) || !(input instanceof HTMLInputElement)) continue;
-    const presentationId = Number(select.value);
-    const quantity = Number(input.value);
+  for (const checkbox of container.querySelectorAll<HTMLInputElement>(
+    'input[name="promo-item"]:checked',
+  )) {
+    const presentationId = Number(checkbox.value);
+    const qtyInput = checkbox
+      .closest('.promo-picker__row')
+      ?.querySelector<HTMLInputElement>('input[type="number"]');
+    const quantity = Number(qtyInput?.value ?? '');
     if (
       Number.isInteger(presentationId) &&
       presentationId > 0 &&
@@ -224,36 +306,17 @@ function readItemRows(container: ParentNode): ItemInput[] {
   return items;
 }
 
-function readPromotionItems(container: ParentNode): ItemInput[] {
-  const totals = new Map<number, number>();
-  for (const item of readItemRows(container)) {
-    totals.set(item.presentation_id, (totals.get(item.presentation_id) ?? 0) + item.quantity);
-  }
-  return Array.from(totals, ([presentation_id, quantity]) => ({ presentation_id, quantity }));
-}
-
-function presentationLabel(presentation: Presentation, product: Product | undefined): string {
-  const productName = product?.name ?? 'Producto eliminado';
-  const states: string[] = [];
-  if (!presentation.is_active) states.push('(oculta)');
-  else if (!presentation.is_available) states.push('(no disponible)');
-  if (product) {
-    if (!product.is_active) states.push('(producto oculto)');
-    else if (!product.is_available) states.push('(producto no disponible)');
-  }
-  const suffix = states.length > 0 ? ` ${states.join(' ')}` : '';
-  return `${productName} — ${presentation.name} · ${formatPrice(presentation.price)}${suffix}`;
-}
-
 async function loadPresentationOptions(
   businessId: number,
   selectedIds: number[],
 ): Promise<PresentationOptionSets> {
-  const [presentations, products] = await Promise.all([
+  const [presentations, products, categories] = await Promise.all([
     listPresentations(businessId),
     listProducts(businessId),
+    listCategories(businessId),
   ]);
   const productById = new Map(products.map((product) => [product.id, product]));
+  const categoryById = new Map(categories.map((category) => [category.id, category]));
   const priceByPresentation = new Map<number, number>();
   for (const presentation of presentations) {
     priceByPresentation.set(presentation.id, Number(presentation.price));
@@ -275,20 +338,21 @@ async function loadPresentationOptions(
   }
   for (const own of grouped.values()) ordered.push(...own);
 
-  const toOption = (presentation: Presentation): SelectOption => {
-    const product = productById.get(presentation.product_id);
-    return {
-      value: String(presentation.id),
-      label: presentationLabel(presentation, product),
-      productGroup: product?.name ?? 'Otros',
-    };
-  };
   const selected = new Set(selectedIds);
-  const all = ordered
+  const entries = ordered
     .filter((presentation) => presentation.is_active || selected.has(presentation.id))
-    .map(toOption);
-  const active = ordered.filter((presentation) => presentation.is_active).map(toOption);
-  return { all, active, priceByPresentation };
+    .map((presentation) => {
+      const product = productById.get(presentation.product_id);
+      const category =
+        product?.category_id == null ? undefined : categoryById.get(product.category_id);
+      return {
+        presentation,
+        productName: product?.name ?? 'Producto eliminado',
+        productSuffix: productSuffix(product),
+        categoryName: category?.name ?? '',
+      };
+    });
+  return { entries, priceByPresentation };
 }
 
 async function loadInitialItems(promotion: Promotion, businessId: number): Promise<ItemInput[]> {
@@ -313,7 +377,7 @@ function buildForm(
   price.required = true;
 
   form.append(formErrorMessage());
-  if (presentationOptions.all.length === 0) {
+  if (presentationOptions.entries.length === 0) {
     form.append(
       message('error', 'Primero creá presentaciones activas para poder armar una promoción.'),
     );
@@ -323,12 +387,20 @@ function buildForm(
     h('p', { class: 'hint' }, 'Los campos con * son obligatorios.'),
     labeledField('Nombre', name),
     labeledField('Descripción', textareaInput('description', promotion?.description ?? null)),
-    labeledField('Precio', price),
     labeledBlock('Días (sin marcar = todos)', daysEditor(promotion?.days ?? [])),
-    labeledBlock(
-      'Presentaciones incluidas',
-      itemsEditor(presentationOptions, initialItems, presentationOptions.priceByPresentation),
-    ),
+  );
+
+  const itemsBlock = itemsEditor(
+    presentationOptions,
+    initialItems,
+    presentationOptions.priceByPresentation,
+  );
+  if (itemsBlock) {
+    form.append(labeledBlock('Presentaciones incluidas', itemsBlock));
+  }
+
+  form.append(
+    labeledField('Precio', price),
     checkboxField('is_active', 'Activa', promotion?.is_active ?? true),
     checkboxField('is_available', 'Disponible', promotion?.is_available ?? true),
     formActions(),
@@ -428,7 +500,9 @@ export async function mountPromotions(root: HTMLElement, ctx: AppContext): Promi
           return false;
         }
       }
-      for (const qtyControl of form.querySelectorAll<HTMLInputElement>('.promo-item input[type="number"]')) {
+      for (const qtyControl of form.querySelectorAll<HTMLInputElement>(
+        '.promo-picker__row input[type="number"]:not(:disabled)',
+      )) {
         const quantity = Number(qtyControl.value);
         if (!Number.isInteger(quantity) || quantity <= 0 || quantity > MAX_QUANTITY) {
           showFormError(form, 'La cantidad debe ser un número entero entre 1 y 9.999.');

@@ -1,6 +1,7 @@
 import { formatPrice } from '@carta/core';
 import { formatError } from './errors';
 import { checkboxField, labeledField, numberInput, textInput } from './form';
+import { stateBadge } from './table-cells';
 import { MAX_PRICE } from './limits';
 import { supabase } from './supabase';
 import { tableActions } from './table-cells';
@@ -182,8 +183,7 @@ export async function mountProductPresentations(
     return [
       { content: label },
       { content: formatPrice(presentation.price) },
-      { content: presentation.is_available ? 'Sí' : 'No' },
-      { content: !presentation.is_active ? 'Sí' : 'No' },
+      { content: presentationStateBadge(presentation) },
       { content: actions },
     ];
   }
@@ -234,7 +234,13 @@ export async function mountProductPresentations(
       h('div', { class: 'table__actions' }, save, cancel),
     );
 
-    return [{ content: editWrap, colspan: 5 }];
+    return [{ content: editWrap, colspan: 4 }];
+  }
+
+  function presentationStateBadge(presentation: Presentation): HTMLElement {
+    if (!presentation.is_active) return stateBadge('hidden', 'Oculta');
+    if (!presentation.is_available) return stateBadge('unavailable', 'No disponible');
+    return stateBadge('published', 'Disponible');
   }
 
   function renderBody(): void {
@@ -265,8 +271,7 @@ export async function mountProductPresentations(
           columns: [
             { label: 'Nombre', className: 'table__cell--name' },
             { label: 'Precio', className: 'table__cell--summary', align: 'center' },
-            { label: 'Disponible', className: 'table__cell--summary', align: 'center' },
-            { label: 'Oculto', className: 'table__cell--summary', align: 'center' },
+            { label: 'Estado', className: 'table__cell--status' },
             { label: 'Acciones', className: 'table__cell--actions' },
           ],
           rows,

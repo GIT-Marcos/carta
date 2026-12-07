@@ -9,9 +9,18 @@ export interface StatusDisplay {
   warnings?: string[];
 }
 
+export type StatusKind = StatusDisplay['kind'];
+
+// Única puerta para el color de estado: kind → state-badge--{kind} (tokens
+// soft/strong de DESIGN.md §1). El texto va por llamada: el género depende
+// del sustantivo (Oculto / Oculta).
+export function stateBadge(kind: StatusKind, label: string): HTMLElement {
+  return h('span', { class: `state-badge state-badge--${kind}` }, label);
+}
+
 export function statusContent(status: StatusDisplay): HTMLElement {
   const wrap = h('div', { class: 'table__status' });
-  wrap.append(h('span', { class: `state-badge state-badge--${status.kind}` }, status.label));
+  wrap.append(stateBadge(status.kind, status.label));
   // Un motivo por línea: sin concat de ' · ', el grid de .table__status apila
   // y cada motivo se lee y escanea solo.
   for (const reason of status.reasons) {
