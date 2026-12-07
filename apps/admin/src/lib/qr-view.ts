@@ -61,7 +61,7 @@ export async function mountQr(root: HTMLElement, ctx: AppContext): Promise<void>
   let placa: PlacaArtifacts;
   try {
     [qr, placa] = await Promise.all([
-      generateQrArtifacts(siteUrl, logo),
+      generateQrArtifacts(siteUrl),
       generatePlacaArtifacts({ name: business.name, siteUrl, logo }),
     ]);
   } catch (error) {
@@ -84,13 +84,18 @@ export async function mountQr(root: HTMLElement, ctx: AppContext): Promise<void>
 
   const downloadButton = (
     label: string,
+    ariaLabel: string,
     filename: string,
     getBlob: () => Blob | Promise<Blob>,
     primary = false,
   ): HTMLButtonElement => {
     const button = h(
       'button',
-      { class: primary ? 'btn btn--primary' : 'btn btn--ghost', type: 'button' },
+      {
+        class: primary ? 'btn btn--primary' : 'btn btn--ghost',
+        type: 'button',
+        'aria-label': ariaLabel,
+      },
       createIcon(download),
       h('span', {}, label),
     );
@@ -103,33 +108,44 @@ export async function mountQr(root: HTMLElement, ctx: AppContext): Promise<void>
   };
 
   const placaSvgButton = downloadButton(
+    'Descargar SVG',
     'Descargar placa formato SVG',
     `qr-${business.slug}-placa.svg`,
     () => svgBlob(placa.svg),
     true,
   );
   const placaPngButton = downloadButton(
+    'Descargar PNG',
     'Descargar placa formato PNG',
     `qr-${business.slug}-placa.png`,
     async () => (await fetch(placa.pngDataUrl)).blob(),
   );
-  const qrSvgButton = downloadButton('Descargar QR formato SVG', `qr-${business.slug}.svg`, () =>
-    svgBlob(qr.svg),
+  const qrSvgButton = downloadButton(
+    'Descargar SVG',
+    'Descargar QR formato SVG',
+    `qr-${business.slug}.svg`,
+    () => svgBlob(qr.svg),
   );
   const qrPngButton = downloadButton(
+    'Descargar PNG',
     'Descargar QR formato PNG',
     `qr-${business.slug}.png`,
     async () => (await fetch(qr.pngDataUrl)).blob(),
+  );
+
+  const siteLink = h(
+    'a',
+    { class: 'btn btn--link', href: siteUrl, target: '_blank', rel: 'noopener' },
+    'Abrir el sitio',
   );
 
   const status = message('warning');
   const showLogoWarning = Boolean(business.logo_path) && logo === null;
   status.hidden = !showLogoWarning;
 
-  const card = h(
+  const side = h(
     'div',
-    { class: 'card qr' },
-    picture,
+    { class: 'qr__side' },
     h(
       'div',
       { class: 'qr__group' },
@@ -143,11 +159,26 @@ export async function mountQr(root: HTMLElement, ctx: AppContext): Promise<void>
       h('h3', { class: 'qr__group-label' }, 'Código QR solo'),
       h('div', { class: 'qr__actions' }, qrSvgButton, qrPngButton),
     ),
+    h(
+      'div',
+      { class: 'qr__group' },
+      h('h3', { class: 'qr__group-label' }, 'Verificación'),
+      h('p', { class: 'qr__url' }, siteUrl),
+      h('div', { class: 'qr__actions' }, siteLink),
+      h('p', { class: 'hint' }, 'Probá escaneando la placa con la cámara.'),
+    ),
+  );
+
+  const card = h(
+    'div',
+    { class: 'card qr' },
     status,
+    picture,
+    side,
   );
   root.append(header, card);
 
   if (showLogoWarning) {
-    showMessage(status, 'No se pudo cargar el logo del negocio. La placa y el QR se generaron sin logo.');
+    showMessage(status, 'La placa se generó sin logo.');
   }
 }

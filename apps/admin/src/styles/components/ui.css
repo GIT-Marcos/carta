@@ -1360,6 +1360,18 @@
     justify-items: start;
   }
 
+  .qr__side {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .qr__url {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    word-break: break-all;
+  }
+
   .qr__picture {
     inline-size: min(100%, 20rem);
     padding: var(--space-2);
@@ -1389,6 +1401,30 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-3);
+  }
+
+  /* Desktop: preview a la izquierda, acciones a la derecha (bisagra del
+     panel). Mobile: apilado como hoy. El auto-flow evita filas rígidas: si
+     el warning está oculto, preview y columna suben sin huecos. */
+  @media (min-width: 48rem) {
+    .qr {
+      grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+      align-items: start;
+      gap: var(--space-6);
+    }
+
+    .qr > .message--warning {
+      grid-column: 1 / -1;
+    }
+
+    .qr__picture {
+      grid-column: 1;
+    }
+
+    .qr__side {
+      grid-column: 2;
+      justify-self: stretch;
+    }
   }
 
   .toolbar {
