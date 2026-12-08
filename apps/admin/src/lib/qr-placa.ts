@@ -8,16 +8,16 @@ const CONTENT_WIDTH_MM = 58;
 const CENTER_X_MM = PAGE_WIDTH_MM / 2;
 const QR_SIZE_MM = 44;
 const QR_X_MM = 13;
-const QR_Y_MM = 35.5;
+const QR_Y_MM = 36;
 const QR_PANEL_X_MM = QR_X_MM;
 const QR_PANEL_Y_MM = QR_Y_MM;
 const QR_PANEL_SIZE_MM = QR_SIZE_MM;
 const QR_QUIET_ZONE_MODULES = 2;
-const LOGO_ZONE_WIDTH_MM = 36;
-const LOGO_ZONE_HEIGHT_MM = 13;
+const LOGO_ZONE_WIDTH_MM = 52;
+const LOGO_ZONE_HEIGHT_MM = 29;
 const LOGO_ZONE_X_MM = CENTER_X_MM - LOGO_ZONE_WIDTH_MM / 2;
-const LOGO_ZONE_Y_MM = 20.5;
-const CTA_BASELINE_MM = 85.5;
+const LOGO_ZONE_Y_MM = 4;
+const CTA_BASELINE_MM = 88;
 const URL_LAST_BASELINE_MM = 94.5;
 const PLACA_PNG_WIDTH = 827;
 const PLACA_PNG_HEIGHT = 1181;
@@ -126,18 +126,7 @@ function fitText(
 }
 
 function placaBody(input: PlacaInput): string {
-  const name = fitText(input.name, CONTENT_WIDTH_MM, [7.5, 7, 6.5, 6, 5.5, 5], 2, 700);
   const url = fitText(displayUrl(input.siteUrl), CONTENT_WIDTH_MM, [3.6, 3.3, 3, 2.8], 2, 400);
-
-  const nameSpans =
-    name.lines.length === 1
-      ? `<tspan x="${CENTER_X_MM}" y="11.5">${escapeXml(name.lines[0] ?? '')}</tspan>`
-      : name.lines
-          .map(
-            (line, index) =>
-              `<tspan x="${CENTER_X_MM}" y="${8.5 + index * name.fontMm * 1.15}">${escapeXml(line)}</tspan>`,
-          )
-          .join('');
 
   const urlLineHeight = url.fontMm * 1.2;
   const urlFirstBaseline = URL_LAST_BASELINE_MM - (url.lines.length - 1) * urlLineHeight;
@@ -155,7 +144,6 @@ function placaBody(input: PlacaInput): string {
 
   return [
     `<rect width="${PAGE_WIDTH_MM}" height="${PAGE_HEIGHT_MM}" fill="#ffffff"/>`,
-    `<text x="${CENTER_X_MM}" text-anchor="middle" font-family="${PLACA_FONT_FAMILY}" font-weight="700" fill="#111111" font-size="${name.fontMm}">${nameSpans}</text>`,
     logoImage,
     `<svg x="${QR_X_MM}" y="${QR_Y_MM}" width="${QR_SIZE_MM}" height="${QR_SIZE_MM}" viewBox="0 0 ${QR_RENDER_SIZE} ${QR_RENDER_SIZE}">${renderQrContent(input.siteUrl, QR_QUIET_ZONE_MODULES)}</svg>`,
     `<rect x="${QR_PANEL_X_MM}" y="${QR_PANEL_Y_MM}" width="${QR_PANEL_SIZE_MM}" height="${QR_PANEL_SIZE_MM}" fill="none" stroke="#111111" stroke-width="0.4"/>`,
