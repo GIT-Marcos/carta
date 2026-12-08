@@ -9,6 +9,7 @@ import type { TableActionItem } from './table-cells';
 import { h, clear, confirmDelete, columnHint, createTable, message, showMessage } from './ui';
 import type { TableCell } from './ui';
 import { listPresentations } from './presentations';
+import { findPublicPromotionsFor, promotionsWarning } from './promotion-references';
 import type { Product, Presentation } from './types';
 import { alert, check, createIcon, plus, trash, x } from '@carta/ui/icons';
 
@@ -410,27 +411,6 @@ export async function mountProductPresentations(
     }
   }
 
-  async function promotionNamesForPresentation(presentation: Presentation): Promise<string[]> {
-    const { data, error } = await supabase
-      .from('promotion_items')
-      .select('promotion_id')
-      .eq('presentation_id', presentation.id)
-      .eq('business_id', businessId);
-    if (error) throw error;
-
-    const promotionIds = (data ?? []).map((item) => item.promotion_id as number);
-    if (promotionIds.length === 0) return [];
-
-    const { data: promotions, error: promotionsError } = await supabase
-      .from('promotions')
-      .select('name')
-      .eq('business_id', businessId)
-      .in('id', promotionIds)
-      .order('name');
-    if (promotionsError) throw promotionsError;
-    return (promotions ?? []).map((promotion) => promotion.name as string);
-  }
-
   async function togglePresentation(presentation: Presentation): Promise<void> {
     if (busy) return;
     busy = true;
@@ -438,24 +418,17 @@ export async function mountProductPresentations(
 
     try {
       if (presentation.is_active) {
-        const promotionNames = await promotionNamesForPresentation(presentation);
-        if (promotionNames.length > 0) {
-          const promotions =
-            promotionNames.length === 1
-              ? `la promoción "${promotionNames[0]}"`
-              : `las promociones ${promotionNames.map((name) => `"${name}"`).join(', ')}`;
-          showError(
-            `No se puede ocultar la presentación "${presentation.name}": está incluida en ${promotions}. Quitala de ${promotionNames.length === 1 ? 'la promoción' : 'las promociones'} antes de continuar.`,
-          );
-          return;
-        }
-
+        const promotionNames = await findPublicPromotionsFor(businessId, {
+          kind: 'presentation',
+          id: presentation.id,
+        });
         const activeCount = presentations.filter((entry) => entry.is_active).length;
-        const message =
+        const base =
           activeCount === 1
             ? `¿Ocultar la presentación "${presentation.name}"? Es la última activa: el producto dejará de verse en el sitio.`
             : `¿Ocultar la presentación "${presentation.name}"? Dejará de venderse hasta que la vuelvas a mostrar.`;
-        if (!window.confirm(message)) return;
+        const warning = promotionsWarning(promotionNames);
+        if (!window.confirm(warning ? `${base} ${warning}` : base)) return;
       }
 
       const { error } = await supabase

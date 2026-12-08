@@ -60,7 +60,10 @@ export interface CrudConfig<TEntity extends CrudEntity, TPayload> {
   readPayload(form: HTMLFormElement): TPayload;
   deleteMessage(entity: TEntity): string;
   canActivate?(entity: TEntity): string | null;
-  confirmDeactivate?(entity: TEntity): string;
+  /** Confirm opcional antes de desactivar (ocultar): puede consultar datos
+      (categorías) y devolver el mensaje de forma asíncrona. null/undefined →
+      sin confirm. */
+  confirmDeactivate?(entity: TEntity): string | null | Promise<string | null>;
   /** Confirm opcional antes de setAvailability (patrón de confirmDeactivate):
       null/undefined → sin confirm. Implementar solo donde el cambio tiene
       impacto derivado (categorías); devolver null al volver a mostrar. */
@@ -164,7 +167,14 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
     }
 
     async function deactivate(entity: TEntity): Promise<void> {
-      const message = config.confirmDeactivate?.(entity);
+      let message: string | null = null;
+      try {
+        message = (await config.confirmDeactivate?.(entity)) ?? null;
+      } catch (error) {
+        console.error('[admin:crud-deactivate]', error);
+        showError(formatError(error));
+        return;
+      }
       if (message && !window.confirm(message)) return;
       await perform(async () => {
         const { error } = await supabase

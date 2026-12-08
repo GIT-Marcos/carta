@@ -26,18 +26,13 @@ import {
   getPromotionStatus,
   promotionReferencePrice,
 } from '@carta/core';
-import type {
-  CatalogIndex,
-  CatalogProduct,
-  CatalogPromotion,
-  PromotionItem,
-  PromotionStatus,
-} from '@carta/core';
+import type { PromotionStatus } from '@carta/core';
 import { listCategories } from './categories';
 import { listProducts } from './products';
 import { listPresentations } from './presentations';
+import { loadPromotionData } from './promotion-references';
 import { MAX_PRICE, MAX_QUANTITY } from './limits';
-import type { AppContext, Product, Promotion, Presentation } from './types';
+import type { AppContext, Category, Product, Promotion, Presentation } from './types';
 
 const TABLE = 'promotions';
 
@@ -55,11 +50,12 @@ interface ItemInput {
   quantity: number;
 }
 
-interface PresentationEntry {
+export interface PresentationEntry {
   presentation: Presentation;
   productName: string;
   productSuffix: string;
   categoryName: string;
+  categorySuffix: string;
 }
 
 interface PresentationOptionSets {
@@ -74,71 +70,13 @@ interface PromotionRow extends Promotion {
 }
 
 async function listPromotions(businessId: number): Promise<PromotionRow[]> {
-  const [promotionsRes, itemsRes, categories, products, presentations] = await Promise.all([
-    supabase
-      .from(TABLE)
-      .select('id, business_id, name, description, days, price, is_active, is_available')
-      .eq('business_id', businessId)
-      .order('name'),
-    supabase
-      .from('promotion_items')
-      .select('promotion_id, presentation_id, quantity, business_id')
-      .eq('business_id', businessId),
-    listCategories(businessId),
-    listProducts(businessId),
-    listPresentations(businessId),
-  ]);
-  if (promotionsRes.error) throw promotionsRes.error;
-  if (itemsRes.error) throw itemsRes.error;
-
-  const promotions = (promotionsRes.data ?? []) as Promotion[];
-  const items = (itemsRes.data ?? []) as PromotionItem[];
-  const categoryById = new Map(categories.map((category) => [category.id, category]));
-  const presentationsByProduct = new Map<number, Presentation[]>();
-  for (const presentation of presentations) {
-    const list = presentationsByProduct.get(presentation.product_id) ?? [];
-    list.push(presentation);
-    presentationsByProduct.set(presentation.product_id, list);
-  }
-
-  const index: CatalogIndex = {
-    products: new Map(),
-    presentations: new Map(),
-    options: new Map(),
-  };
-  for (const product of products) {
-    const ownPresentations = presentationsByProduct.get(product.id) ?? [];
-    const catalogProduct: CatalogProduct = {
-      product,
-      category: product.category_id == null ? null : categoryById.get(product.category_id) ?? null,
-      presentations: ownPresentations,
-      optionGroups: [],
-    };
-    index.products.set(product.id, catalogProduct);
-    for (const presentation of ownPresentations) {
-      index.presentations.set(presentation.id, presentation);
-    }
-  }
-
-  const itemsByPromotion = new Map<number, PromotionItem[]>();
-  for (const item of items) {
-    const list = itemsByPromotion.get(item.promotion_id) ?? [];
-    list.push(item);
-    itemsByPromotion.set(item.promotion_id, list);
-  }
-
-  return promotions.map((promotion) => {
-    const entry: CatalogPromotion = {
-      promotion,
-      items: itemsByPromotion.get(promotion.id) ?? [],
-    };
-    return {
-      ...promotion,
-      itemCount: entry.items.length,
-      referencePrice: evaluatePromotion(entry, index).referencePrice,
-      status: getPromotionStatus(entry, index),
-    };
-  });
+  const { entries, index } = await loadPromotionData(businessId);
+  return entries.map((entry) => ({
+    ...entry.promotion,
+    itemCount: entry.items.length,
+    referencePrice: evaluatePromotion(entry, index).referencePrice,
+    status: getPromotionStatus(entry, index),
+  }));
 }
 
 function daysEditor(selected: number[]): HTMLElement {
@@ -177,6 +115,13 @@ function productSuffix(product: Product | undefined): string {
   return '';
 }
 
+function categorySuffix(category: Category | undefined): string {
+  if (!category) return '';
+  if (!category.is_active) return ' (categoría oculta)';
+  if (!category.is_available) return ' (categoría no disponible)';
+  return '';
+}
+
 function itemsEditor(
   presentationOptions: PresentationOptionSets,
   initial: ItemInput[],
@@ -207,6 +152,7 @@ function itemsEditor(
     presentation,
     productName,
     productSuffix: suffix,
+    categorySuffix: categoryState,
     categoryName,
   } of presentationOptions.entries) {
     let group = groups.get(presentation.product_id);
@@ -217,7 +163,9 @@ function itemsEditor(
       });
       const title = h('p', { class: 'promo-picker__group-title' }, productName);
       if (categoryName) {
-        title.append(h('span', { class: 'promo-picker__group-category' }, ` — ${categoryName}`));
+        title.append(
+          h('span', { class: 'promo-picker__group-category' }, ` — ${categoryName}${categoryState}`),
+        );
       }
       if (suffix) title.append(suffix);
       group.append(title);
@@ -350,6 +298,7 @@ async function loadPresentationOptions(
         productName: product?.name ?? 'Producto eliminado',
         productSuffix: productSuffix(product),
         categoryName: category?.name ?? '',
+        categorySuffix: categorySuffix(category),
       };
     });
   return { entries, priceByPresentation };
@@ -432,8 +381,9 @@ export async function mountPromotions(root: HTMLElement, ctx: AppContext): Promi
           lines: [
             'Disponible: activa y vendible hoy.',
             'No disponible: fuera de sus días o con ítems no vendibles.',
-            'Oculto: la ocultaste o alguna de sus presentaciones está oculta.',
-            'Borrador: sin ítems todavía.',
+            'Oculto: la ocultaste o un componente (categoría, producto o presentación) está oculto.',
+            'Borrador: sin ítems todavía, esté activa o no.',
+            'El motivo exacto se lista bajo el estado en cada fila.',
           ],
         },
       },

@@ -22,6 +22,7 @@ import {
 } from './form';
 import { mountProductOptions } from './product-options';
 import { mountProductPresentations } from './product-presentations';
+import { findPublicPromotionsFor, promotionsWarning } from './promotion-references';
 import { availabilityBlockerTitle, getProductStatus, hasActivePresentation } from './product-status';
 import { supabase } from './supabase';
 import { h, clear, message, showMessage, imageField } from './ui';
@@ -143,8 +144,20 @@ export async function mountProductEditor(
     setActionError(null);
 
     if (current.is_active) {
+      let promotionNames: string[];
+      try {
+        promotionNames = await findPublicPromotionsFor(businessId, {
+          kind: 'product',
+          id: current.id,
+        });
+      } catch (error) {
+        console.error('[admin:product-deactivate-check]', error);
+        setActionError(formatError(error));
+        return;
+      }
+      const warning = promotionsWarning(promotionNames);
       const confirmed = window.confirm(
-        `¿Ocultar "${current.name}"? Dejará de verse en el sitio. Las presentaciones, opciones e imagen se conservan.`,
+        `¿Ocultar "${current.name}"? Dejará de verse en el sitio. Las presentaciones, opciones e imagen se conservan.${warning ? ` ${warning}` : ''}`,
       );
       if (!confirmed) return;
       try {

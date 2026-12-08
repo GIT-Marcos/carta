@@ -2,6 +2,7 @@ import { getCategoryStatus } from './category-status';
 import { createCrudSection } from './crud';
 import type { CrudHelpers } from './crud';
 import { formatError } from './errors';
+import { findPublicPromotionsFor, promotionsWarning } from './promotion-references';
 import { requestCategoryFilter } from './product-filters';
 import { supabase } from './supabase';
 import { statusContent } from './table-cells';
@@ -120,6 +121,7 @@ function buildForm(category: Category | null): HTMLFormElement {
 }
 
 export async function mountCategories(root: HTMLElement, ctx: AppContext): Promise<void> {
+  const businessId = ctx.business.id;
   let reordering = false;
 
   async function moveCategory(
@@ -227,7 +229,11 @@ export async function mountCategories(root: HTMLElement, ctx: AppContext): Promi
       description: readOptionalString(form, 'description'),
       ...readState(form),
     }),
-    confirmDeactivate: (category) => {
+    confirmDeactivate: async (category) => {
+      const promotionNames = await findPublicPromotionsFor(businessId, {
+        kind: 'category',
+        id: category.id,
+      });
       // Conteo de productos que hoy se ven (visibleCount): ocultos y
       // borradores no se ven aunque estén activos.
       const n = category.visibleCount;
@@ -237,7 +243,8 @@ export async function mountCategories(root: HTMLElement, ctx: AppContext): Promi
           : n === 1
             ? 'Dejará de verse 1 producto.'
             : `Dejarán de verse ${n} productos.`;
-      return `¿Ocultar la categoría "${category.name}"? ${affected}`;
+      const warning = promotionsWarning(promotionNames);
+      return `¿Ocultar la categoría "${category.name}"? ${affected}${warning ? ` ${warning}` : ''}`;
     },
     confirmAvailability: (category, available) => {
       if (available) return null;

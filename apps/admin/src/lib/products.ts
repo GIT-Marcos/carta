@@ -2,6 +2,7 @@ import { formatPrice } from '@carta/core';
 import { listCategories } from './categories';
 import { duplicateProduct } from './duplicate-product';
 import { formatError } from './errors';
+import { findPublicPromotionsFor, promotionsWarning } from './promotion-references';
 import {
   clearFormError,
   formActions,
@@ -184,9 +185,21 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
       en el editor: ahí viven los guardas (presentación activa y mínimos de
       opciones) que evitan mostrar un producto que el sitio no puede vender. */
   async function deactivateProduct(product: Product): Promise<void> {
+    let promotionNames: string[];
+    try {
+      promotionNames = await findPublicPromotionsFor(businessId, {
+        kind: 'product',
+        id: product.id,
+      });
+    } catch (error) {
+      console.error('[admin:product-deactivate-check]', error);
+      if (listErrorBox) showMessage(listErrorBox, formatError(error));
+      return;
+    }
+    const warning = promotionsWarning(promotionNames);
     if (
       !confirmDelete(
-        `¿Ocultar "${product.name}"? Dejará de verse en el sitio. Las presentaciones, opciones e imagen se conservan.`,
+        `¿Ocultar "${product.name}"? Dejará de verse en el sitio. Las presentaciones, opciones e imagen se conservan.${warning ? ` ${warning}` : ''}`,
       )
     ) {
       return;

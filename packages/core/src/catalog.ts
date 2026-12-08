@@ -204,6 +204,7 @@ export interface PromotionEvaluation {
   referencePrice: number;
   unavailableComponents: string[];
   hiddenComponent: boolean;
+  hiddenComponentReasons: string[];
 }
 
 export type PromotionReferenceItem = Pick<PromotionItem, 'presentation_id' | 'quantity'>;
@@ -260,24 +261,44 @@ export function evaluatePromotion(
   const unavailableComponents: string[] = [];
   const unavailableCategories = new Set<string>();
   let hiddenComponent = false;
+  const hiddenComponentReasons: string[] = [];
+  const hiddenProducts = new Set<number>();
+  const hiddenCategories = new Set<number>();
 
   for (const item of items) {
     const presentation = index.presentations.get(item.presentation_id);
     const catalogProduct = presentation ? index.products.get(presentation.product_id) : undefined;
-    if (!presentation || !catalogProduct || !presentation.is_active || !catalogProduct.product.is_active) {
+    if (!presentation || !catalogProduct) {
       hiddenComponent = true;
+      continue;
+    }
+    if (!catalogProduct.product.is_active) {
+      hiddenComponent = true;
+      if (!hiddenProducts.has(catalogProduct.product.id)) {
+        hiddenProducts.add(catalogProduct.product.id);
+        hiddenComponentReasons.push(`Producto "${catalogProduct.product.name}" oculto`);
+      }
       continue;
     }
     if (catalogProduct.product.category_id != null) {
       const category = catalogProduct.category;
       if (!category || !category.is_active) {
         hiddenComponent = true;
+        if (category && !hiddenCategories.has(category.id)) {
+          hiddenCategories.add(category.id);
+          hiddenComponentReasons.push(`Categoría "${category.name}" oculta`);
+        }
         continue;
       }
       if (!category.is_available && !unavailableCategories.has(category.name)) {
         unavailableCategories.add(category.name);
         unavailableComponents.push(`Categoría "${category.name}" no disponible`);
       }
+    }
+    if (!presentation.is_active) {
+      hiddenComponent = true;
+      hiddenComponentReasons.push(`Presentación "${presentation.name}" oculta`);
+      continue;
     }
     visibleItems.push(item);
     if (!presentation.is_available || !catalogProduct.product.is_available) {
@@ -298,7 +319,7 @@ export function evaluatePromotion(
     !hiddenComponent &&
     unavailableComponents.length === 0;
 
-  return { isSellable, referencePrice, unavailableComponents, hiddenComponent };
+  return { isSellable, referencePrice, unavailableComponents, hiddenComponent, hiddenComponentReasons };
 }
 
 export type PromotionStatusKind = 'published' | 'unavailable' | 'hidden' | 'draft';
@@ -318,16 +339,7 @@ export function getPromotionStatus(
   const { promotion, items } = entry;
   const evaluation = evaluatePromotion(entry, index, date);
 
-  // Estado oculto: desactivada o componentes ocultos (prioridad máxima).
-  if (!promotion.is_active || evaluation.hiddenComponent) {
-    const reasons: string[] = [];
-    if (!promotion.is_active) reasons.push('Promoción inactiva');
-    if (evaluation.hiddenComponent) reasons.push('Componentes ocultos');
-    if (items.length === 0) reasons.push('Sin ítems');
-    return { kind: 'hidden', label: 'Oculto', visible: false, reasons };
-  }
-
-  // Borrador: activa con 0 ítems (frase pedagógica del brief, verbatim).
+  // Borrador: 0 ítems, activa o no (frase pedagógica del brief, verbatim).
   if (items.length === 0) {
     return {
       kind: 'draft',
@@ -335,6 +347,20 @@ export function getPromotionStatus(
       visible: false,
       reasons: ['Un borrador es una promoción sin ítems'],
     };
+  }
+
+  // Estado oculto: desactivada o con componentes ocultos.
+  if (!promotion.is_active || evaluation.hiddenComponent) {
+    const reasons: string[] = [];
+    if (!promotion.is_active) reasons.push('Promoción inactiva');
+    if (evaluation.hiddenComponent) {
+      reasons.push(
+        ...(evaluation.hiddenComponentReasons.length > 0
+          ? evaluation.hiddenComponentReasons
+          : ['Componentes ocultos']),
+      );
+    }
+    return { kind: 'hidden', label: 'Oculto', visible: false, reasons };
   }
 
   if (!evaluation.isSellable) {
