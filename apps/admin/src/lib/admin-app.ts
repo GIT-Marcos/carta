@@ -8,7 +8,7 @@ import { mountPrices } from './prices';
 import { mountBusiness } from './business';
 import { mountQr } from './qr-view';
 import { mountAccount } from './account';
-import { createIcon, externalLink, packageIcon, percent, qrCode, store, tags, user, wallet } from '@carta/ui/icons';
+import { createIcon, externalLink, help, packageIcon, percent, qrCode, store, tags, user, wallet } from '@carta/ui/icons';
 import type { IconSource } from '@carta/ui/icons';
 import { supportEmailHref, supportWhatsAppHref } from '@/data/support';
 import { classifyError, formatError } from './errors';
@@ -106,6 +106,10 @@ function renderPanelSuspended(root: HTMLElement, business: Business): void {
     );
   }
 
+  nodes.push(
+    h('p', { class: 'empty' }, '¿Dudas de uso? Consultá la ', h('a', { class: 'btn btn--link', href: '/ayuda/' }, 'ayuda'), '.'),
+  );
+
   root.replaceChildren(...nodes);
 }
 
@@ -189,6 +193,18 @@ function renderShell(root: HTMLElement, business: Business, dirtyState: DirtySta
     buttons.set(section.id, button);
     nav.append(button);
   }
+
+  // La ayuda vive en una página aparte (/ayuda/), no es una sección del
+  // panel: se abre en otra pestaña para no perder la vista ni el guard de
+  // cambios sin guardar.
+  nav.append(
+    h(
+      'a',
+      { class: 'nav__item', href: '/ayuda/', target: '_blank', rel: 'noopener' },
+      createIcon(help),
+      h('span', {}, 'Ayuda'),
+    ),
+  );
 
   function updateNavHint(): void {
     const atStart = nav.scrollLeft <= 1;

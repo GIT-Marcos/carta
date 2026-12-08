@@ -367,6 +367,8 @@
     font: inherit;
     text-align: left;
     cursor: pointer;
+    /* El ítem "Ayuda" es un <a> (página aparte): sin subrayado; no-op en button. */
+    text-decoration: none;
   }
 
   .nav__item:hover {

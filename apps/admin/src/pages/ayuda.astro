@@ -1,0 +1,124 @@
+---
+import Layout from '@/layouts/layout.astro';
+import { supportEmailHref, supportWhatsAppHref } from '@/data/support';
+
+const whatsappHref = supportWhatsAppHref();
+const emailHref = supportEmailHref();
+---
+
+<Layout title="Ayuda">
+	<main class="ayuda">
+		<section class="ayuda__card card">
+			<h1>Ayuda</h1>
+			<!-- Documentación PROVISORIA para rellenar: reemplazá el contenido de
+			     este div por la doc real. Estructura sugerida: una <h2> por sección
+			     del panel. Captura de pantalla de ejemplo:
+			     <img src="/ayuda/captura.png" alt="Descripción de la captura" /> -->
+			<div class="ayuda__body">
+				<p class="ayuda__placeholder">
+					Contenido provisorio: la documentación definitiva se está preparando.
+				</p>
+
+				<h2>Primeros pasos</h2>
+				<p>Ingresá al panel con el email y la contraseña que te dio el operador.</p>
+				<ul>
+					<li>Si olvidaste la contraseña, pedí el restablecimiento desde el login.</li>
+				</ul>
+
+				<h2>Categorías</h2>
+				<p>Las categorías agrupan productos en el sitio público. Son opcionales.</p>
+				<ul>
+					<li>Crear, renombrar y borrar: al borrar una categoría, sus productos pasan a “Sin categoría”.</li>
+					<li>Ordenar con las flechas: el orden se refleja en el sitio.</li>
+					<li>Inactivar: la categoría y sus productos dejan de verse en el sitio.</li>
+				</ul>
+
+				<h2>Productos</h2>
+				<p>Un producto se vende a través de sus presentaciones (la forma vendible, con precio).</p>
+				<h3>Presentaciones</h3>
+				<p>Una presentación por cada forma de venta (ej.: “Pinta”, “Lata”). Sin presentaciones activas, el producto no se muestra en el sitio.</p>
+				<h3>Grupos de opciones</h3>
+				<p>Complementos por producto: obligatorios u opcionales, con o sin límite de selección, y con precio extra si corresponde.</p>
+				<h3>Imágenes</h3>
+				<p>Una imagen por producto. Se genera la versión para tarjetas al subir; el detalle usa la imagen completa.</p>
+				<h3>Estados</h3>
+				<ul>
+					<li>Inactivo: no se ve en el sitio.</li>
+					<li>No disponible: sigue visible con un aviso, pero no se puede pedir.</li>
+				</ul>
+				<h3>Etiquetas</h3>
+				<p>Declará dietas y alérgenos: alimentan la búsqueda y los filtros del sitio.</p>
+
+				<h2>Promociones</h2>
+				<p>Combinás presentaciones con cantidad y les ponés un precio propio; opcionalmente, solo ciertos días de la semana. El precio no tiene que coincidir con la suma de las partes.</p>
+
+				<h2>Precios</h2>
+				<p>Revisá y editá los precios de presentaciones y promociones desde una sola vista.</p>
+
+				<h2>Negocio</h2>
+				<p>Datos del negocio: nombre, contacto, dirección y logo (imagen única, hasta 512 px).</p>
+				<ul>
+					<li>Horarios: varios turnos por día; un día sin turnos queda cerrado.</li>
+				</ul>
+
+				<h2>QR del catálogo</h2>
+				<p>Descargá el QR del sitio público (SVG/PNG) para la cartelería del local.</p>
+
+				<h2>Cuenta</h2>
+				<p>Cambiá tu contraseña desde esta sección.</p>
+
+				<h2>¿Necesitás ayuda?</h2>
+				<p>
+					Contactá al soporte por
+					<a class="btn btn--link" href={whatsappHref} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+					o
+					<a class="btn btn--link" href={emailHref}>email</a>.
+				</p>
+			</div>
+		</section>
+	</main>
+</Layout>
+
+<style>
+	/* Página de ayuda del panel: pública y sin gate (es contenido, no datos;
+	   docs/plans/2026-12-08-docs-usuario-panel-brief.md). El cuerpo hoy lleva
+	   documentación PROVISORIA que el desarrollador reemplazará por la real. */
+	.ayuda {
+		min-height: 100vh;
+		padding: var(--space-4);
+	}
+
+	.ayuda__card {
+		max-width: 65ch;
+		margin-inline: auto;
+	}
+
+	.ayuda__placeholder {
+		color: var(--color-text-muted);
+		font-size: var(--font-size-sm);
+	}
+
+	/* Base de prosa para el contenido: títulos, párrafos, listas e imágenes,
+	   todo medido con tokens del admin. */
+	.ayuda__body > :first-child {
+		margin-top: 0;
+	}
+
+	.ayuda__body h2,
+	.ayuda__body h3 {
+		margin: var(--space-8) 0 var(--space-4);
+	}
+
+	.ayuda__body p,
+	.ayuda__body ul,
+	.ayuda__body ol {
+		margin: var(--space-4) 0;
+	}
+
+	.ayuda__body img {
+		max-width: 100%;
+		height: auto;
+		border-radius: var(--radius-md);
+		border: 1px solid var(--color-border);
+	}
+</style>

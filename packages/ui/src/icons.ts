@@ -85,6 +85,7 @@ export {
   Check as check,
   TriangleAlert as alert,
   Info as info,
+  CircleHelp as help,
   Star as star,
 } from '@lucide/icons';
 
