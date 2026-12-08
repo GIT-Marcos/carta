@@ -21,7 +21,6 @@ import {
   DAY_DISPLAY_ORDER,
   DAY_LABELS,
   daysSummary,
-  evaluatePromotion,
   formatPrice,
   getPromotionStatus,
   promotionReferencePrice,
@@ -74,7 +73,10 @@ async function listPromotions(businessId: number): Promise<PromotionRow[]> {
   return entries.map((entry) => ({
     ...entry.promotion,
     itemCount: entry.items.length,
-    referencePrice: evaluatePromotion(entry, index).referencePrice,
+    referencePrice: promotionReferencePrice(entry.items, (presentationId) => {
+      const presentation = index.presentations.get(presentationId);
+      return presentation ? Number(presentation.price) : undefined;
+    }),
     status: getPromotionStatus(entry, index),
   }));
 }

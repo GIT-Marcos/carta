@@ -60,6 +60,7 @@ El modelo separa el **producto** (sin precio; un plato es un ejemplo) de la **pr
 - **Grupos de opciones** por producto: `min_select` (0 opcional, ≥1 obligatorio) y `max_select` (`null` sin límite); opciones con `price_delta` (0/±) e `is_default`. No se reutilizan ni se anidan. El carrito calcula `presentación + Σ price_delta` (§12). Decisión: ADR 0009.
 - **Etiquetas** predefinidas `dietary_tags` y `allergens` (etiquetas en el sitio, §13). La lista vive en `packages/core/src/tags.ts` y en el check de la migración. Además de mostrarse en las tarjetas, alimentan la **búsqueda y los filtros del sitio** (§13): las dietas se **incluyen** (AND) y los alérgenos se **excluyen**. Sin “puede contener” ni filtrado por componentes (mejora separada).
 - **Orden**: `categories.sort_order` por negocio y `products.sort_order` por categoría (`category_id` nulo = "Sin categoría"). Ascendente, sin unique; lo mantiene el panel con flechas vía RPC (`reorder_category`, `reorder_product`) y los ítems nuevos van al final. Orden denso (0..N-1): el hueco queda hasta el próximo movimiento. Al borrar una categoría, su catálogo pasa a "Sin categoría" ordenado alfabéticamente como bloque final (`normalize_product_order`; descarta el orden manual de ese scope).
+- **Visibilidad derivada:** borrar una categoría oculta o mover un producto a una categoría activa puede volver a publicar productos y promociones sin editar cada promoción.
 
 # 10. Promociones
 
@@ -77,6 +78,8 @@ La promoción solo se **publica** si todos sus componentes son visibles (present
 - Los grupos de opciones y sus opciones son la excepción: solo `is_active`.
 
 **Borrado**: físico, definitivo e irreversible, garantizado por la DB. Categoría: conserva sus productos (sin categoría). Producto: arrastra presentaciones; no se puede borrar si una presentación está en una promoción. Promoción: arrastra sus items. Imagen: §18.
+
+**Visibilidad derivada**: borrar una categoría oculta o mover un producto a una categoría activa puede volver a publicar sus productos activos y las promociones que los incluyen, sin editar cada promoción. El panel lo avisa al borrar una categoría con productos visibles y junto al selector de categoría del producto.
 
 # 12. Pedidos y carrito
 

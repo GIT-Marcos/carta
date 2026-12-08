@@ -92,23 +92,31 @@ export type PromotionReferenceTarget =
   | { kind: 'category'; id: number }
   | { kind: 'presentation'; id: number };
 
+function collectTargetPresentationIds(
+  target: PromotionReferenceTarget,
+  index: CatalogIndex,
+): Set<number> {
+  const ids = new Set<number>();
+  if (target.kind === 'presentation') {
+    ids.add(target.id);
+    return ids;
+  }
+  for (const catalogProduct of index.products.values()) {
+    if (target.kind === 'product' && catalogProduct.product.id !== target.id) continue;
+    if (target.kind === 'category' && catalogProduct.product.category_id !== target.id) continue;
+    for (const presentation of catalogProduct.presentations) {
+      ids.add(presentation.id);
+    }
+  }
+  return ids;
+}
+
 export async function findPublicPromotionsFor(
   businessId: number,
   target: PromotionReferenceTarget,
 ): Promise<string[]> {
   const { entries, index } = await loadPromotionData(businessId);
-  const targetPresentationIds = new Set<number>();
-  if (target.kind === 'presentation') {
-    targetPresentationIds.add(target.id);
-  } else {
-    for (const catalogProduct of index.products.values()) {
-      if (target.kind === 'product' && catalogProduct.product.id !== target.id) continue;
-      if (target.kind === 'category' && catalogProduct.product.category_id !== target.id) continue;
-      for (const presentation of catalogProduct.presentations) {
-        targetPresentationIds.add(presentation.id);
-      }
-    }
-  }
+  const targetPresentationIds = collectTargetPresentationIds(target, index);
   return entries
     .filter(
       (entry) =>
@@ -118,11 +126,26 @@ export async function findPublicPromotionsFor(
     .map((entry) => entry.promotion.name);
 }
 
-export function promotionsWarning(names: readonly string[]): string {
-  if (names.length === 0) return '';
+export async function findAllPromotionsFor(
+  businessId: number,
+  target: PromotionReferenceTarget,
+): Promise<string[]> {
+  const { entries, index } = await loadPromotionData(businessId);
+  const ids = collectTargetPresentationIds(target, index);
+  return entries
+    .filter((entry) => entry.items.some((item) => ids.has(item.presentation_id)))
+    .map((entry) => entry.promotion.name);
+}
+
+export function promotionsList(names: readonly string[]): string {
   const shown = names.slice(0, 3).map((name) => `"${name}"`).join(', ');
   const rest = names.length - 3;
-  const list = rest > 0 ? `${shown} y ${rest} más` : shown;
+  return rest > 0 ? `${shown} y ${rest} más` : shown;
+}
+
+export function promotionsWarning(names: readonly string[]): string {
+  if (names.length === 0) return '';
+  const list = promotionsList(names);
   return names.length === 1
     ? `La promoción ${list} dejará de publicarse.`
     : `Las promociones ${list} dejarán de publicarse.`;

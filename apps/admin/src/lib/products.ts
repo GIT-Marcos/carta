@@ -2,7 +2,12 @@ import { formatPrice } from '@carta/core';
 import { listCategories } from './categories';
 import { duplicateProduct } from './duplicate-product';
 import { formatError } from './errors';
-import { findPublicPromotionsFor, promotionsWarning } from './promotion-references';
+import {
+  findAllPromotionsFor,
+  findPublicPromotionsFor,
+  promotionsList,
+  promotionsWarning,
+} from './promotion-references';
 import {
   clearFormError,
   formActions,
@@ -141,6 +146,29 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
   }
 
   async function removeProduct(product: Product): Promise<void> {
+    let promotionNames: string[];
+    try {
+      promotionNames = await findAllPromotionsFor(businessId, {
+        kind: 'product',
+        id: product.id,
+      });
+    } catch (error) {
+      console.error('[admin:product-delete-check]', error);
+      promotionNames = [];
+    }
+
+    if (promotionNames.length > 0) {
+      if (listErrorBox) {
+        const which = promotionNames.length === 1 ? 'la promoción' : 'las promociones';
+        const them = promotionNames.length === 1 ? 'esa promoción' : 'esas promociones';
+        showMessage(
+          listErrorBox,
+          `No se puede borrar "${product.name}": sus presentaciones están en ${which} ${promotionsList(promotionNames)}. Quitá sus presentaciones de ${them} para poder borrarlo.`,
+        );
+      }
+      return;
+    }
+
     if (
       !confirmDelete(
         `¿Borrar el producto "${product.name}"? Se borrarán sus presentaciones y no se puede deshacer.`,

@@ -47,6 +47,7 @@ export async function mountProductPresentations(
         lines: [
           'Oculto: no se ve en el sitio.',
           'No disponible: se ve con aviso, sin venta.',
+          'Mostrar no la marca disponible: usá "Marcar disponible" para venderla.',
           'Sin presentaciones activas el producto queda Borrador.',
         ],
       }),
@@ -433,7 +434,7 @@ export async function mountProductPresentations(
 
       const { error } = await supabase
         .from('presentations')
-        .update({ is_active: !presentation.is_active, is_available: !presentation.is_active })
+        .update({ is_active: !presentation.is_active, is_available: false })
         .eq('id', presentation.id)
         .eq('business_id', businessId);
       if (error) throw error;

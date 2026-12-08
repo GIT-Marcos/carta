@@ -375,17 +375,24 @@ export async function mountProductEditor(
     );
     recommendedField.classList.add('field--full');
 
+    const categorySelect = selectField(
+      'category_id',
+      categoryOptions,
+      current?.category_id != null ? String(current.category_id) : '',
+    );
+    const categoryField = labeledField('Categoría', categorySelect);
+    const categoryHint = h(
+      'p',
+      { class: 'hint', id: `${categorySelect.id}-hint` },
+      'Cambiar la categoría puede cambiar si el producto y sus promociones se ven en el sitio.',
+    );
+    categorySelect.setAttribute('aria-describedby', categoryHint.id);
+    categoryField.append(categoryHint);
+
     const grid = h('div', { class: 'form-grid' });
     grid.append(
       labeledField('Nombre', name),
-      labeledField(
-        'Categoría',
-        selectField(
-          'category_id',
-          categoryOptions,
-          current?.category_id != null ? String(current.category_id) : '',
-        ),
-      ),
+      categoryField,
       descriptionField,
       dietaryField,
       allergensField,

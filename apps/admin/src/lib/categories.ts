@@ -267,7 +267,13 @@ export async function mountCategories(root: HTMLElement, ctx: AppContext): Promi
       });
       if (error) throw error;
     },
-    deleteMessage: (category) =>
-      `¿Borrar la categoría "${category.name}"? Los productos quedarán sin categoría.`,
+    deleteMessage: (category) => {
+      const base = `¿Borrar la categoría "${category.name}"? Los productos quedarán sin categoría.`;
+      const republish =
+        !category.is_active && category.visibleCount > 0
+          ? ' Al borrarla, sus productos activos pasarán a "Sin categoría" y podrían volver a publicarse junto con sus promociones.'
+          : '';
+      return `${base}${republish}`;
+    },
   })(root, ctx);
 }
