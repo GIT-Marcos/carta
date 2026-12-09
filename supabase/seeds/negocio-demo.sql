@@ -1,4 +1,4 @@
--- Seed manual del negocio demo (escaparate "Bodegón de barrio").
+-- Seed manual del negocio demo (escaparate "Pizzería Napoli").
 --
 -- Target: public.businesses.slug = 'negocio-demo'. Es idempotente: upsert por claves naturales.
 --
@@ -22,7 +22,7 @@ declare
   v_promo_combo bigint;
   v_promo_empanadas bigint;
   v_promo_familiar bigint;
-  v_promo_bodegon bigint;
+  v_promo_cerveza bigint;
 begin
   -- ── Negocio ────────────────────────────────────────────
   -- site_url y logo_path solo se setean en el alta; el update no los toca.
@@ -31,10 +31,10 @@ begin
   insert into public.businesses (slug, name, whatsapp, instagram, site_url, address, locality)
   values (
     'negocio-demo',
-    'Bodegón de barrio',
+    'Pizzería Napoli',
     '+5491122334455',
     'clientedemo',
-    'https://carta-demo.pages.dev',
+    'https://napoli-demo.pages.dev',
     'Av. Ejemplo 1234',
     'Buenos Aires'
   )
@@ -57,6 +57,7 @@ begin
     ('Entradas', 'Para empezar: opciones para compartir o individuales.'),
     ('Pizzas', 'Pizzas de masa artesanal, al molde y a la piedra.'),
     ('Empanadas', 'Empanadas caseras por unidad, media docena o docena.'),
+    ('Platos', 'Milanesas, hamburguesas y pollo para quienes buscan algo más que pizza.'),
     ('Bebidas', 'Bebidas para acompañar el pedido.'),
     ('Postres', 'Postres caseros para cerrar la mesa.')
   ) as c(name, description)
@@ -124,8 +125,14 @@ begin
     ('Bebidas', 'Agua',
      'Agua mineral sin gas, bien fría.',
      array[]::text[], array[]::text[], false),
-    ('Bebidas', 'Gaseosa',
-     'Gaseosa de cola o lima limón, a elección.',
+    ('Bebidas', 'Pepsi',
+     'Gaseosa de cola, bien fría.',
+     array[]::text[], array[]::text[], false),
+    ('Bebidas', 'Sprite',
+     'Gaseosa de lima limón, bien fría.',
+     array[]::text[], array[]::text[], false),
+    ('Bebidas', 'Fanta',
+     'Gaseosa de naranja, bien fría.',
      array[]::text[], array[]::text[], false),
     ('Bebidas', 'Cerveza artesanal',
      'Cerveza artesanal rubia de la casa, botella de 500 ml.',
@@ -159,7 +166,16 @@ begin
      array[]::text[], array['sulfitos']::text[], false),
     ('Postres', 'Queso y dulce',
      'Queso fresco con dulce de batata o membrillo.',
-     array['vegetariano']::text[], array['lacteos']::text[], true)
+     array['vegetariano']::text[], array['lacteos']::text[], true),
+    ('Platos', 'Milanesa napolitana con papas',
+     'Milanesa de ternera con salsa de tomate, muzzarella y papas fritas.',
+     array[]::text[], array['gluten', 'lacteos', 'huevo']::text[], false),
+    ('Platos', 'Hamburguesa completa',
+     'Medallón de carne, jamón, queso, lechuga, tomate y huevo, con papas.',
+     array[]::text[], array['gluten', 'lacteos', 'huevo', 'sesamo']::text[], false),
+    ('Platos', 'Pollo al limón con papas',
+     'Pollo grillado con salsa de limón y papas rústicas.',
+     array[]::text[], array['lacteos']::text[], false)
   ) as p(category_name, name, description, dietary_tags, allergens, is_recommended)
   join public.categories c
     on c.business_id = v_business_id and c.name = p.category_name
@@ -181,75 +197,86 @@ begin
   select
     v_business_id, pr.id, x.presentation_name, x.price, true, true
   from (values
-    ('Provoleta', 'Para compartir', 8500.00, 1),
-    ('Provoleta', 'Individual', 5200.00, 2),
-    ('Bastones de muzzarella', 'Para compartir', 7900.00, 3),
-    ('Bastones de muzzarella', 'Individual', 4900.00, 4),
-    ('Papas rústicas con cheddar y panceta', 'Para compartir', 8900.00, 5),
-    ('Papas rústicas con cheddar y panceta', 'Individual', 5900.00, 6),
-    ('Muzzarella', 'Individual', 6800.00, 7),
-    ('Muzzarella', 'Mediana', 10500.00, 8),
-    ('Muzzarella', 'Grande', 13800.00, 9),
-    ('Napolitana', 'Individual', 7600.00, 10),
-    ('Napolitana', 'Mediana', 11800.00, 11),
-    ('Napolitana', 'Grande', 15200.00, 12),
-    ('Fugazzeta', 'Individual', 7800.00, 13),
-    ('Fugazzeta', 'Mediana', 12100.00, 14),
-    ('Fugazzeta', 'Grande', 15600.00, 15),
-    ('Cuatro quesos', 'Individual', 8900.00, 16),
-    ('Cuatro quesos', 'Mediana', 13500.00, 17),
-    ('Cuatro quesos', 'Grande', 17200.00, 18),
-    ('Vegetariana', 'Individual', 8200.00, 19),
-    ('Vegetariana', 'Mediana', 12600.00, 20),
-    ('Vegetariana', 'Grande', 16200.00, 21),
-    ('Diavola', 'Individual', 8600.00, 22),
-    ('Diavola', 'Mediana', 13100.00, 23),
-    ('Diavola', 'Grande', 16800.00, 24),
-    ('Sin TACC', 'Individual', 9200.00, 25),
-    ('Sin TACC', 'Mediana', 14200.00, 26),
-    ('Sin TACC', 'Grande', 18200.00, 27),
-    ('Carne cortada a cuchillo', 'Unidad', 1200.00, 28),
-    ('Carne cortada a cuchillo', 'Media docena', 6900.00, 29),
-    ('Carne cortada a cuchillo', 'Docena', 13200.00, 30),
-    ('Pollo', 'Unidad', 1200.00, 31),
-    ('Pollo', 'Media docena', 6900.00, 32),
-    ('Pollo', 'Docena', 13200.00, 33),
-    ('Jamón y queso', 'Unidad', 1200.00, 34),
-    ('Jamón y queso', 'Media docena', 6900.00, 35),
-    ('Jamón y queso', 'Docena', 13200.00, 36),
-    ('Humita', 'Unidad', 1200.00, 37),
-    ('Humita', 'Media docena', 6900.00, 38),
-    ('Humita', 'Docena', 13200.00, 39),
-    ('Verdura', 'Unidad', 1200.00, 40),
-    ('Verdura', 'Media docena', 6900.00, 41),
-    ('Verdura', 'Docena', 13200.00, 42),
-    ('Agua', '500 ml', 1800.00, 43),
-    ('Gaseosa', '1,5 L', 3200.00, 44),
-    ('Cerveza artesanal', 'Botella', 4500.00, 45),
-    ('Limonada casera', '1 L', 3800.00, 46),
-    ('Tiramisú', 'Porción', 4200.00, 47),
-    ('Tiramisú', '1/4 kg', 9500.00, 48),
-    ('Tiramisú', '1/2 kg', 18000.00, 49),
-    ('Flan casero', 'Porción', 3200.00, 50),
-    ('Flan casero', '1/4 kg', 7200.00, 51),
-    ('Flan casero', '1/2 kg', 13800.00, 52),
-    ('Helado de almendras', 'Porción', 4600.00, 53),
-    ('Helado de almendras', '1/4 kg', 10500.00, 54),
-    ('Helado de almendras', '1/2 kg', 19800.00, 55),
-    ('Rabas', 'Media ración', 7900.00, 56),
-    ('Rabas', 'Ración', 11900.00, 57),
-    ('Tortilla de papas', 'Porción', 4200.00, 58),
-    ('Tortilla de papas', 'Entera', 7600.00, 59),
-    ('Calabresa', 'Individual', 8200.00, 60),
-    ('Calabresa', 'Mediana', 12400.00, 61),
-    ('Calabresa', 'Grande', 16000.00, 62),
-    ('Roquefort', 'Unidad', 1400.00, 63),
-    ('Roquefort', 'Media docena', 7900.00, 64),
-    ('Roquefort', 'Docena', 15200.00, 65),
-    ('Vino de la casa', 'Copa', 3500.00, 66),
-    ('Vino de la casa', 'Botella', 9800.00, 67),
-    ('Queso y dulce', 'Porción', 3600.00, 68),
-    ('Queso y dulce', 'Tabla', 6400.00, 69)
+    ('Provoleta', 'Para compartir', 11500.00, 1),
+    ('Provoleta', 'Individual', 7200.00, 2),
+    ('Bastones de muzzarella', 'Para compartir', 10500.00, 3),
+    ('Bastones de muzzarella', 'Individual', 6800.00, 4),
+    ('Papas rústicas con cheddar y panceta', 'Para compartir', 11900.00, 5),
+    ('Papas rústicas con cheddar y panceta', 'Individual', 8200.00, 6),
+    ('Rabas', 'Media ración', 10900.00, 7),
+    ('Rabas', 'Ración', 15900.00, 8),
+    ('Tortilla de papas', 'Porción', 5800.00, 9),
+    ('Tortilla de papas', 'Entera', 9800.00, 10),
+    ('Muzzarella', 'Individual', 9200.00, 11),
+    ('Muzzarella', 'Mediana', 14500.00, 12),
+    ('Muzzarella', 'Grande', 19000.00, 13),
+    ('Napolitana', 'Individual', 10200.00, 14),
+    ('Napolitana', 'Mediana', 16000.00, 15),
+    ('Napolitana', 'Grande', 20800.00, 16),
+    ('Fugazzeta', 'Individual', 10500.00, 17),
+    ('Fugazzeta', 'Mediana', 16500.00, 18),
+    ('Fugazzeta', 'Grande', 21500.00, 19),
+    ('Cuatro quesos', 'Individual', 11900.00, 20),
+    ('Cuatro quesos', 'Mediana', 18200.00, 21),
+    ('Cuatro quesos', 'Grande', 23500.00, 22),
+    ('Vegetariana', 'Individual', 11200.00, 23),
+    ('Vegetariana', 'Mediana', 17200.00, 24),
+    ('Vegetariana', 'Grande', 22200.00, 25),
+    ('Diavola', 'Individual', 11500.00, 26),
+    ('Diavola', 'Mediana', 17800.00, 27),
+    ('Diavola', 'Grande', 23000.00, 28),
+    ('Sin TACC', 'Individual', 12500.00, 29),
+    ('Sin TACC', 'Mediana', 19200.00, 30),
+    ('Sin TACC', 'Grande', 24800.00, 31),
+    ('Calabresa', 'Individual', 11200.00, 32),
+    ('Calabresa', 'Mediana', 17000.00, 33),
+    ('Calabresa', 'Grande', 22000.00, 34),
+    ('Carne cortada a cuchillo', 'Unidad', 1500.00, 35),
+    ('Carne cortada a cuchillo', 'Media docena', 8500.00, 36),
+    ('Carne cortada a cuchillo', 'Docena', 16000.00, 37),
+    ('Pollo', 'Unidad', 1500.00, 38),
+    ('Pollo', 'Media docena', 8500.00, 39),
+    ('Pollo', 'Docena', 16000.00, 40),
+    ('Jamón y queso', 'Unidad', 1500.00, 41),
+    ('Jamón y queso', 'Media docena', 8500.00, 42),
+    ('Jamón y queso', 'Docena', 16000.00, 43),
+    ('Humita', 'Unidad', 1500.00, 44),
+    ('Humita', 'Media docena', 8500.00, 45),
+    ('Humita', 'Docena', 16000.00, 46),
+    ('Verdura', 'Unidad', 1500.00, 47),
+    ('Verdura', 'Media docena', 8500.00, 48),
+    ('Verdura', 'Docena', 16000.00, 49),
+    ('Roquefort', 'Unidad', 1500.00, 50),
+    ('Roquefort', 'Media docena', 8500.00, 51),
+    ('Roquefort', 'Docena', 16000.00, 52),
+    ('Milanesa napolitana con papas', 'Individual', 12900.00, 53),
+    ('Milanesa napolitana con papas', 'Para compartir', 21900.00, 54),
+    ('Hamburguesa completa', 'Simple', 10500.00, 55),
+    ('Hamburguesa completa', 'Doble', 13500.00, 56),
+    ('Pollo al limón con papas', 'Individual', 12500.00, 57),
+    ('Pollo al limón con papas', 'Para compartir', 21500.00, 58),
+    ('Pepsi', '500 ml', 2800.00, 59),
+    ('Pepsi', '1,5 L', 4200.00, 60),
+    ('Sprite', '500 ml', 2800.00, 61),
+    ('Sprite', '1,5 L', 4200.00, 62),
+    ('Fanta', '500 ml', 2800.00, 63),
+    ('Fanta', '1,5 L', 4200.00, 64),
+    ('Agua', '500 ml', 2200.00, 65),
+    ('Cerveza artesanal', 'Botella', 5800.00, 66),
+    ('Limonada casera', '1 L', 4800.00, 67),
+    ('Vino de la casa', 'Copa', 4500.00, 68),
+    ('Vino de la casa', 'Botella', 12500.00, 69),
+    ('Tiramisú', 'Porción', 5200.00, 70),
+    ('Tiramisú', '1/4 kg', 12000.00, 71),
+    ('Tiramisú', '1/2 kg', 22000.00, 72),
+    ('Flan casero', 'Porción', 3800.00, 73),
+    ('Flan casero', '1/4 kg', 8500.00, 74),
+    ('Flan casero', '1/2 kg', 16000.00, 75),
+    ('Helado de almendras', 'Porción', 5500.00, 76),
+    ('Helado de almendras', '1/4 kg', 12500.00, 77),
+    ('Helado de almendras', '1/2 kg', 23000.00, 78),
+    ('Queso y dulce', 'Porción', 4500.00, 79),
+    ('Queso y dulce', 'Tabla', 8000.00, 80)
   ) as x(product_name, presentation_name, price, position)
   join public.products pr
     on pr.business_id = v_business_id and pr.name = x.product_name
@@ -291,25 +318,25 @@ begin
   select
     v_business_id, g.id, o.name, o.price_delta, false, o.sort_order, true
   from (values
-    ('Muzzarella', 'Agregados', 'Extra muzzarella', 1200.00, 0),
-    ('Muzzarella', 'Agregados', 'Jamón', 900.00, 1),
-    ('Muzzarella', 'Agregados', 'Morrón asado', 700.00, 2),
-    ('Muzzarella', 'Agregados', 'Aceitunas', 600.00, 3),
-    ('Muzzarella', 'Agregados', 'Huevo duro', 500.00, 4),
+    ('Muzzarella', 'Agregados', 'Extra muzzarella', 1400.00, 0),
+    ('Muzzarella', 'Agregados', 'Jamón', 1000.00, 1),
+    ('Muzzarella', 'Agregados', 'Morrón asado', 800.00, 2),
+    ('Muzzarella', 'Agregados', 'Aceitunas', 700.00, 3),
+    ('Muzzarella', 'Agregados', 'Huevo duro', 600.00, 4),
     ('Muzzarella', 'Sin ingredientes', 'Sin queso', 0.00, 0),
     ('Muzzarella', 'Sin ingredientes', 'Sin orégano', 0.00, 1),
-    ('Napolitana', 'Agregados', 'Extra muzzarella', 1200.00, 0),
-    ('Napolitana', 'Agregados', 'Jamón', 900.00, 1),
-    ('Napolitana', 'Agregados', 'Morrón asado', 700.00, 2),
-    ('Napolitana', 'Agregados', 'Aceitunas', 600.00, 3),
-    ('Napolitana', 'Agregados', 'Huevo duro', 500.00, 4),
+    ('Napolitana', 'Agregados', 'Extra muzzarella', 1400.00, 0),
+    ('Napolitana', 'Agregados', 'Jamón', 1000.00, 1),
+    ('Napolitana', 'Agregados', 'Morrón asado', 800.00, 2),
+    ('Napolitana', 'Agregados', 'Aceitunas', 700.00, 3),
+    ('Napolitana', 'Agregados', 'Huevo duro', 600.00, 4),
     ('Napolitana', 'Sin ingredientes', 'Sin queso', 0.00, 0),
     ('Napolitana', 'Sin ingredientes', 'Sin tomate', 0.00, 1),
-    ('Fugazzeta', 'Agregados', 'Extra muzzarella', 1200.00, 0),
-    ('Fugazzeta', 'Agregados', 'Jamón', 900.00, 1),
-    ('Fugazzeta', 'Agregados', 'Morrón asado', 700.00, 2),
-    ('Fugazzeta', 'Agregados', 'Aceitunas', 600.00, 3),
-    ('Fugazzeta', 'Agregados', 'Huevo duro', 500.00, 4),
+    ('Fugazzeta', 'Agregados', 'Extra muzzarella', 1400.00, 0),
+    ('Fugazzeta', 'Agregados', 'Jamón', 1000.00, 1),
+    ('Fugazzeta', 'Agregados', 'Morrón asado', 800.00, 2),
+    ('Fugazzeta', 'Agregados', 'Aceitunas', 700.00, 3),
+    ('Fugazzeta', 'Agregados', 'Huevo duro', 600.00, 4),
     ('Fugazzeta', 'Sin ingredientes', 'Sin queso', 0.00, 0),
     ('Fugazzeta', 'Sin ingredientes', 'Sin cebolla', 0.00, 1)
   ) as o(product_name, group_name, name, price_delta, sort_order)
@@ -326,7 +353,7 @@ begin
       is_active = excluded.is_active;
 
   -- ── Promociones ────────────────────────────────────────
-  -- Se insertan/actualizan inactivas, se reemplazan sus items y se activan al
+  -- Se insertan/actualizan inactivas, se upsertean sus items y se activan al
   -- final para no chocar con el trigger diferido promotions_require_items.
   insert into public.promotions (
     business_id, name, description, days, price, is_active, is_available
@@ -336,7 +363,7 @@ begin
     'combo 2 pizzas grandes + gaseosa 1,5 L',
     'Dos pizzas grandes: muzzarella y napolitana, y una gaseosa de 1,5 L.',
     '{}'::integer[],
-    29900.00,
+    39900.00,
     false,
     false
   )
@@ -356,7 +383,7 @@ begin
     'docena de empanadas surtidas',
     'Doce empanadas caseras surtidas: carne, pollo y jamón y queso.',
     '{}'::integer[],
-    12500.00,
+    16500.00,
     false,
     false
   )
@@ -376,7 +403,7 @@ begin
     'combo familiar (pizza + 6 empanadas + gaseosa)',
     'Una pizza grande, seis empanadas surtidas y una gaseosa de 1,5 L.',
     '{}'::integer[],
-    23500.00,
+    29900.00,
     false,
     false
   )
@@ -393,10 +420,10 @@ begin
   )
   values (
     v_business_id,
-    'combo bodegón para dos (rabas + tortilla + vino)',
-    'Una ración de rabas, una tortilla entera y una botella de vino de la casa.',
+    'pizza grande + cerveza artesanal',
+    null,
     '{}'::integer[],
-    24900.00,
+    21900.00,
     false,
     false
   )
@@ -406,12 +433,9 @@ begin
       price = excluded.price,
       is_active = excluded.is_active,
       is_available = excluded.is_available
-  returning id into v_promo_bodegon;
+  returning id into v_promo_cerveza;
 
-  -- Combo: Muzzarella grande + Napolitana grande + Gaseosa 1,5 L.
-  delete from public.promotion_items
-  where business_id = v_business_id and promotion_id = v_promo_combo;
-
+  -- Combo: Muzzarella grande + Napolitana grande + Pepsi 1,5 L.
   insert into public.promotion_items (
     promotion_id, presentation_id, quantity, business_id
   )
@@ -420,19 +444,18 @@ begin
   from (values
     ('Muzzarella', 'Grande', 1),
     ('Napolitana', 'Grande', 1),
-    ('Gaseosa', '1,5 L', 1)
+    ('Pepsi', '1,5 L', 1)
   ) as x(product_name, presentation_name, quantity)
   join public.products pr
     on pr.business_id = v_business_id and pr.name = x.product_name
   join public.presentations pn
     on pn.business_id = v_business_id
    and pn.product_id = pr.id
-   and pn.name = x.presentation_name;
+   and pn.name = x.presentation_name
+  on conflict (promotion_id, presentation_id) do update
+  set quantity = excluded.quantity;
 
   -- Docena surtida: 4 carne + 4 pollo + 4 jamón y queso (unidad).
-  delete from public.promotion_items
-  where business_id = v_business_id and promotion_id = v_promo_empanadas;
-
   insert into public.promotion_items (
     promotion_id, presentation_id, quantity, business_id
   )
@@ -448,12 +471,11 @@ begin
   join public.presentations pn
     on pn.business_id = v_business_id
    and pn.product_id = pr.id
-   and pn.name = x.presentation_name;
+   and pn.name = x.presentation_name
+  on conflict (promotion_id, presentation_id) do update
+  set quantity = excluded.quantity;
 
-  -- Familiar: Muzzarella grande + 3 carne + 3 pollo (unidad) + Gaseosa 1,5 L.
-  delete from public.promotion_items
-  where business_id = v_business_id and promotion_id = v_promo_familiar;
-
+  -- Familiar: Muzzarella grande + 3 carne + 3 pollo (unidad) + Pepsi 1,5 L.
   insert into public.promotion_items (
     promotion_id, presentation_id, quantity, business_id
   )
@@ -463,46 +485,44 @@ begin
     ('Muzzarella', 'Grande', 1),
     ('Carne cortada a cuchillo', 'Unidad', 3),
     ('Pollo', 'Unidad', 3),
-    ('Gaseosa', '1,5 L', 1)
+    ('Pepsi', '1,5 L', 1)
   ) as x(product_name, presentation_name, quantity)
   join public.products pr
     on pr.business_id = v_business_id and pr.name = x.product_name
   join public.presentations pn
     on pn.business_id = v_business_id
    and pn.product_id = pr.id
-   and pn.name = x.presentation_name;
+   and pn.name = x.presentation_name
+  on conflict (promotion_id, presentation_id) do update
+  set quantity = excluded.quantity;
 
-  -- Bodegón: Rabas ración + tortilla entera + vino botella.
-  delete from public.promotion_items
-  where business_id = v_business_id and promotion_id = v_promo_bodegon;
-
+  -- Cerveza: Muzzarella grande + cerveza artesanal botella.
   insert into public.promotion_items (
     promotion_id, presentation_id, quantity, business_id
   )
   select
-    v_promo_bodegon, pn.id, x.quantity, v_business_id
+    v_promo_cerveza, pn.id, x.quantity, v_business_id
   from (values
-    ('Rabas', 'Ración', 1),
-    ('Tortilla de papas', 'Entera', 1),
-    ('Vino de la casa', 'Botella', 1)
+    ('Muzzarella', 'Grande', 1),
+    ('Cerveza artesanal', 'Botella', 1)
   ) as x(product_name, presentation_name, quantity)
   join public.products pr
     on pr.business_id = v_business_id and pr.name = x.product_name
   join public.presentations pn
     on pn.business_id = v_business_id
    and pn.product_id = pr.id
-   and pn.name = x.presentation_name;
+   and pn.name = x.presentation_name
+  on conflict (promotion_id, presentation_id) do update
+  set quantity = excluded.quantity;
 
   update public.promotions
   set is_active = true,
       is_available = true
   where business_id = v_business_id
-    and id in (v_promo_combo, v_promo_empanadas, v_promo_familiar, v_promo_bodegon);
+    and id in (v_promo_combo, v_promo_empanadas, v_promo_familiar, v_promo_cerveza);
 
   -- ── Horarios ───────────────────────────────────────────
-  -- Reemplaza la semana del demo: martes a domingo, dos turnos; lunes cerrado.
-  delete from public.business_hours where business_id = v_business_id;
-
+  -- Martes a domingo, dos turnos; lunes cerrado. Upsert por (business_id, day_of_week, opens_at).
   insert into public.business_hours (
     business_id, day_of_week, opens_at, closes_at
   )
@@ -512,7 +532,9 @@ begin
   cross join (values
     (time '11:30', time '15:00'),
     (time '19:00', time '23:30')
-  ) as t(opens_at, closes_at);
+  ) as t(opens_at, closes_at)
+  on conflict (business_id, day_of_week, opens_at) do update
+  set closes_at = excluded.closes_at;
 
   -- ── Orden final del catálogo ───────────────────────────
   -- Los triggers de insert pisan sort_order; se fija al final.
@@ -522,8 +544,9 @@ begin
     ('Entradas', 0),
     ('Pizzas', 1),
     ('Empanadas', 2),
-    ('Bebidas', 3),
-    ('Postres', 4)
+    ('Platos', 3),
+    ('Bebidas', 4),
+    ('Postres', 5)
   ) as v(name, ord)
   where c.business_id = v_business_id and c.name = v.name;
 
@@ -549,11 +572,16 @@ begin
     ('Humita', 3),
     ('Verdura', 4),
     ('Roquefort', 5),
-    ('Agua', 0),
-    ('Gaseosa', 1),
-    ('Cerveza artesanal', 2),
-    ('Limonada casera', 3),
-    ('Vino de la casa', 4),
+    ('Milanesa napolitana con papas', 0),
+    ('Hamburguesa completa', 1),
+    ('Pollo al limón con papas', 2),
+    ('Pepsi', 0),
+    ('Sprite', 1),
+    ('Fanta', 2),
+    ('Agua', 3),
+    ('Cerveza artesanal', 4),
+    ('Limonada casera', 5),
+    ('Vino de la casa', 6),
     ('Tiramisú', 0),
     ('Flan casero', 1),
     ('Helado de almendras', 2),
