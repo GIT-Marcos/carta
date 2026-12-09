@@ -314,22 +314,99 @@
     padding: 0;
   }
 
-  .login,
-  .reset {
+  .auth {
+    --color-primary: var(--color-brand);
+    --color-focus: var(--color-brand);
+    display: grid;
+    grid-template-rows: auto 1fr;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  .auth__brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    background:
+      radial-gradient(circle at 30% 35%, color-mix(in srgb, var(--color-brand) 30%, transparent), transparent 60%),
+      var(--color-brand-ink);
+  }
+
+  .auth__icon {
+    display: block;
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .auth__name {
+    margin: 0;
+    color: var(--color-primary-text);
+    font-size: var(--font-size-lg);
+    font-weight: 600;
+  }
+
+  .auth__tagline {
+    display: none;
+    margin: 0;
+    color: var(--color-header-muted);
+  }
+
+  .auth__panel {
     display: grid;
     place-items: center;
-    min-height: 100vh;
-    padding: var(--space-4);
+    padding: var(--space-4) var(--space-4) var(--space-8);
   }
 
-  .login__form,
-  .reset__card {
+  .auth__card {
     width: 100%;
-    max-width: 22rem;
+    max-width: 24rem;
   }
 
-  .login__forgot {
+  .auth__card h1 {
+    margin-bottom: var(--space-4);
+    font-size: var(--font-size-xl);
+  }
+
+  .auth__subtitle {
+    margin: calc(-1 * var(--space-3)) 0 var(--space-6);
+    color: var(--color-text-muted);
+  }
+
+  .auth__forgot {
     margin: var(--space-4) 0 0;
+  }
+
+  @media (min-width: 60rem) {
+    .auth {
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr;
+    }
+
+    .auth__brand {
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: var(--space-4);
+      padding: var(--space-8);
+    }
+
+    .auth__icon {
+      width: 5rem;
+      height: 5rem;
+    }
+
+    .auth__name {
+      font-size: var(--font-size-xl);
+    }
+
+    .auth__tagline {
+      display: block;
+    }
+
+    .auth__panel {
+      padding: var(--space-8);
+    }
   }
 
   .app-shell {

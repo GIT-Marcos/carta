@@ -1,0 +1,24 @@
+---
+import Layout from '@/layouts/layout.astro';
+
+interface Props {
+  title?: string;
+}
+
+const { title } = Astro.props;
+---
+
+<Layout title={title}>
+  <main class="auth">
+    <aside class="auth__brand">
+      <img class="auth__icon" src="/brand-icon.png" alt="" width="80" height="80" />
+      <div>
+        <p class="auth__name">RapiCarta</p>
+        <p class="auth__tagline">Tu carta, siempre al día.</p>
+      </div>
+    </aside>
+    <div class="auth__panel">
+      <slot />
+    </div>
+  </main>
+</Layout>

@@ -55,7 +55,7 @@ info `#dbeafe`/`#1e40af` (~8.5:1, sistema de mensajes `.message`).
 ## 4. Anti-patrones
 
 - Serif editorial o paleta de negocio (vino/terracota) en el admin.
-- Re-tema con marca de plataforma (sidebar con branding, escala refinada).
+- Re-tema con marca de plataforma (sidebar con branding, escala refinada). Excepción acotada: login y restablecer contraseña (ver §7).
 - Frameworks de estilos o fuentes remotas en runtime.
 - Tocar RLS, esquema, comportamiento, validaciones o datos.
 - Extraer un "design system" a packages (YAGNI: <2 consumidores).
@@ -104,3 +104,12 @@ Aplicar = implementar exactamente esto, nada más:
   .editor__preview`); las fotos de producto conservan 16/12 rem.
 - Campos que habilitan otro campo: el deshabilitado se ve inerte (`disabled`)
   sin mover el layout y conserva su valor en el payload (caso: costo de envío).
+
+## 7. Auth — excepción de marca de plataforma
+
+Login y restablecimiento de contraseña son la única superficie con identidad
+RapiCarta: escena tinta `#17141a` (`--color-brand-ink`) con glow azul, ícono,
+nombre y tagline; tarjeta clara con el formulario. Dentro de `.auth`,
+`--color-primary` y `--color-focus` se redefinen a `--color-brand` (`#1856eb`);
+fuera de `.auth`, el panel conserva `--color-primary #2563eb`. La marca no se
+extiende a sidebar, header ni secciones internas.

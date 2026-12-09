@@ -1,55 +1,54 @@
 ---
-import Layout from '@/layouts/layout.astro';
+import AuthLayout from '@/components/AuthLayout.astro';
 ---
 
-<Layout title="Iniciar sesión">
-	<main class="login">
-		<form class="login__form card" id="login-form">
-			<h1>Iniciar sesión</h1>
-			<div class="message message--error" id="login-error" role="alert" hidden>
-				<span class="message__icon"></span>
-				<span class="message__text"></span>
-			</div>
+<AuthLayout title="Iniciar sesión">
+	<form class="auth__card card" id="login-form">
+		<h1>Entrá a tu panel</h1>
+		<p class="auth__subtitle">Gestioná tus productos, precios y horarios.</p>
+		<div class="message message--error" id="login-error" role="alert" hidden>
+			<span class="message__icon"></span>
+			<span class="message__text"></span>
+		</div>
 
-			<div class="field">
-				<label class="field__label" for="email">Email</label>
-				<input class="field__input" id="email" name="email" type="email" autocomplete="email" required />
-			</div>
+		<div class="field">
+			<label class="field__label" for="email">Email</label>
+			<input class="field__input" id="email" name="email" type="email" autocomplete="email" required />
+		</div>
 
-			<div class="field">
-				<label class="field__label" for="password">Contraseña</label>
-				<input class="field__input" id="password" name="password" type="password" autocomplete="current-password" required />
-			</div>
+		<div class="field">
+			<label class="field__label" for="password">Contraseña</label>
+			<input class="field__input" id="password" name="password" type="password" autocomplete="current-password" required />
+		</div>
 
-			<button class="btn btn--primary" type="submit">Ingresar</button>
+		<button class="btn btn--primary" type="submit">Entrar</button>
 
-			<p class="login__forgot">
-				<button class="btn btn--link" id="forgot-toggle" type="button">¿Olvidaste tu contraseña?</button>
-			</p>
-		</form>
+		<p class="auth__forgot">
+			<button class="btn btn--link" id="forgot-toggle" type="button">¿Olvidaste tu contraseña?</button>
+		</p>
+	</form>
 
-		<form class="login__form card" id="forgot-form" hidden>
-			<h1>Restablecer contraseña</h1>
-			<div class="message message--error" id="forgot-error" role="alert" hidden>
-				<span class="message__icon"></span>
-				<span class="message__text"></span>
-			</div>
-			<div class="message message--info" id="forgot-status" role="status" hidden>
-				<span class="message__icon"></span>
-				<span class="message__text"></span>
-			</div>
+	<form class="auth__card card" id="forgot-form" hidden>
+		<h1>Restablecer contraseña</h1>
+		<div class="message message--error" id="forgot-error" role="alert" hidden>
+			<span class="message__icon"></span>
+			<span class="message__text"></span>
+		</div>
+		<div class="message message--info" id="forgot-status" role="status" hidden>
+			<span class="message__icon"></span>
+			<span class="message__text"></span>
+		</div>
 
-			<div class="field">
-				<label class="field__label" for="forgot-email">Email</label>
-				<input class="field__input" id="forgot-email" name="email" type="email" autocomplete="email" required />
-			</div>
+		<div class="field">
+			<label class="field__label" for="forgot-email">Email</label>
+			<input class="field__input" id="forgot-email" name="email" type="email" autocomplete="email" required />
+		</div>
 
-			<button class="btn btn--primary" type="submit">Enviar enlace</button>
-			<p class="login__forgot">
-				<button class="btn btn--link" id="forgot-cancel" type="button">Volver</button>
-			</p>
-		</form>
-	</main>
+		<button class="btn btn--primary" type="submit">Enviar enlace</button>
+		<p class="auth__forgot">
+			<button class="btn btn--link" id="forgot-cancel" type="button">Volver</button>
+		</p>
+	</form>
 
 	<script>
 		import { redirectIfAuthenticated, signIn, requestPasswordReset, authErrorMessage } from '@/lib/auth';
@@ -138,4 +137,4 @@ import Layout from '@/layouts/layout.astro';
 
 		void init();
 	</script>
-</Layout>
+</AuthLayout>

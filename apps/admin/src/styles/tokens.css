@@ -16,6 +16,9 @@
        (#a1a1aa, zinc-400) mide ~6.9:1 sobre el fondo (AA). */
     --color-header-bg: #18181b;
     --color-header-muted: #a1a1aa;
+    /* Marca de plataforma — solo login/restablecer (DESIGN.md §7). */
+    --color-brand: #1856eb;
+    --color-brand-ink: #17141a;
     --color-primary: #2563eb;
     --color-primary-hover: #1d4ed8;
     --color-primary-text: #ffffff;
