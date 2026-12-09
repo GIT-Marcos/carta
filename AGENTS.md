@@ -61,7 +61,7 @@ supabase/         migraciones (fuente de verdad del esquema) y tests de RLS
 - **Estilos:** CSS nativo, BEM, tokens (`--color-*`, `--space-*`), `@layer base, tokens, components, utilities`; `<style>` scoped en `.astro` (README §14). Sin frameworks de estilos.
 - **React/Svelte/Vue** solo si una UI concreta lo justifica.
 - **Sitios públicos:** el negocio es una constante de build (`businessSlug` en `src/data/site.ts`); el catálogo se lee en runtime desde el navegador con la publishable key y RLS (README §13, ADR 0006). El slug no se renombra; excepción: el demo `negocio-demo`, que no tiene URLs públicas que preservar.
-- **Migraciones:** existe **una sola** migración (`supabase/migrations/20260925173317_init.sql`); los cambios de esquema se agregan a ese archivo, no se crean migraciones nuevas. Solo el desarrollador aplica (`supabase db push`).
+- **Migraciones:** regla fase-dependiente. **Desarrollo (fase actual):** existe **una sola** migración (`supabase/migrations/20260925173317_init.sql`) y puede editarse (espejo del esquema); los cambios se agregan a ese archivo, no se crean migraciones nuevas. Solo el desarrollador aplica; al remoto va por SQL ad-hoc (MCP) o con `supabase migration repair --status reverted 20260925173317` + `supabase db push` (re-aplica TODO el archivo; asumir tolerancia de re-ejecución en dev). **Advertencia:** una vez registrado el push, una init editada exige ese ritual de re-aplicación. **Producción:** la init se congela definitivamente; todo cambio nuevo va en migraciones incrementales (`supabase migration new`), push incremental y `db pull` para capturar cambios hechos por dashboard/MCP. Antes de cada `db push` al remoto: backup reglamentario (`npm run ops -- backup`).
 
 ## Proceso de trabajo
 
