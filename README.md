@@ -196,4 +196,6 @@ La plataforma almacena solo datos del negocio (catálogo, membresías, contacto,
 
 # 25. Pendiente
 
-**Pendiente**: sitios a medida (`apps/site-<slug>`) y su deploy por dominio (el patrón ya está probado en `demo-site`); ejecución de la suite pgTAP; revisión manual de accesibilidad en cada feature.
+**Pendiente**: sitios a medida (`apps/site-<slug>`) y su deploy por dominio (el patrón ya está probado en `demo-site`); revisión manual de accesibilidad en cada feature.
+
+La suite pgTAP (`supabase/tests/database/`, 8 archivos / 141 tests) se ejecutó con éxito el 2026-12-10 sobre el stack local (procedimiento en `ops/README.md §11`; ritual `db reset` + `npm run test:db` al cambiar esquema o policies).

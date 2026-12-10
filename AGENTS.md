@@ -133,7 +133,7 @@ Solo para features riesgosas. El **brief** de `docs/plans/` absorbe la spec: **1
 - **Seed manual del demo:** `supabase/seeds/negocio-demo.sql` crea/actualiza el negocio `negocio-demo` ("Pizzería Napoli") y su catálogo por slug, de forma idempotente; no se auto-ejecuta (no es `supabase/seed.sql` ni `[db.seed]`). Backup antes del remoto, nunca `db reset --remote` y `supabase db reset` antes de `npm run test:db` si se aplicó en local. Fotos/logo se suben desde el panel (el seed no las toca); Auth/membresía sigue con `npm run ops -- provision` (credenciales dev: `demo@carta.tests`).
 - **Backups:** no hay automáticos en free; `npm run ops -- backup --out <dir>` (data-only + users.json + manifest; ver `ops/README.md §1`).
 - **Typecheck:** script `check` por workspace (`astro check` en apps; `tsc --noEmit` en core/ui/ops).
-- **Testing:** pgTAP de RLS en `supabase/tests/database/` (pendiente de ejecución); carrito/WhatsApp se prueba manualmente.
+- **Testing:** pgTAP de RLS en `supabase/tests/database/` (suite ejecutada 2026-12-10: 141/141 PASS en stack local; al cambiar esquema o policies: `supabase db reset` + `npm run test:db`); carrito/WhatsApp se prueba manualmente.
 - **Accesibilidad:** mínimo manual (teclado, foco visible, alt, labels, semántica); skill `web-design-guidelines` como checklist.
 - **Medición:** sin analytics; salud vía `ops/README.md` y dashboard de Cloudflare.
 
