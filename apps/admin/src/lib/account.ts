@@ -4,7 +4,7 @@ import {
   formErrorMessage,
   showFormError,
   clearFormError,
-  readString,
+  readRawString,
   wirePasswordToggle,
 } from './form';
 import { changePassword, authErrorMessage, PASSWORD_MIN_LENGTH } from './auth';
@@ -75,9 +75,9 @@ export async function mountAccount(root: HTMLElement, _ctx: AppContext): Promise
     clearFormError(form);
     status.hidden = true;
 
-    const currentPassword = readString(form, 'current');
-    const password = readString(form, 'new');
-    if (password !== readString(form, 'confirmation')) {
+    const currentPassword = readRawString(form, 'current');
+    const password = readRawString(form, 'new');
+    if (password !== readRawString(form, 'confirmation')) {
       showFormError(form, 'Las contraseñas no coinciden.');
       return;
     }

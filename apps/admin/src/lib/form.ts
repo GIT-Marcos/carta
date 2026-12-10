@@ -213,6 +213,13 @@ export function readString(form: HTMLFormElement, name: string): string {
   return namedControl(form, name)?.value.trim() ?? '';
 }
 
+// Igual que readString, pero sin recortar: para contraseñas, donde los
+// espacios al inicio o al final son parte del valor (recortarlos rompe el
+// login o guarda una contraseña distinta a la escrita).
+export function readRawString(form: HTMLFormElement, name: string): string {
+  return namedControl(form, name)?.value ?? '';
+}
+
 export function readOptionalString(form: HTMLFormElement, name: string): string | null {
   const value = readString(form, name);
   return value === '' ? null : value;
