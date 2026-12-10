@@ -1,25 +1,8 @@
 import { supabase } from '@/lib/supabase';
-import { updatePassword, authErrorMessage } from '@/lib/auth';
+import { updatePassword, authErrorMessage, signOut } from '@/lib/auth';
+import { clearPendingAuth, hasPendingAuth } from '@/lib/pending-auth';
 import { wirePasswordToggle } from '@/lib/form';
 import { createIcon, alert } from '@carta/ui/icons';
-
-const INVITE_MARKER_KEY = 'carta:invite';
-
-export function hasInviteMarker(): boolean {
-	try {
-		return sessionStorage.getItem(INVITE_MARKER_KEY) === '1';
-	} catch {
-		return false;
-	}
-}
-
-export function clearInviteMarker(): void {
-	try {
-		sessionStorage.removeItem(INVITE_MARKER_KEY);
-	} catch {
-		// sessionStorage no disponible: no hay marca que limpiar.
-	}
-}
 
 export function mountInviteAcceptance(): void {
 	const inviteForm = document.getElementById('invite-form') as HTMLFormElement;
@@ -31,6 +14,7 @@ export function mountInviteAcceptance(): void {
 	const confirmationToggle = document.getElementById('confirmation-toggle') as HTMLButtonElement;
 	const confirmationError = document.getElementById('confirmation-error') as HTMLParagraphElement;
 	const inviteSubmit = document.getElementById('invite-submit') as HTMLButtonElement;
+	const inviteCancel = document.getElementById('invite-cancel') as HTMLButtonElement;
 	const invalidLink = document.getElementById('invalid-link') as HTMLElement;
 
 	wirePasswordToggle(passwordInput, passwordToggle);
@@ -68,7 +52,7 @@ export function mountInviteAcceptance(): void {
 	}
 
 	supabase.auth.onAuthStateChange((event, session) => {
-		if (event === 'SIGNED_IN' && session && hasInviteMarker()) {
+		if (event === 'SIGNED_IN' && session && hasPendingAuth('invite')) {
 			showForm(session.user.email ?? null);
 		}
 	});
@@ -100,7 +84,7 @@ export function mountInviteAcceptance(): void {
 
 		try {
 			await updatePassword(password);
-			clearInviteMarker();
+			clearPendingAuth('invite');
 			window.location.assign('/');
 		} catch (err) {
 			setMessage(inviteError, authErrorMessage(err));
@@ -112,18 +96,33 @@ export function mountInviteAcceptance(): void {
 		}
 	});
 
+	let cancelling = false;
+
+	inviteCancel.addEventListener('click', async () => {
+		if (cancelling) return;
+		cancelling = true;
+		inviteCancel.disabled = true;
+		clearPendingAuth('invite');
+		try {
+			await signOut();
+		} catch (err) {
+			console.warn('[admin:auth:invite-cancel-sign-out]', err);
+		}
+		window.location.assign('/login');
+	});
+
 	async function init(): Promise<void> {
 		const { data } = await supabase.auth.getSession();
 		if (inviteReady) return;
 		if (data.session) {
-			if (hasInviteMarker()) {
+			if (hasPendingAuth('invite')) {
 				showForm(data.session.user.email ?? null);
 			} else {
 				window.location.assign('/');
 			}
 			return;
 		}
-		clearInviteMarker();
+		clearPendingAuth('invite');
 		showInvalid();
 	}
 

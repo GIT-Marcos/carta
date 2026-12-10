@@ -13,11 +13,22 @@ const { title = 'Panel de administración' } = Astro.props;
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width" />
-		{/* Debe coincidir con RECOVERY_MARKER_KEY de @/lib/auth.ts. */}
+		{/* Debe coincidir con PENDING_AUTH_STORAGE_KEY y la forma del marcador de @/lib/pending-auth.ts. */}
 		<script is:inline>
 			try {
 				const params = new URLSearchParams(window.location.hash.slice(1));
-				if (params.get('type') === 'recovery') sessionStorage.setItem('carta:recovery', '1');
+				const kind = params.get('type');
+				if (kind === 'recovery' || kind === 'invite') {
+					const key = 'carta:pending-auth';
+					let store = {};
+					try {
+						const raw = localStorage.getItem(key);
+						const parsed = raw ? JSON.parse(raw) : {};
+						if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) store = parsed;
+					} catch {}
+					store[kind] = { at: Date.now() };
+					localStorage.setItem(key, JSON.stringify(store));
+				}
 			} catch {}
 		</script>
 		<meta name="generator" content={Astro.generator} />
