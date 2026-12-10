@@ -108,8 +108,12 @@ Aplicar = implementar exactamente esto, nada más:
 ## 7. Auth — excepción de marca de plataforma
 
 Login y restablecimiento de contraseña son la única superficie con identidad
-RapiCarta: escena tinta `#17141a` (`--color-brand-ink`) con glow azul, ícono,
-nombre y tagline; tarjeta clara con el formulario. Dentro de `.auth`,
-`--color-primary` y `--color-focus` se redefinen a `--color-brand` (`#1856eb`);
-fuera de `.auth`, el panel conserva `--color-primary #2563eb`. La marca no se
-extiende a sidebar, header ni secciones internas.
+RapiCarta: banda superior tinta `#18181b` (`--color-header-bg`) de 56px con
+icono de 32px, “RapiCarta” (16px/600) y “Panel de administración” (14px,
+`--color-header-muted`); debajo, canvas neutro y tarjeta clara de 400px con el
+formulario. Footer “¿Problemas para entrar? Ver ayuda” → `/ayuda`. El CTA
+primario es full-width y ≥44px; el toggle de contraseña es un target de 44px
+con `aria-pressed`. Dentro de `.auth`, `--color-primary` y `--color-focus` se
+redefinen a `--color-brand` (`#1856eb`); fuera de `.auth`, el panel conserva
+`--color-primary #2563eb`. Sin glow, gradientes, imágenes de fondo ni tagline.
+La marca no se extiende a sidebar, header ni secciones internas.

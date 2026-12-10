@@ -2,7 +2,7 @@
 import AuthLayout from '@/components/AuthLayout.astro';
 ---
 
-<AuthLayout title="Iniciar sesión">
+<AuthLayout title="Entrar · RapiCarta">
 	<form class="auth__card card" id="login-form">
 		<h1>Entrá a tu panel</h1>
 		<p class="auth__subtitle">Gestioná tus productos, precios y horarios.</p>
@@ -13,19 +13,36 @@ import AuthLayout from '@/components/AuthLayout.astro';
 
 		<div class="field">
 			<label class="field__label" for="email">Email</label>
-			<input class="field__input" id="email" name="email" type="email" autocomplete="email" required />
+			<input class="field__input" id="email" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" aria-describedby="login-error" required />
 		</div>
 
 		<div class="field">
 			<label class="field__label" for="password">Contraseña</label>
-			<input class="field__input" id="password" name="password" type="password" autocomplete="current-password" required />
+			<div class="field__row">
+				<input
+					class="field__input"
+					id="password"
+					name="password"
+					type="password"
+					autocomplete="current-password"
+					aria-describedby="login-error"
+					required
+				/>
+				<button
+					class="btn btn--link field__toggle"
+					id="password-toggle"
+					type="button"
+					aria-pressed="false"
+					aria-controls="password"
+				>Mostrar</button>
+			</div>
 		</div>
-
-		<button class="btn btn--primary" type="submit">Entrar</button>
 
 		<p class="auth__forgot">
 			<button class="btn btn--link" id="forgot-toggle" type="button">¿Olvidaste tu contraseña?</button>
 		</p>
+
+		<button class="btn btn--primary auth__submit" id="login-submit" type="submit">Entrar</button>
 	</form>
 
 	<form class="auth__card card" id="forgot-form" hidden>
@@ -41,17 +58,19 @@ import AuthLayout from '@/components/AuthLayout.astro';
 
 		<div class="field">
 			<label class="field__label" for="forgot-email">Email</label>
-			<input class="field__input" id="forgot-email" name="email" type="email" autocomplete="email" required />
+			<input class="field__input" id="forgot-email" name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" required />
 		</div>
 
-		<button class="btn btn--primary" type="submit">Enviar enlace</button>
+		<button class="btn btn--primary auth__submit" id="forgot-submit" type="submit">Enviar enlace</button>
 		<p class="auth__forgot">
-			<button class="btn btn--link" id="forgot-cancel" type="button">Volver</button>
+			<button class="btn btn--link" id="forgot-cancel" type="button">Volver a iniciar sesión</button>
 		</p>
 	</form>
 
 	<script>
 		import { redirectIfAuthenticated, signIn, requestPasswordReset, authErrorMessage } from '@/lib/auth';
+		import { wirePasswordToggle } from '@/lib/form';
+		import { isAuthApiError } from '@supabase/supabase-js';
 		import { createIcon, alert, info } from '@carta/ui/icons';
 
 		const loginForm = document.getElementById('login-form') as HTMLFormElement;
@@ -61,6 +80,14 @@ import AuthLayout from '@/components/AuthLayout.astro';
 		const loginError = document.getElementById('login-error') as HTMLDivElement;
 		const forgotError = document.getElementById('forgot-error') as HTMLDivElement;
 		const forgotStatus = document.getElementById('forgot-status') as HTMLDivElement;
+		const emailInput = document.getElementById('email') as HTMLInputElement;
+		const passwordInput = document.getElementById('password') as HTMLInputElement;
+		const passwordToggle = document.getElementById('password-toggle') as HTMLButtonElement;
+		const loginSubmit = document.getElementById('login-submit') as HTMLButtonElement;
+		const forgotSubmit = document.getElementById('forgot-submit') as HTMLButtonElement;
+		const forgotEmail = document.getElementById('forgot-email') as HTMLInputElement;
+
+		wirePasswordToggle(passwordInput, passwordToggle);
 
 		const messageBoxes = [
 			{ box: loginError, icon: alert },
@@ -85,13 +112,23 @@ import AuthLayout from '@/components/AuthLayout.astro';
 			el.hidden = false;
 		}
 
+		if (window.matchMedia('(pointer: fine)').matches) {
+			emailInput.focus();
+		}
+
+		for (const input of [emailInput, passwordInput]) {
+			input.addEventListener('input', () => input.removeAttribute('aria-invalid'));
+		}
+
 		forgotToggle.addEventListener('click', () => {
 			hide(loginForm);
-			loginForm.reset();
 			hide(loginError);
 			hide(forgotStatus);
+			emailInput.removeAttribute('aria-invalid');
+			passwordInput.removeAttribute('aria-invalid');
+			forgotEmail.value = emailInput.value.trim();
 			show(forgotForm);
-			(forgotForm.elements.namedItem('email') as HTMLInputElement).focus();
+			forgotEmail.focus();
 		});
 
 		forgotCancel.addEventListener('click', () => {
@@ -99,35 +136,69 @@ import AuthLayout from '@/components/AuthLayout.astro';
 			forgotForm.reset();
 			hide(forgotError);
 			show(loginForm);
-			(document.getElementById('email') as HTMLInputElement).focus();
+			emailInput.focus();
 		});
+
+		let submitting = false;
 
 		loginForm.addEventListener('submit', async (event) => {
 			event.preventDefault();
+			if (submitting) return;
+
 			hide(loginError);
-			const email = (loginForm.elements.namedItem('email') as HTMLInputElement).value.trim();
-			const password = (loginForm.elements.namedItem('password') as HTMLInputElement).value;
+			emailInput.removeAttribute('aria-invalid');
+			passwordInput.removeAttribute('aria-invalid');
+
+			submitting = true;
+			loginSubmit.disabled = true;
+			loginSubmit.setAttribute('aria-busy', 'true');
+			loginSubmit.textContent = 'Entrando…';
+
 			try {
-				await signIn(email, password);
+				await signIn(emailInput.value.trim(), passwordInput.value);
 				window.location.assign('/');
 			} catch (err) {
 				setMessage(loginError, authErrorMessage(err));
+				if (isAuthApiError(err) && err.code === 'invalid_credentials') {
+					emailInput.setAttribute('aria-invalid', 'true');
+					passwordInput.setAttribute('aria-invalid', 'true');
+					emailInput.focus();
+				}
+			} finally {
+				submitting = false;
+				loginSubmit.disabled = false;
+				loginSubmit.removeAttribute('aria-busy');
+				loginSubmit.textContent = 'Entrar';
 			}
 		});
 
+		let forgotSubmitting = false;
+
 		forgotForm.addEventListener('submit', async (event) => {
 			event.preventDefault();
+			if (forgotSubmitting) return;
+
 			hide(forgotError);
 			hide(forgotStatus);
-			const email = (forgotForm.elements.namedItem('email') as HTMLInputElement).value.trim();
+
+			forgotSubmitting = true;
+			forgotSubmit.disabled = true;
+			forgotSubmit.setAttribute('aria-busy', 'true');
+			forgotSubmit.textContent = 'Enviando…';
+
 			try {
-				await requestPasswordReset(email);
+				await requestPasswordReset(forgotEmail.value.trim());
 				setMessage(
 					forgotStatus,
 					'Si existe una cuenta con ese email, te enviamos un enlace para restablecer la contraseña.',
 				);
 			} catch (err) {
 				setMessage(forgotError, authErrorMessage(err));
+			} finally {
+				forgotSubmitting = false;
+				forgotSubmit.disabled = false;
+				forgotSubmit.removeAttribute('aria-busy');
+				forgotSubmit.textContent = 'Enviar enlace';
 			}
 		});
 

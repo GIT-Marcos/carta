@@ -5,6 +5,7 @@ import {
   showFormError,
   clearFormError,
   readString,
+  wirePasswordToggle,
 } from './form';
 import { changePassword, authErrorMessage, PASSWORD_MIN_LENGTH } from './auth';
 import type { AppContext } from './types';
@@ -27,15 +28,10 @@ function passwordWithToggle(
 
   const toggle = h(
     'button',
-    { class: 'btn btn--link', type: 'button', 'aria-pressed': 'false' },
+    { class: 'btn btn--link field__toggle', type: 'button', 'aria-pressed': 'false' },
     'Mostrar',
   );
-  toggle.addEventListener('click', () => {
-    const visible = input.type === 'password';
-    input.type = visible ? 'text' : 'password';
-    toggle.textContent = visible ? 'Ocultar' : 'Mostrar';
-    toggle.setAttribute('aria-pressed', String(visible));
-  });
+  wirePasswordToggle(input, toggle);
 
   const row = h('div', { class: 'field__row' }, input, toggle);
   const field = h('div', { class: 'field' });

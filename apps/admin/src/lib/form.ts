@@ -9,6 +9,23 @@ function nextId(name: string): string {
   return `${name}-${fieldCounter}`;
 }
 
+// Mostrar/ocultar contraseña preservando el valor autocompletado y la
+// posición del caret: cambiar type puede descartar el autofill del
+// navegador y la selección, por eso se restauran explícitamente.
+export function wirePasswordToggle(input: HTMLInputElement, button: HTMLButtonElement): void {
+  button.addEventListener('click', () => {
+    const visible = input.type === 'password';
+    const value = input.value;
+    const start = input.selectionStart;
+    const end = input.selectionEnd;
+    input.type = visible ? 'text' : 'password';
+    if (input.value !== value) input.value = value;
+    button.textContent = visible ? 'Ocultar' : 'Mostrar';
+    button.setAttribute('aria-pressed', String(visible));
+    if (start !== null && end !== null) input.setSelectionRange(start, end);
+  });
+}
+
 // Guía de formato opcional entre el label y el control. El id del control es
 // requisito para asociarla (aria-describedby = `${control.id}-hint`).
 function appendLabelAndControl(
