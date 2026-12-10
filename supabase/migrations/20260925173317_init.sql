@@ -605,10 +605,13 @@ create constraint trigger promotion_items_require_items
 
 -- ── Grants: least privilege para anon ──────────────────
 -- anon SOLO lee columnas públicas del negocio (no panel_access_* ni timestamps).
+-- `site_url` está incluida: es la URL pública del sitio (ver comentario de
+-- columna) y el preflight de deploy la lee con la publishable key
+-- (scripts/deploy.mjs).
 -- IMPORTANTE: `slug` (y `id`) DEBEN permanecer — el cron externo de keep-alive
 -- hace GET /rest/v1/businesses?select=slug&limit=1. No quitarlos.
 revoke select on public.businesses from anon;
-grant select (id, name, slug, whatsapp, instagram, logo_path, address, locality, delivery_fee, delivery_fee_enabled)
+grant select (id, name, slug, whatsapp, instagram, logo_path, address, locality, delivery_fee, delivery_fee_enabled, site_url)
   on public.businesses to anon;
 
 -- anon nunca escribe (RLS ya lo bloquea; esto es defensa en profundidad).
