@@ -113,8 +113,9 @@ npm run ops -- provision --slug pizzeria-maria --name "Pizzeria Maria" --email m
 
 - Authentication → URL Configuration:
   - **Site URL:** `https://carta-admin.pages.dev`.
-  - **Redirect URLs:** `https://carta-admin.pages.dev/accept-invite`, `http://localhost:4321/accept-invite` y las de `/reset-password` que ya existan (`https://carta-admin.pages.dev/reset-password`, `http://localhost:4321/reset-password`).
+  - **Redirect URLs:** `https://carta-admin.pages.dev/accept-invite`, `http://localhost:4321/accept-invite`, `https://carta-admin.pages.dev/reset-password` y `http://localhost:4321/reset-password` (las cuatro, obligatorias).
 - `ADMIN_URL` del `.env` y la URL resultante deben estar en la allow-list; si `redirectTo` no está, Supabase cae al Site URL **sin error**.
+- La recuperación de contraseña pide `redirectTo = <origen>/reset-password`: la marca `carta:recovery` y el gate cubren el caso en que el link caiga en otra página, pero **el gate es client-side y evitable; no reemplaza la allow-list**.
 - Authentication → Email Templates → **Invite** (asunto y cuerpo en español):
 
 ```html

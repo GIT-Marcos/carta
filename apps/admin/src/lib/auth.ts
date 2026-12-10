@@ -11,6 +11,25 @@ import type { User } from '@supabase/supabase-js';
 // alineado manualmente; el servidor siempre aplica la validación real.
 export const PASSWORD_MIN_LENGTH = 8;
 
+// Debe coincidir con la key que escribe el script inline de layout.astro.
+const RECOVERY_MARKER_KEY = 'carta:recovery';
+
+export function hasRecoveryMarker(): boolean {
+  try {
+    return sessionStorage.getItem(RECOVERY_MARKER_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function clearRecoveryMarker(): void {
+  try {
+    sessionStorage.removeItem(RECOVERY_MARKER_KEY);
+  } catch {
+    // sessionStorage no disponible: no hay marca que limpiar.
+  }
+}
+
 let guardRegistered = false;
 
 function registerSignOutGuard(): void {
@@ -26,6 +45,10 @@ function registerSignOutGuard(): void {
 export async function requireSession(): Promise<User | null> {
   const { data, error } = await supabase.auth.getSession();
   if (error) console.error('[admin:auth:get-session]', error);
+  if (hasRecoveryMarker()) {
+    window.location.assign('/reset-password');
+    return null;
+  }
   if (!data.session) {
     window.location.assign('/login');
     return null;
@@ -38,7 +61,7 @@ export async function redirectIfAuthenticated(): Promise<void> {
   const { data, error } = await supabase.auth.getSession();
   if (error) console.error('[admin:auth:get-session]', error);
   if (data.session) {
-    window.location.assign('/');
+    window.location.assign(hasRecoveryMarker() ? '/reset-password' : '/');
   }
 }
 
@@ -48,6 +71,7 @@ export async function signIn(email: string, password: string): Promise<void> {
     console.error('[admin:auth:sign-in]', error);
     throw error;
   }
+  clearRecoveryMarker();
 }
 
 export async function signOut(): Promise<void> {
@@ -56,6 +80,7 @@ export async function signOut(): Promise<void> {
     console.error('[admin:auth:sign-out]', error);
     throw error;
   }
+  clearRecoveryMarker();
 }
 
 export async function requestPasswordReset(email: string): Promise<void> {

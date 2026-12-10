@@ -13,6 +13,13 @@ const { title = 'Panel de administración' } = Astro.props;
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width" />
+		{/* Debe coincidir con RECOVERY_MARKER_KEY de @/lib/auth.ts. */}
+		<script is:inline>
+			try {
+				const params = new URLSearchParams(window.location.hash.slice(1));
+				if (params.get('type') === 'recovery') sessionStorage.setItem('carta:recovery', '1');
+			} catch {}
+		</script>
 		<meta name="generator" content={Astro.generator} />
 		<link rel="icon" href="/favicon.ico" sizes="any" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
