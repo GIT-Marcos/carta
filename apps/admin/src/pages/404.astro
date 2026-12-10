@@ -1,0 +1,32 @@
+---
+import AuthLayout from '@/components/AuthLayout.astro';
+---
+
+<AuthLayout
+	title="Página no encontrada · RapiCarta"
+	support="¿No encontrás lo que buscás?"
+>
+	<div class="auth__card card">
+		<p class="not-found__code" aria-hidden="true">404</p>
+		<h1>No encontramos esta página</h1>
+		<p class="auth__subtitle">La dirección no existe o cambió.</p>
+		<a class="btn btn--primary not-found__cta" href="/">Ir al panel</a>
+	</div>
+</AuthLayout>
+
+<style>
+	/* 404 pública: shell de acceso, sin sesión, sin datos y sin JS (brief §4.2). */
+	.not-found__code {
+		margin: 0 0 var(--space-2);
+		color: var(--color-text-muted);
+		font-family: var(--font-mono);
+		font-size: var(--font-size-sm);
+	}
+
+	.not-found__cta {
+		width: 100%;
+		min-height: var(--tap-target);
+		font-weight: 600;
+		text-decoration: none;
+	}
+</style>

@@ -1,0 +1,88 @@
+---
+import Layout from '@/layouts/layout.astro';
+---
+
+<Layout
+	title="Página no encontrada"
+	description="La página que buscás no existe o cambió de dirección."
+>
+	<main class="not-found">
+		<article class="not-found__sheet">
+			<p class="not-found__eyebrow">Carta · 404</p>
+			<h1 class="not-found__title">Esta página no está en la carta</h1>
+			<p class="not-found__lead">
+				Puede que el enlace esté viejo o mal escrito. Volvé a la carta para ver los platos, las promociones y los precios.
+			</p>
+			<hr class="not-found__rule" />
+			<a class="btn btn--primary not-found__cta" href="/">Volver a la carta</a>
+		</article>
+	</main>
+</Layout>
+
+<style>
+	/* 404 editorial "carta impresa": hoja cream sobre el kraft del body,
+	   sin header dinámico ni footer de negocio (brief §4.1). */
+	.not-found {
+		display: grid;
+		place-items: center;
+		min-height: 100vh;
+		min-height: 100dvh;
+		padding: var(--space-4);
+	}
+
+	.not-found__sheet {
+		width: 100%;
+		max-width: 32rem;
+		padding: var(--space-8);
+		background: var(--color-bg);
+		border: 1px solid var(--color-text);
+	}
+
+	.not-found__eyebrow {
+		margin: 0 0 var(--space-2);
+		color: var(--color-text-muted);
+		font-family: var(--font-display);
+		font-size: var(--font-size-sm);
+		letter-spacing: var(--letter-spacing);
+		text-transform: uppercase;
+	}
+
+	.not-found__title {
+		margin: 0 0 var(--space-4);
+		padding-bottom: var(--space-2);
+		border-bottom: 3px double var(--color-text);
+		color: var(--color-primary);
+		font-family: var(--font-display);
+		font-size: var(--font-size-xxl);
+		font-weight: 900;
+		letter-spacing: var(--letter-spacing);
+		line-height: 1.1;
+		text-wrap: balance;
+	}
+
+	.not-found__lead {
+		margin: 0 0 var(--space-6);
+		font-size: var(--font-size-md);
+	}
+
+	.not-found__rule {
+		margin: 0 0 var(--space-6);
+		border: 0;
+		border-top: 2px dotted var(--color-border);
+	}
+
+	.not-found__cta {
+		width: 100%;
+		min-height: var(--tap-target);
+	}
+
+	@media (max-width: 40rem) {
+		.not-found__sheet {
+			padding: var(--space-6);
+		}
+
+		.not-found__title {
+			letter-spacing: var(--letter-spacing-sm);
+		}
+	}
+</style>

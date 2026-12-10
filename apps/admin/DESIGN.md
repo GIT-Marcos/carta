@@ -55,7 +55,7 @@ info `#dbeafe`/`#1e40af` (~8.5:1, sistema de mensajes `.message`).
 ## 4. Anti-patrones
 
 - Serif editorial o paleta de negocio (vino/terracota) en el admin.
-- Re-tema con marca de plataforma (sidebar con branding, escala refinada). Excepción acotada: login y restablecer contraseña (ver §7).
+- Re-tema con marca de plataforma (sidebar con branding, escala refinada). Excepción acotada: login, restablecer contraseña y la 404 pública (ver §7).
 - Frameworks de estilos o fuentes remotas en runtime.
 - Tocar RLS, esquema, comportamiento, validaciones o datos.
 - Extraer un "design system" a packages (YAGNI: <2 consumidores).
@@ -107,13 +107,18 @@ Aplicar = implementar exactamente esto, nada más:
 
 ## 7. Auth — excepción de marca de plataforma
 
-Login y restablecimiento de contraseña son la única superficie con identidad
-RapiCarta: banda superior tinta `#18181b` (`--color-header-bg`) de 56px con
-icono de 32px, “RapiCarta” (16px/600) y “Panel de administración” (14px,
-`--color-header-muted`); debajo, canvas neutro y tarjeta clara de 400px con el
-formulario. Footer “¿Problemas para entrar? Ver ayuda” → `/ayuda`. El CTA
-primario es full-width y ≥44px; el toggle de contraseña es un target de 44px
-con `aria-pressed`. Dentro de `.auth`, `--color-primary` y `--color-focus` se
-redefinen a `--color-brand` (`#1856eb`); fuera de `.auth`, el panel conserva
+Login, restablecimiento de contraseña y la 404 pública son la única superficie
+con identidad RapiCarta: banda superior tinta `#18181b` (`--color-header-bg`) de
+56px con icono de 32px, “RapiCarta” (16px/600) y “Panel de administración” (14px,
+`--color-header-muted`); debajo, canvas neutro y tarjeta clara de 400px. La 404
+es pública, sin sesión: usa el mismo shell con tarjeta de acceso (“404”
+decorativo en mono, título, CTA “Ir al panel” y ayuda “Ver ayuda” → `/ayuda`).
+El CTA primario es full-width y ≥44px; el toggle de contraseña es un target de
+44px con `aria-pressed`. Dentro de `.auth`, `--color-primary` y `--color-focus`
+se redefinen a `--color-brand` (`#1856eb`); fuera de `.auth`, el panel conserva
 `--color-primary #2563eb`. Sin glow, gradientes, imágenes de fondo ni tagline.
 La marca no se extiende a sidebar, header ni secciones internas.
+
+El texto de ayuda del footer (`.auth__support`) sale del prop opcional `support`
+de `AuthLayout`: “¿Problemas para entrar?” por defecto en login/reset y “¿No
+encontrás lo que buscás?” en la 404.
