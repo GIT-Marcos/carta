@@ -12,8 +12,8 @@ import type {
   Presentation,
   Promotion,
   PromotionItem,
-} from './types';
-import { isAvailableToday } from './days';
+} from './types.ts';
+import { isAvailableToday } from './days.ts';
 
 export interface CatalogOptionGroup {
   group: OptionGroup;

@@ -42,17 +42,18 @@ function affectedWorkspaces(files) {
   return [...workspaces];
 }
 
-const workspaces = affectedWorkspaces(stagedFiles());
-if (workspaces.length === 0) process.exit(0);
+// Workspaces con suite de tests: el hook corre check y, si el commit los
+// toca, también test (AGENTS.md §Verificación).
+const TESTED_WORKSPACES = new Set(["@carta/core"]);
 
-for (const workspace of workspaces) {
-  const result = spawnSync("npm", ["run", "check", "-w", workspace], {
+function runNpmScript(script, workspace) {
+  const result = spawnSync("npm", ["run", script, "-w", workspace], {
     shell: true,
     encoding: "utf8",
   });
   if (result.status !== 0) {
     const output = `${result.stdout ?? ""}${result.stderr ?? ""}`.trim();
-    console.error(`\nFalló el check de ${workspace}.\n`);
+    console.error(`\nFalló el ${script} de ${workspace}.\n`);
     if (output) console.error(output);
     console.error(
       `\nCorregí los errores y volvé a commitear. Sin --no-verify para agentes; escape humano: la terminal.\n`,
@@ -61,4 +62,18 @@ for (const workspace of workspaces) {
   }
 }
 
-console.log(`check OK: ${workspaces.join(", ")}`);
+const workspaces = affectedWorkspaces(stagedFiles());
+if (workspaces.length === 0) process.exit(0);
+
+for (const workspace of workspaces) runNpmScript("check", workspace);
+
+const testedWorkspaces = workspaces.filter((workspace) =>
+  TESTED_WORKSPACES.has(workspace),
+);
+for (const workspace of testedWorkspaces) runNpmScript("test", workspace);
+
+console.log(
+  testedWorkspaces.length > 0
+    ? `check OK: ${workspaces.join(", ")} · test OK: ${testedWorkspaces.join(", ")}`
+    : `check OK: ${workspaces.join(", ")}`,
+);

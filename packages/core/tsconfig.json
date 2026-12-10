@@ -6,9 +6,11 @@
     "lib": ["ES2022", "DOM"],
     "strict": true,
     "noEmit": true,
-    "rootDir": "src",
+    "allowImportingTsExtensions": true,
+    "types": ["node"],
+    "rootDir": ".",
     "skipLibCheck": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["src"]
+  "include": ["src", "test"]
 }

@@ -1,4 +1,4 @@
-import { formatPrice } from './money';
+import { formatPrice } from './money.ts';
 
 export interface WhatsAppLine {
   quantity: number;

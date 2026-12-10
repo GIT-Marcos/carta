@@ -1,7 +1,7 @@
 // Recargo de envío fijo por orden (brief §4). El fee vive en businesses;
 // el modo de entrega es estado de memoria y muere en el mensaje.
-import type { ResolvedLine } from './cart';
-import { totalOf } from './cart';
+import type { ResolvedLine } from './cart.ts';
+import { totalOf } from './cart.ts';
 
 export type DeliveryMode = 'delivery' | 'pickup';
 

@@ -1,6 +1,6 @@
 // Etiquetas predefinidas de producto. Deben coincidir con los CHECK de la
 // tabla products (supabase/migrations/20260925173317_init.sql).
-import type { Allergen, DietaryTag } from './types';
+import type { Allergen, DietaryTag } from './types.ts';
 
 export interface TagOption<T extends string> {
   value: T;

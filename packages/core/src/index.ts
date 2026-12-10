@@ -11,20 +11,20 @@ export type {
   Option,
   DietaryTag,
   Allergen,
-} from './types';
-export { normalizeSearchText } from './text';
-export { formatPrice } from './money';
-export { DAY_LABELS, DAY_DISPLAY_ORDER, daysSummary, isAvailableToday } from './days';
-export { openStatus } from './hours-status';
-export type { OpenStatus, OpenStatusKind, NextOpening } from './hours-status';
-export { DIETARY_TAGS, ALLERGENS, dietaryTagLabel, allergenLabel } from './tags';
-export type { TagOption } from './tags';
-export { buildWhatsAppMessage, whatsappUrl } from './whatsapp';
-export type { WhatsAppLine, WhatsAppDeliveryDetail, WhatsAppOrderDetails } from './whatsapp';
-export { storagePublicUrl, cardImagePath } from './storage';
-export * from './catalog';
-export * from './catalog-filter';
-export * from './cart';
-export * from './delivery';
-export { classifyBaseError } from './errors';
-export type { BaseError, BaseErrorKind } from './errors';
+} from './types.ts';
+export { normalizeSearchText } from './text.ts';
+export { formatPrice } from './money.ts';
+export { DAY_LABELS, DAY_DISPLAY_ORDER, daysSummary, isAvailableToday } from './days.ts';
+export { openStatus } from './hours-status.ts';
+export type { OpenStatus, OpenStatusKind, NextOpening } from './hours-status.ts';
+export { DIETARY_TAGS, ALLERGENS, dietaryTagLabel, allergenLabel } from './tags.ts';
+export type { TagOption } from './tags.ts';
+export { buildWhatsAppMessage, whatsappUrl } from './whatsapp.ts';
+export type { WhatsAppLine, WhatsAppDeliveryDetail, WhatsAppOrderDetails } from './whatsapp.ts';
+export { storagePublicUrl, cardImagePath } from './storage.ts';
+export * from './catalog.ts';
+export * from './catalog-filter.ts';
+export * from './cart.ts';
+export * from './delivery.ts';
+export { classifyBaseError } from './errors.ts';
+export type { BaseError, BaseErrorKind } from './errors.ts';

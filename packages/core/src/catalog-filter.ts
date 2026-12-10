@@ -1,9 +1,9 @@
 // Filtrado client-side del catálogo público. Puro: no muta el catálogo de
 // entrada y mueve las referencias existentes (no clona productos).
-import { minPresentationPrice } from './catalog';
-import type { Catalog, CatalogCategory, CatalogProduct } from './catalog';
-import type { Allergen, DietaryTag } from './types';
-import { normalizeSearchText } from './text';
+import { minPresentationPrice } from './catalog.ts';
+import type { Catalog, CatalogCategory, CatalogProduct } from './catalog.ts';
+import type { Allergen, DietaryTag } from './types.ts';
+import { normalizeSearchText } from './text.ts';
 
 export interface CatalogFilters {
   query: string;

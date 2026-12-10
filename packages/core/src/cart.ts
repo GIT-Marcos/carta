@@ -1,10 +1,10 @@
 // Carrito client-side: guarda SOLO referencias { kind, id, quantity, options }.
 // Precio, label y estado se resuelven del catálogo vigente vía resolveCart;
 // nunca se persisten precios (README §12).
-import type { Catalog, CatalogPromotion } from './catalog';
-import { evaluatePromotion, indexCatalog, isCategoryUnavailable } from './catalog';
-import type { OptionGroup, Presentation } from './types';
-import type { WhatsAppLine } from './whatsapp';
+import type { Catalog, CatalogPromotion } from './catalog.ts';
+import { evaluatePromotion, indexCatalog, isCategoryUnavailable } from './catalog.ts';
+import type { OptionGroup, Presentation } from './types.ts';
+import type { WhatsAppLine } from './whatsapp.ts';
 
 export interface PresentationCartItem {
   kind: 'presentation';

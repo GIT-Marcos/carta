@@ -25,6 +25,7 @@ npm run check -w @carta/admin      # typecheck de un workspace (idem demo-site, 
 npm run deploy -- admin              # build + Direct Upload a Cloudflare Pages
 npm run ops -- <cmd>                 # CLI de negocios (procedimientos en ops/README.md)
 npm run test:db                      # pgTAP RLS (requiere stack local Docker)
+npm run test -w @carta/core          # tests unitarios de core (también corre el hook)
 ```
 
 ## Estructura
@@ -122,7 +123,7 @@ Solo para features riesgosas. El **brief** de `docs/plans/` absorbe la spec: **1
 
 - Terminar una tarea = correr `npm run check -w @carta/<workspace>`.
 - Si falla: diagnosticar la causa, **detenerse -> buscar la causa -> informar al desarrollador**. No corregir por cuenta propia (evita loops de escritura y gasto de tokens).
-- No hay CI; el hook pre-commit local corre el check de los workspaces afectados (instalar una vez: `npm run hooks:install`). La regla sigue siendo el gate para el agente.
+- No hay CI; el hook pre-commit local corre el check de los workspaces afectados y los tests unitarios de `@carta/core` cuando el commit los toca (instalar una vez: `npm run hooks:install`). La regla sigue siendo el gate para el agente.
 - Tareas riesgosas: el gate es `@reviewer` por tarea (spec + calidad). Sin `Approved` (o decisión explícita del desarrollador tras el escalado) no se pasa a la siguiente tarea.
 
 ## Desarrollo
@@ -133,7 +134,7 @@ Solo para features riesgosas. El **brief** de `docs/plans/` absorbe la spec: **1
 - **Seed manual del demo:** `supabase/seeds/negocio-demo.sql` crea/actualiza el negocio `negocio-demo` ("Pizzería Napoli") y su catálogo por slug, de forma idempotente; no se auto-ejecuta (no es `supabase/seed.sql` ni `[db.seed]`). Backup antes del remoto, nunca `db reset --remote` y `supabase db reset` antes de `npm run test:db` si se aplicó en local. Fotos/logo se suben desde el panel (el seed no las toca); Auth/membresía sigue con `npm run ops -- provision` (credenciales dev: `demo@carta.tests`).
 - **Backups:** no hay automáticos en free; `npm run ops -- backup --out <dir>` (data-only + users.json + manifest; ver `ops/README.md §1`).
 - **Typecheck:** script `check` por workspace (`astro check` en apps; `tsc --noEmit` en core/ui/ops).
-- **Testing:** pgTAP de RLS en `supabase/tests/database/` (suite ejecutada 2026-12-10: 141/141 PASS en stack local; al cambiar esquema o policies: `supabase db reset` + `npm run test:db`); carrito/WhatsApp se prueba manualmente.
+- **Testing:** unit: suite en `packages/core/test/` (`npm run test -w @carta/core`; también la corre el hook pre-commit al tocar core). pgTAP de RLS en `supabase/tests/database/` (suite ejecutada 2026-12-10: 141/141 PASS en stack local; al cambiar esquema o policies: `supabase db reset` + `npm run test:db`); carrito/WhatsApp se prueba manualmente.
 - **Accesibilidad:** mínimo manual (teclado, foco visible, alt, labels, semántica); skill `web-design-guidelines` como checklist.
 - **Medición:** sin analytics; salud vía `ops/README.md` y dashboard de Cloudflare.
 

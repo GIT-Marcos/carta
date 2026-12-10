@@ -4,7 +4,7 @@
 // (business_hours_time_check). El turno es un intervalo semiabierto
 // [opens_at, closes_at). Sin timezone del negocio (variante B fuera de
 // alcance): la hora la aporta el Date inyectado; puro y sin reloj global.
-import type { BusinessHour } from './types';
+import type { BusinessHour } from './types.ts';
 
 export type OpenStatusKind = 'open' | 'closed';
 
