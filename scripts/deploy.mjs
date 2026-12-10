@@ -71,6 +71,56 @@ function run(cmd, args) {
   }
 }
 
+// Preflight de entorno (global para todos los targets): aborta antes del
+// build si no hay credenciales públicas de Supabase. Parser mínimo de .env
+// (KEY=VALUE, ignora comentarios `#` y líneas vacías), sin dependencias.
+function preflightEnv() {
+  const env = { ...process.env };
+  const envPath = join(root, '.env');
+  if (existsSync(envPath)) {
+    for (const rawLine of readFileSync(envPath, 'utf8').split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith('#')) continue;
+      const eq = line.indexOf('=');
+      if (eq <= 0) continue;
+      const key = line.slice(0, eq).trim();
+      let value = line.slice(eq + 1).trim();
+      const quote = value[0];
+      if ((quote === '"' || quote === "'") && value.length >= 2 && value.endsWith(quote)) {
+        value = value.slice(1, -1);
+      }
+      if (!Object.hasOwn(env, key)) env[key] = value; // .env completa; no pisa process.env
+    }
+  }
+
+  const problems = [];
+  const url = env.PUBLIC_SUPABASE_URL ?? '';
+  const apiKey = env.PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '';
+  if (!url) problems.push('PUBLIC_SUPABASE_URL no está definida (falta en el .env raíz y en el entorno).');
+  else if (!url.startsWith('https://')) problems.push(`PUBLIC_SUPABASE_URL debe empezar con "https://" (valor actual: "${url}").`);
+  if (!apiKey) problems.push('PUBLIC_SUPABASE_PUBLISHABLE_KEY no está definida (falta en el .env raíz y en el entorno).');
+  if (problems.length > 0) {
+    console.error('[deploy] Preflight de entorno: abortando antes del build.');
+    for (const problem of problems) console.error(`  - ${problem}`);
+    process.exit(1);
+  }
+}
+
+// Advertencia no bloqueante: el deploy buildea el working tree; si hay
+// cambios sin commitear, lo publicado puede no corresponder a ningún commit.
+function warnDirtyTree() {
+  const status = spawnSync('git', ['status', '--porcelain'], { cwd: root, shell: true, encoding: 'utf8' });
+  if (status.error || status.status !== 0) return; // sin repo o git falló: omitir sin abortar
+  if (status.stdout && status.stdout.trim()) {
+    console.warn(
+      '[deploy] Advertencia: hay cambios sin commitear (working tree sucio); lo publicado puede no corresponder a ningún commit. Convención: commitear antes de deployar (ops/README.md §10).',
+    );
+  }
+}
+
+warnDirtyTree();
+preflightEnv();
+
 // 1) Build (en los sitios corre el guard de slug vía prebuild)
 run('npm', ['run', 'build', '-w', target.workspace]);
 

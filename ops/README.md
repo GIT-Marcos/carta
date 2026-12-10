@@ -194,10 +194,15 @@ npm run deploy -- admin
 npm run deploy -- demo-site
 ```
 
-- Construye el workspace (`astro build`; en los sitios corre el guard de slug en `prebuild`) y publica `dist/`.
+- Construye el workspace (`astro build`; en los sitios corre el guard de slug en `prebuild`) y publica `dist/`. Si corrés el guard a mano, hacelo desde el directorio de la app (`node ../../scripts/check-site-slug.mjs`): el cross-check con el directorio `site-<slug>` depende del cwd y se saltea invocándolo desde la raíz.
 - Rama de producción fija en `deploy.config.mjs` (`--branch=main`); el deploy nunca cae en preview.
 - El slug y `PUBLIC_SUPABASE_*` se hornean en el build desde el `.env` raíz; no se configuran env vars en Pages.
 - Revertir: dashboard de Cloudflare → Pages → proyecto → Deployments → Rollback.
+
+Orden y convenciones:
+
+- Si hubo cambios de esquema, el orden es: **backup → migración al remoto → deploy**. Primero `npm run ops -- backup --out <dir>`; después aplicar el cambio de esquema al remoto (SQL ad-hoc vía MCP o `supabase db push`; regla fase-dependiente en AGENTS.md); recién entonces `npm run deploy`. Deployar frontends contra un esquema remoto distinto rompe en runtime en la ventana intermedia.
+- **Commitear antes de deployar:** el build usa el working tree, no un commit. Si hay cambios sin commitear, `scripts/deploy.mjs` imprime una advertencia (no bloquea) y lo publicado puede no corresponder a ningún commit; el rollback reproducible exige haber commiteado antes.
 
 ### 11. Tests de RLS (Supabase local)
 
