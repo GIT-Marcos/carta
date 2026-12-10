@@ -4,7 +4,7 @@ Operación del desarrollador sobre el proyecto Supabase remoto (workflow remote-
 
 ## Prerrequisitos
 
-- `.env` raíz con `SUPABASE_URL` y `SUPABASE_SECRET_KEY` (solo scripts `ops`; jamás `PUBLIC_*` ni en frontend).
+- `.env` raíz con `SUPABASE_URL`, `SUPABASE_SECRET_KEY` y `ADMIN_URL` (solo scripts `ops`; jamás `PUBLIC_*` ni en frontend). `ADMIN_URL` es la URL pública del panel, sin barra final: en producción `https://carta-admin.pages.dev`, nunca localhost.
 - Node.js ≥ 22.12.0 y CLI `supabase` (para `db dump` y `db push`).
 - Docker Desktop corriendo (requerido por `supabase db dump`) y proyecto linkeado (`supabase link --project-ref <ref>`) con el CLI logueado (`supabase login`).
 - Migraciones aplicadas (`supabase db push`), sin pendientes.
@@ -16,6 +16,7 @@ Operación del desarrollador sobre el proyecto Supabase remoto (workflow remote-
 | Backup de datos | `npm run ops -- backup --out <dir>` |
 | Alta de negocio | `npm run ops -- provision --slug <slug> --name "<n>" --email <e> --whatsapp <w> --instagram <i>` |
 | Agregar miembro | `npm run ops -- add-member --slug <slug> --email <email> [--password <pass>]` |
+| Reenviar invitación | `npm run ops -- resend-invite --email <email>` |
 | Quitar miembro | `npm run ops -- remove-member --slug <slug> --email <email>` |
 | Actualizar negocio | `npm run ops -- update-business --slug <slug> [--name <n>] [--whatsapp <w>] [--instagram <i>] [--site-url <url>]` |
 | Listar | `npm run ops -- list [--slug <slug>] [--panel-due]` |
@@ -102,10 +103,27 @@ Las imágenes/Storage no se restauran: las rutas pueden quedar colgadas. Tampoco
 npm run ops -- provision --slug pizzeria-maria --name "Pizzeria Maria" --email maria@dominio.com --whatsapp +5491122334455 --instagram pizzeriamaria
 ```
 
-- Idempotente; usa **invitación por email** salvo `--password`.
+- Idempotente; usa **invitación por email** salvo `--password`. La invitación redirige a `<ADMIN_URL>/accept-invite`, donde el invitado define su contraseña.
+- Un usuario existente se reutiliza **sin enviar email**; si existe pero no confirmó, reenviarlo con `resend-invite` (§5).
 - El slug es el identificador público y **no se renombra**; las invitaciones tienen rate limits en free.
 - Después del provision, fijar la URL del sitio que alimenta el QR del panel (README §17):
   `npm run ops -- update-business --slug pizzeria-maria --site-url https://pizzeriamaria.com`
+
+**Configuración del dashboard (una vez):**
+
+- Authentication → URL Configuration:
+  - **Site URL:** `https://carta-admin.pages.dev`.
+  - **Redirect URLs:** `https://carta-admin.pages.dev/accept-invite`, `http://localhost:4321/accept-invite` y las de `/reset-password` que ya existan (`https://carta-admin.pages.dev/reset-password`, `http://localhost:4321/reset-password`).
+- `ADMIN_URL` del `.env` y la URL resultante deben estar en la allow-list; si `redirectTo` no está, Supabase cae al Site URL **sin error**.
+- Authentication → Email Templates → **Invite** (asunto y cuerpo en español):
+
+```html
+Asunto: Invitación al panel de RapiCarta
+<h2>Invitación al panel de RapiCarta</h2>
+<p>Te invitaron a administrar tu negocio en RapiCarta.</p>
+<p><a href="{{ .ConfirmationURL }}">Crear mi contraseña</a></p>
+<p>El enlace vence en 1 hora. Si no esperabas esta invitación, ignorá este email.</p>
+```
 
 ### 4. Baja de negocio
 
@@ -120,9 +138,13 @@ npm run ops -- delete-business --slug <slug> --yes
 
 ```bash
 npm run ops -- add-member --slug <slug> --email <email> [--password <pass>]
+npm run ops -- resend-invite --email <email>
 npm run ops -- remove-member --slug <slug> --email <email>
 npm run ops -- reset-password --email <email>
 ```
+
+- `resend-invite` solo aplica a usuarios **no confirmados**; si ya confirmó su cuenta, falla y hay que usar `reset-password`.
+- Consume el mismo límite de 2 emails por hora del free tier y el enlace vence en 1 hora; no reenviar "por las dudas".
 
 ### 6. GC de huérfanos (imágenes)
 

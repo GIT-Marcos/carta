@@ -44,8 +44,12 @@ export async function createUser(
   return data.user;
 }
 
-export async function inviteUser(admin: SupabaseClient, email: string): Promise<User> {
-  const { data, error } = await admin.auth.admin.inviteUserByEmail(email);
+export async function inviteUser(
+  admin: SupabaseClient,
+  email: string,
+  redirectTo: string,
+): Promise<User> {
+  const { data, error } = await admin.auth.admin.inviteUserByEmail(email, { redirectTo });
   if (error) throw new Error(`Error enviando invitación: ${error.message}`);
   if (!data.user) throw new Error('No se obtuvo el usuario invitado');
   return data.user;

@@ -37,3 +37,22 @@ export function loadEnv(): Env {
   }
   return { url, secretKey };
 }
+
+export function loadAcceptInviteUrl(): string {
+  loadDotEnv(resolve(MONOREPO_ROOT, '.env'));
+  const raw = process.env.ADMIN_URL;
+  if (!raw || !raw.trim()) {
+    throw new Error('Falta ADMIN_URL en .env (URL pública del panel, sin barra final; requerida para enviar invitaciones)');
+  }
+  const base = raw.trim().replace(/\/+$/, '');
+  let url: URL;
+  try {
+    url = new URL(base);
+  } catch {
+    throw new Error('ADMIN_URL inválida: usá una URL completa con http:// o https://');
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new Error('ADMIN_URL inválida: usá una URL completa con http:// o https://');
+  }
+  return `${base}/accept-invite`;
+}

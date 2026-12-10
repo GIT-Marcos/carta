@@ -1,5 +1,5 @@
 import { createAdminClient, createUser, getUserByEmail, inviteUser } from '../lib/auth.js';
-import { loadEnv } from '../lib/env.js';
+import { loadAcceptInviteUrl, loadEnv } from '../lib/env.js';
 import { info, success } from '../lib/logger.js';
 import { addMembership, createDataClient, getBusinessBySlug } from '../lib/businesses.js';
 import { isValidEmail, isValidSlug } from '../lib/validate.js';
@@ -27,7 +27,7 @@ export async function addMember(opts: AddMemberOptions): Promise<void> {
   } else {
     user = opts.password
       ? await createUser(admin, opts.email, opts.password)
-      : await inviteUser(admin, opts.email);
+      : await inviteUser(admin, opts.email, loadAcceptInviteUrl());
     if (opts.password) {
       success(`Usuario creado con password inicial (email confirmado): ${opts.email}`);
     } else {

@@ -6,6 +6,7 @@ import { gcImagesCmd } from './commands/gc-images.js';
 import { list } from './commands/list.js';
 import { provision } from './commands/provision.js';
 import { removeMember } from './commands/remove-member.js';
+import { resendInvite } from './commands/resend-invite.js';
 import { resetPassword } from './commands/reset-password.js';
 import { resumePanel } from './commands/resume-panel.js';
 import { setPanelAccessCmd } from './commands/set-panel-access.js';
@@ -47,6 +48,12 @@ program
   .requiredOption('--email <email>', 'email del miembro')
   .option('--password <password>', 'password inicial (si se omite, se envía invitación por email)')
   .action(wrap(addMember));
+
+program
+  .command('resend-invite')
+  .description('Reenvía la invitación a un usuario no confirmado (consume el rate limit de Supabase).')
+  .requiredOption('--email <email>', 'email del usuario')
+  .action(wrap(resendInvite));
 
 program
   .command('remove-member')

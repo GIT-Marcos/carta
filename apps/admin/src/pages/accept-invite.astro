@@ -1,0 +1,83 @@
+---
+import AuthLayout from '@/components/AuthLayout.astro';
+import { PASSWORD_MIN_LENGTH } from '@/lib/auth';
+---
+
+<AuthLayout title="Aceptar invitación · RapiCarta">
+	<script is:inline>
+		try {
+			const params = new URLSearchParams(window.location.hash.slice(1));
+			if (params.get('type') === 'invite') sessionStorage.setItem('carta:invite', '1');
+		} catch {}
+	</script>
+
+	<form class="auth__card card" id="invite-form" hidden>
+		<h1>Creá tu contraseña</h1>
+		<p class="auth__subtitle">Invitación para <span id="invite-email"></span></p>
+		<div class="message message--error" id="invite-error" role="alert" hidden>
+			<span class="message__icon"></span>
+			<span class="message__text"></span>
+		</div>
+
+		<div class="field">
+			<label class="field__label" for="password">Nueva contraseña</label>
+			<p class="hint" id="password-hint">Mínimo {PASSWORD_MIN_LENGTH} caracteres</p>
+			<div class="field__row">
+				<input
+					class="field__input"
+					id="password"
+					name="password"
+					type="password"
+					autocomplete="new-password"
+					required
+					minlength={PASSWORD_MIN_LENGTH}
+					aria-describedby="password-hint"
+				/>
+				<button
+					class="btn btn--link field__toggle"
+					id="password-toggle"
+					type="button"
+					aria-pressed="false"
+					aria-controls="password"
+				>Mostrar</button>
+			</div>
+		</div>
+
+		<div class="field">
+			<label class="field__label" for="confirmation">Confirmar contraseña</label>
+			<div class="field__row">
+				<input
+					class="field__input"
+					id="confirmation"
+					name="confirmation"
+					type="password"
+					autocomplete="new-password"
+					required
+					minlength={PASSWORD_MIN_LENGTH}
+					aria-describedby="confirmation-error"
+				/>
+				<button
+					class="btn btn--link field__toggle"
+					id="confirmation-toggle"
+					type="button"
+					aria-pressed="false"
+					aria-controls="confirmation"
+				>Mostrar</button>
+			</div>
+			<p class="field__error" id="confirmation-error" role="alert" hidden></p>
+		</div>
+
+		<button class="btn btn--primary auth__submit" id="invite-submit" type="submit">Crear contraseña</button>
+	</form>
+
+	<section class="auth__card card" id="invalid-link" hidden>
+		<h1>Enlace inválido o expirado</h1>
+		<p>El enlace pudo haber vencido o ya se usó. Pedile al operador que te reenvíe la invitación.</p>
+	</section>
+
+	<script>
+		import { mountInviteAcceptance } from '@/lib/invite-acceptance';
+
+		mountInviteAcceptance();
+	</script>
+</AuthLayout>
