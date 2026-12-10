@@ -10,64 +10,402 @@ const emailHref = supportEmailHref();
 	<main class="ayuda">
 		<section class="ayuda__card card">
 			<h1>Ayuda</h1>
-			<!-- Documentación PROVISORIA para rellenar: reemplazá el contenido de
-			     este div por la doc real. Estructura sugerida: una <h2> por sección
-			     del panel. Captura de pantalla de ejemplo:
-			     <img src="/ayuda/captura.png" alt="Descripción de la captura" /> -->
 			<div class="ayuda__body">
-				<p class="ayuda__placeholder">
-					Contenido provisorio: la documentación definitiva se está preparando.
+				<nav class="ayuda__nav" aria-label="Índice de la ayuda">
+					<ul class="ayuda__index">
+						<li><a href="#inicio">Inicio</a></li>
+						<li><a href="#carta-web">La carta web</a></li>
+						<li><a href="#conceptos">Conceptos</a></li>
+						<li><a href="#estados">Estados</a></li>
+						<li><a href="#seguridad">Seguridad</a></li>
+						<li><a href="#guia-panel">Guía del panel</a></li>
+						<li><a href="#ayuda">¿Necesitás ayuda?</a></li>
+					</ul>
+				</nav>
+
+				<h2 id="inicio">Inicio</h2>
+				<p>
+					El panel es un sistema simple de auto-gestión de tu menú digital: le da a tu negocio una carta
+					web que tus clientes pueden consultar en cualquier momento, y te permite mantenerla
+					actualizada desde acá.
+				</p>
+				<ul>
+					<li>
+						La <strong>carta web</strong> es lo que ven tus clientes: productos, precios, fotos,
+						disponibilidad y más. Para verla solo necesitan el link o el QR.
+					</li>
+					<li>
+						El <strong>panel de administración</strong> es lo que usás vos y el personal del local para
+						gestionar la información que se muestra en la carta web.
+					</li>
+					<li>
+						Casi toda la información de la carta se puede modificar desde el panel: si notás datos
+						faltantes o desactualizados, entrá y corregilos.
+					</li>
+				</ul>
+				<p>Tu carta se entrega con diseño a medida al dar de alta tu sitio.</p>
+				<p>El sistema no hace ni hará:</p>
+				<ul>
+					<li>Gestión de pedidos de los clientes.</li>
+					<li>Gestión de cobros a los clientes del negocio.</li>
+					<li>Edición del diseño o el formato de la carta desde el panel.</li>
+					<li>Gestión de tiempos o seguimiento de la entrega.</li>
+				</ul>
+				<p>
+					Ingresás con el email y la contraseña que te creó el operador; si olvidaste la contraseña,
+					pedí el restablecimiento desde el login.
 				</p>
 
-				<h2>Primeros pasos</h2>
-				<p>Ingresá al panel con el email y la contraseña que te dio el operador.</p>
+				<h2 id="carta-web">La carta web</h2>
+				<p>Lo que ve el cliente al abrir tu carta:</p>
+
+				<h3>Indicador de estado</h3>
+				<p>
+					El encabezado de la carta muestra un badge con el estado del negocio según los horarios que
+					cargaste en el panel: “Abierto” o “Cerrado · Abre hoy 20:00”. Además, lo que no se pueda
+					pedir (por ejemplo, algo agotado) aparece con el badge “No disponible” en su tarjeta.
+				</p>
+
+				<h3>Búsqueda</h3>
+				<p>
+					Si tu carta tiene barra de búsqueda, los clientes pueden buscar por el nombre de un producto
+					o por el nombre de la categoría a la que pertenece.
+				</p>
+				<p>
+					Las promociones no se buscan ni se filtran por su nombre: mientras haya algún criterio de
+					búsqueda o filtro activo, las promociones se ocultan de los resultados y solo se muestran
+					productos.
+				</p>
+
+				<h3>Filtros dietarios, alérgenos y precio</h3>
+				<p>
+					Si cargaste los dietarios y los alérgenos de tus productos, los clientes pueden filtrar la
+					carta para incluir ciertos dietarios o excluir ciertos alérgenos. El diálogo de filtros
+					también incluye precio mínimo y máximo.
+				</p>
+
+				<h3>Carrito</h3>
+				<p>
+					Si tu carta tiene carrito, el cliente arma su pedido seleccionando presentaciones y, al
+					terminar, se abre WhatsApp con un mensaje ya armado con todo lo del carrito.
+				</p>
 				<ul>
-					<li>Si olvidaste la contraseña, pedí el restablecimiento desde el login.</li>
+					<li>El carrito tiene un selector de entrega a domicilio o retiro en el local.</li>
+					<li>Si activaste el envío en Negocio, se muestra el costo de envío.</li>
 				</ul>
 
-				<h2>Categorías</h2>
-				<p>Las categorías agrupan productos en el sitio público. Son opcionales.</p>
+				<h3>QR y contacto</h3>
+				<p>
+					La carta se comparte con su link o con el QR del catálogo, y en el sitio aparecen el
+					WhatsApp y el Instagram del negocio que cargás en Negocio.
+				</p>
+
+				<h2 id="conceptos">Conceptos</h2>
+				<p>Los términos que se usan en el panel:</p>
+
+				<h3>Categoría</h3>
+				<p>
+					Es el título de cada sección de la carta: lo que el cliente ve como encabezado del menú
+					(p. ej.: entradas, pastas, empanadas, vinos). Son opcionales.
+				</p>
 				<ul>
-					<li>Crear, renombrar y borrar: al borrar una categoría, sus productos pasan a “Sin categoría”.</li>
-					<li>Ordenar con las flechas: el orden se refleja en el sitio.</li>
-					<li>Inactivar: la categoría y sus productos dejan de verse en el sitio.</li>
+					<li>Podés cambiar su orden de aparición en el menú.</li>
+					<li>Podés agregarles una descripción que se muestra como detalle informativo en el menú.</li>
+					<li>
+						Si borrás una categoría, sus productos no se borran: quedan como productos “Sin
+						categoría”.
+					</li>
+					<li>
+						Si cambiás el estado de una categoría, todos sus productos y las presentaciones de esos
+						productos heredan ese estado (ver <a href="#estados">Estados</a>).
+					</li>
 				</ul>
 
-				<h2>Productos</h2>
-				<p>Un producto se vende a través de sus presentaciones (la forma vendible, con precio).</p>
-				<h3>Presentaciones</h3>
-				<p>Una presentación por cada forma de venta (ej.: “Pinta”, “Lata”). Sin presentaciones activas, el producto no se muestra en el sitio.</p>
-				<h3>Grupos de opciones</h3>
-				<p>Complementos por producto: obligatorios u opcionales, con o sin límite de selección, y con precio extra si corresponde.</p>
-				<h3>Imágenes</h3>
-				<p>Una imagen por producto. Se genera la versión para tarjetas al subir; el detalle usa la imagen completa.</p>
-				<h3>Estados</h3>
+				<h3>Producto</h3>
+				<p>
+					Es el plato o la bebida en sí, y pertenece a una categoría. Si cambia el sabor del plato,
+					muy probablemente sea otro producto (p. ej.: hamburguesa clásica y hamburguesa americana;
+					ñoqui de papa y ñoqui de calabaza).
+				</p>
+				<p>
+					El producto no tiene precio: el precio lo tienen sus presentaciones. Así, un mismo plato
+					puede variar su precio según el tamaño o la porción.
+				</p>
 				<ul>
-					<li>Inactivo: no se ve en el sitio.</li>
-					<li>No disponible: sigue visible con un aviso, pero no se puede pedir.</li>
-				</ul>
-				<h3>Etiquetas</h3>
-				<p>Declará dietas y alérgenos: alimentan la búsqueda y los filtros del sitio.</p>
-
-				<h2>Promociones</h2>
-				<p>Combinás presentaciones con cantidad y les ponés un precio propio; opcionalmente, solo ciertos días de la semana. El precio no tiene que coincidir con la suma de las partes.</p>
-
-				<h2>Precios</h2>
-				<p>Revisá y editá los precios de presentaciones y promociones desde una sola vista.</p>
-
-				<h2>Negocio</h2>
-				<p>Datos del negocio: nombre, contacto, dirección y logo (imagen única, hasta 512 px).</p>
-				<ul>
-					<li>Horarios: varios turnos por día; un día sin turnos queda cerrado.</li>
+					<li>Podés cambiar su orden de aparición en el menú.</li>
+					<li>Podés agregarle una descripción que se muestra como detalle informativo en el menú.</li>
+					<li>Podés marcar productos como recomendados: se destacan en el menú como tales.</li>
+					<li>Podés cargarle una foto (una por producto) y sus dietarios y alérgenos.</li>
+					<li>Si borrás un producto, se borran todas sus presentaciones.</li>
+					<li>Si cambiás el estado de un producto, todas sus presentaciones heredan ese estado.</li>
+					<li>Si todas sus presentaciones están ocultas, el producto no se muestra en el menú.</li>
 				</ul>
 
-				<h2>QR del catálogo</h2>
-				<p>Descargá el QR del sitio público (SVG/PNG) para la cartelería del local.</p>
+				<h3>Presentación</h3>
+				<p>
+					Es la forma en que se vende un producto: responde a “¿cómo lo querés? / ¿de qué tamaño?”.
+					Es lo que el cliente agrega al carrito: no se venden “empanadas”, se vende “una docena de
+					empanadas” o “3 de jamón y queso y 3 de carne”.
+				</p>
+				<p>Ejemplos:</p>
+				<ul>
+					<li>Hamburguesa clásica: Individual ($8.000) · Para 2 ($14.000).</li>
+					<li>Milanesa: Con papas ($9.500) · Con ensalada ($10.000).</li>
+					<li>Gaseosa: 500 ml ($2.500) · 1,5 L ($4.000).</li>
+				</ul>
+				<ul>
+					<li>
+						No hace falta que cada producto tenga presentaciones desde el inicio: podés crearlo sin
+						ninguna y, mientras no tenga al menos una activa, simplemente no se muestra en el menú.
+					</li>
+					<li>
+						El panel tiene presets de presentaciones comunes que podés seleccionar para agilizar su
+						creación.
+					</li>
+					<li>
+						Ocultar no es borrar: podés ocultar una presentación (o un producto) que participa de una
+						promoción; el panel te avisa que “Las promociones X dejarán de publicarse” mientras esté
+						oculta.
+					</li>
+					<li>
+						Lo que no podés es borrar una presentación o producto incluido en una promoción: la base
+						de datos lo bloquea hasta que la saques de la promo.
+					</li>
+				</ul>
 
-				<h2>Cuenta</h2>
-				<p>Cambiá tu contraseña desde esta sección.</p>
+				<h3>Opciones</h3>
+				<p>
+					Son los agregados o las variantes que el cliente elige sobre una presentación (p. ej.: el
+					punto de cocción de la carne, extras o quitar ingredientes). Se crean en grupos, y cada
+					grupo dice cuántas opciones se pueden elegir y si afectan al precio.
+				</p>
+				<ul>
+					<li>
+						Cada grupo tiene un mínimo y un máximo de selección: con mínimo 0, elegir es opcional;
+						con mínimo 1 o más, es obligatorio; también podés dejarlo sin límite.
+					</li>
+					<li>
+						Cada opción puede sumar o restar al precio (o no afectarlo), y podés marcar opciones
+						“por defecto”: lo que “viene con” la presentación si el cliente no cambia nada.
+					</li>
+					<li>
+						Crear opciones es opcional: si el negocio prefiere, esas elecciones se pueden coordinar
+						por WhatsApp con el cliente.
+					</li>
+					<li>Las opciones no aparecen en las promociones: una promo se vende tal cual está armada.</li>
+				</ul>
+				<p>Ejemplos:</p>
+				<ul>
+					<li>Punto de cocción — obligatorio, 1 solo: Alto · Medio · Jugoso (sin cargo).</li>
+					<li>
+						Extras — opcional, hasta 3: Doble cheddar +$2.000 · Bacon +$2.500 · Huevo +$1.000
+						(suman al precio).
+					</li>
+					<li>Sin ingredientes — opcional, sin límite: Sin cebolla · Sin tomate · Sin pepinillos (sin cargo).</li>
+					<li>
+						Guarnición — obligatorio, elegir 1: Papas fritas · Ensalada · Papas rústicas +$1.500
+						(suma o sin cargo).
+					</li>
+				</ul>
 
-				<h2>¿Necesitás ayuda?</h2>
+				<h3>Promoción</h3>
+				<p>
+					Es una oferta armada sobre presentaciones existentes, con cantidad y un precio propio para
+					el combo. No es un descuento porcentual sobre cualquier cosa: es un combo o menú armado por
+					el negocio que se vende a un precio determinado.
+				</p>
+				<ul>
+					<li>Podés restringirla a ciertos días de la semana (si no elegís días, vale todos los días).</li>
+					<li>
+						No soporta opciones: se vende tal cual está armada; si hay que especificar algo, usá la
+						descripción de la promoción, que se muestra como detalle informativo en el menú.
+					</li>
+					<li>
+						Si un componente de la promo está visible pero no disponible, la promo se ve con “No
+						disponible: Producto — Presentación” y no se vende.
+					</li>
+					<li>Si un componente está oculto, la promo no se publica.</li>
+					<li>Fuera de sus días, la promo se muestra como “No disponible hoy”.</li>
+				</ul>
+
+				<h3>Dietarios</h3>
+				<p>
+					Son etiquetas de estilo de alimentación que se muestran en el producto para que el cliente
+					filtre o identifique qué puede pedir. Son predefinidas: elegís de una lista fija de
+					8 etiquetas.
+				</p>
+				<ul>
+					<li>Vegetariano: sin carne ni pescado.</li>
+					<li>Vegano: de origen 100% vegetal.</li>
+					<li>Sin TACC: sin gluten, apto celíacos.</li>
+					<li>Sin lactosa: sin derivados lácteos.</li>
+					<li>Sin azúcar: sin azúcar agregada.</li>
+					<li>Picante: tiene picante.</li>
+					<li>Keto: apto dieta cetogénica.</li>
+					<li>Sin cerdo: sin carne de cerdo.</li>
+				</ul>
+				<p>
+					No son obligatorios: cada negocio decide si los usa. Se cargan sobre los productos, un
+					producto puede llevar varias etiquetas a la vez, y alimentan la búsqueda y los filtros del
+					sitio.
+				</p>
+
+				<h3>Alérgenos</h3>
+				<p>
+					Son las advertencias de seguridad alimentaria: ingredientes que pueden causar una reacción
+					alérgica. A diferencia del dietario (que es una elección del cliente), al alérgeno el
+					cliente lo tiene en cuenta por razones de salud. Lista fija de 12: gluten · lácteos ·
+					huevo · soja · maní · frutos secos · pescado · mariscos · mostaza · sésamo · apio ·
+					sulfitos.
+				</p>
+				<p>
+					No son obligatorios: cada negocio decide si los usa. Se cargan sobre los productos, un
+					producto puede llevar varias etiquetas a la vez, y alimentan la búsqueda y los filtros del
+					sitio.
+				</p>
+
+				<h2 id="estados">Estados</h2>
+				<p>Categorías, productos, presentaciones y promociones tienen dos interruptores independientes:</p>
+				<ul>
+					<li><strong>Activo / oculto</strong>: controla si se ve en el menú.</li>
+					<li><strong>Disponible / no disponible</strong>: controla si el cliente lo puede pedir.</li>
+				</ul>
+				<p>Las combinaciones:</p>
+				<ul>
+					<li>Activo + disponible: se ve en el menú y el cliente lo puede pedir (lo normal).</li>
+					<li>
+						Activo + no disponible: se ve en el menú, pero no se puede pedir (agotado o suspendido).
+					</li>
+					<li>Oculto: no se ve en el menú y no se puede pedir.</li>
+					<li>
+						Oculto + disponible: combinación inválida; la base de datos la rechaza (un oculto no
+						puede estar disponible).
+					</li>
+				</ul>
+				<p>
+					Los estados se heredan: si cambiás una categoría, todos sus productos y sus presentaciones
+					quedan igual; si cambiás un producto, todas sus presentaciones quedan igual.
+				</p>
+				<p>
+					Borrar es físico e irreversible: lo que eliminás del catálogo desaparece para siempre, sin
+					papelera ni forma de recuperarlo. Al borrar una categoría, sus productos no se borran:
+					quedan como “Sin categoría”.
+				</p>
+
+				<h2 id="seguridad">Seguridad</h2>
+				<p>
+					Cada persona del negocio usa su propia cuenta (email y contraseña), creada por el operador.
+					Un negocio puede tener entre 1 y 3 miembros.
+				</p>
+				<p>
+					El panel no gestiona datos legales, contables ni bancarios, así que un acceso indebido no
+					compromete información sensible del negocio; igual que con cualquier sistema, conviene
+					tomar precauciones.
+				</p>
+				<ul>
+					<li>
+						No compartas tus credenciales: nadie del equipo del sistema te las va a pedir nunca. Si
+						recibís un pedido de credenciales por mail, WhatsApp o cualquier otro canal,
+						probablemente sea un atacante.
+					</li>
+					<li>Usá un dispositivo propio o personal (tu PC o tu celular) para entrar al panel.</li>
+					<li>Evitá los dispositivos públicos que manejan varias personas.</li>
+					<li>Cerrá sesión cuando termines de trabajar en el panel.</li>
+				</ul>
+
+				<h2 id="guia-panel">Guía del panel</h2>
+				<p>Recetas cortas para las tareas más comunes del día a día.</p>
+
+				<h3>Cómo ordenar</h3>
+				<p>
+					Usá las flechas de las filas para ordenar categorías y productos. Los ítems nuevos van al
+					final; si al mover quedaron huecos en la numeración, se compactan en el próximo movimiento.
+					Cuando borrás una categoría, su catálogo queda en “Sin categoría”: aparece como un bloque
+					final, en orden alfabético.
+				</p>
+
+				<h3>Cuándo gestionar dietarios y alérgenos</h3>
+				<p>
+					Las listas son fijas (8 dietarios y 12 alérgenos, no editables) y se cargan por producto,
+					varias etiquetas a la vez. No son obligatorios, pero alimentan la búsqueda y los filtros del
+					sitio: conviene cargarlos al crear el producto.
+				</p>
+
+				<h3>Cómo duplicar productos</h3>
+				<p>
+					La copia incluye la descripción, los dietarios y alérgenos, el marcado de recomendado, las
+					presentaciones y los grupos de opciones. No copia la foto. La copia nace oculta e
+					indisponible: activala para que se vea en el sitio.
+				</p>
+
+				<h3>Cómo subir imágenes</h3>
+				<ul>
+					<li>
+						Producto: 1 foto por producto, en JPEG, PNG o WebP. Al subirla se generan dos variantes:
+						la completa (hasta 1280 px / 200 KB, para el detalle) y la de tarjeta (640×480 / 60 KB,
+						para tarjetas y promociones).
+					</li>
+					<li>Reemplazar o quitar una foto borra la anterior.</li>
+					<li>Logo: una sola imagen de hasta 512 px y 100 KB, desde la sección Negocio.</li>
+				</ul>
+
+				<h3>Cómo crear opciones</h3>
+				<p>
+					Creá un grupo de opciones en el producto y definí su mínimo y su máximo de selección:
+					0 = opcional, 1 o más = obligatorio; también podés dejarlo sin límite. Cada opción puede
+					sumar, restar o no afectar el precio, y podés marcar cuáles vienen “por defecto” (lo que
+					“viene con” la presentación). Es una funcionalidad opcional: esas elecciones también se
+					pueden coordinar por WhatsApp. Las opciones no aplican a las promociones.
+				</p>
+
+				<h3>Cómo gestionar los días de una promoción</h3>
+				<p>
+					En la promoción elegís los días de la semana en que se publica; si no marcás ninguno, vale
+					todos los días. Es la única programación soportada: sin fechas ni horas específicas. Fuera
+					de sus días, la promo se muestra como “No disponible hoy”.
+				</p>
+
+				<h3>Cómo modificar precios</h3>
+				<p>
+					Podés editar el precio en cada sección o ir a la sección “Precios”, que reúne presentaciones
+					y promociones para una edición en lote. Los precios son enteros, de 0 a 99.999.999.
+				</p>
+
+				<h3>Cómo cambiar el contacto de WhatsApp e Instagram</h3>
+				<p>
+					Desde la sección Negocio cargás el WhatsApp y el Instagram. El WhatsApp alimenta el cierre
+					del carrito (el mensaje del pedido se abre en ese número) y ambos aparecen en el sitio.
+				</p>
+
+				<h3>Cómo generar el QR</h3>
+				<p>
+					En la página “QR del catálogo” descargás el QR en SVG o PNG para imprimir en la cartelería.
+					El QR apunta a la dirección pública de tu sitio, que fija el operador al darlo de alta.
+				</p>
+
+				<h3>Cómo cambiar el logo</h3>
+				<p>
+					Desde la sección Negocio. Es una imagen única de hasta 512 px; el reemplazo borra la
+					anterior.
+				</p>
+
+				<h3>Cómo gestionar los horarios</h3>
+				<ul>
+					<li>El editor es semanal, de lunes a domingo, con varios turnos por día.</li>
+					<li>Se permiten turnos que cruzan la medianoche (fin menor que inicio).</li>
+					<li>Podés copiar los turnos de un día a otros días (solo si el día es válido).</li>
+					<li>Un día sin turnos queda cerrado.</li>
+					<li>Los cambios se guardan todos juntos y el editor te avisa si hay cambios sin guardar.</li>
+				</ul>
+
+				<h3>Cómo agregar el precio de envío</h3>
+				<p>
+					En la sección Negocio, activá “Ofrezco envío a domicilio” y cargá el monto (0 o más). Al
+					activarlo, el carrito muestra el selector de entrega a domicilio o retiro; sin monto cargado
+					no se puede activar.
+				</p>
+
+				<h2 id="ayuda">¿Necesitás ayuda?</h2>
 				<p>
 					Contactá al soporte por
 					<a class="btn btn--link" href={whatsappHref} target="_blank" rel="noopener noreferrer">WhatsApp</a>
@@ -80,22 +418,32 @@ const emailHref = supportEmailHref();
 </Layout>
 
 <style>
-	/* Página de ayuda del panel: pública y sin gate (es contenido, no datos;
-	   docs/plans/2026-12-08-docs-usuario-panel-brief.md). El cuerpo hoy lleva
-	   documentación PROVISORIA que el desarrollador reemplazará por la real. */
+	/* Página de ayuda del panel: pública y sin gate (es contenido, no datos).
+	   El cuerpo es el manual de negocio (en voseo), con índice de anclas
+	   apuntando a los id de cada h2. La prosa base (h2/h3/ul/p/img) está
+	   medida con tokens del admin. */
 	.ayuda {
 		min-height: 100vh;
 		padding: var(--space-4);
 	}
 
 	.ayuda__card {
-		max-width: 65ch;
+		/* 80ch (y no la medida de prosa de 65ch del proyecto): el manual es
+		   la página de lectura más larga del panel; el dev la ensanchó a
+		   propósito. Cualquier elemento ancho futuro (capturas/tablas) que
+		   no entre cómodo, escapa de la medida en vez de ensanchar esto. */
+		max-width: 80ch;
 		margin-inline: auto;
 	}
 
-	.ayuda__placeholder {
-		color: var(--color-text-muted);
+	/* Índice de anclas: única regla nueva; el resto lo cubre la base de prosa. */
+	.ayuda__body .ayuda__index {
+		margin: 0 0 var(--space-4);
+		padding: var(--space-3) var(--space-4);
+		list-style: none;
 		font-size: var(--font-size-sm);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-md);
 	}
 
 	/* Base de prosa para el contenido: títulos, párrafos, listas e imágenes,
