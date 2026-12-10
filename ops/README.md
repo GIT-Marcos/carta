@@ -150,7 +150,7 @@ Escalera de acción: <60 % normal; 60–79 % observar; 80–89 % actuar (GC de h
 
 ### 9. Negocio de desarrollo (demo)
 
-El escaparate `negocio-demo` ("Bodegón de barrio") se crea/actualiza con el seed manual `supabase/seeds/negocio-demo.sql`: negocio, 5 categorías, 28 productos, 69 presentaciones, 6 grupos de opciones, 21 opciones, 4 promociones y 12 turnos. Es idempotente por claves naturales y apunta siempre a `slug = 'negocio-demo'` (nunca por ID). No se auto-ejecuta: no es `supabase/seed.sql`, no está en `[db.seed]` y `supabase start`/`supabase db reset` no lo aplican.
+El escaparate `negocio-demo` ("Pizzería Napoli") se crea/actualiza con el seed manual `supabase/seeds/negocio-demo.sql`: negocio, 5 categorías, 28 productos, 69 presentaciones, 6 grupos de opciones, 21 opciones, 4 promociones y 12 turnos. Es idempotente por claves naturales y apunta siempre a `slug = 'negocio-demo'` (nunca por ID). No se auto-ejecuta: no es `supabase/seed.sql`, no está en `[db.seed]` y `supabase start`/`supabase db reset` no lo aplican.
 
 Secuencia:
 
@@ -165,7 +165,7 @@ Secuencia:
 3. Auth y membresía van aparte con `ops provision` (repetible e idempotente). Usar los mismos valores del seed para no pisar el contenido:
 
    ```bash
-   npm run ops -- provision --slug negocio-demo --name "Bodegón de barrio" --email demo@carta.tests --password '<dev-password>' --whatsapp +5491122334455 --instagram clientedemo
+   npm run ops -- provision --slug negocio-demo --name "Pizzería Napoli" --email demo@carta.tests --password '<dev-password>' --whatsapp +5491122334455 --instagram clientedemo
    ```
 
 - `--password` (dev-only) evita los rate limits de invitación por email.
