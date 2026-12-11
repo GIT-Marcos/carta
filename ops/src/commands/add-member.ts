@@ -1,7 +1,13 @@
 import { createAdminClient, createUser, getUserByEmail, inviteUser } from '../lib/auth.js';
 import { loadAcceptInviteUrl, loadEnv } from '../lib/env.js';
 import { info, success } from '../lib/logger.js';
-import { addMembership, createDataClient, getBusinessBySlug } from '../lib/businesses.js';
+import {
+  addMembership,
+  createDataClient,
+  getBusinessBySlug,
+  listMembershipsWithBusinessByUser,
+  membershipConflictError,
+} from '../lib/businesses.js';
 import { isValidEmail, isValidSlug } from '../lib/validate.js';
 
 export interface AddMemberOptions {
@@ -23,6 +29,13 @@ export async function addMember(opts: AddMemberOptions): Promise<void> {
 
   let user = await getUserByEmail(admin, opts.email);
   if (user) {
+    const memberships = await listMembershipsWithBusinessByUser(db, user.id);
+    const conflict = memberships.find((m) => m.business_id !== business.id);
+    if (conflict) throw membershipConflictError(conflict.slug);
+    if (memberships.some((m) => m.business_id === business.id)) {
+      info(`${opts.email} ya es miembro de ${opts.slug}; no se envió email`);
+      return;
+    }
     info(`Usuario existente reutilizado: ${opts.email}`);
   } else {
     user = opts.password

@@ -42,7 +42,7 @@ Row Level Security es la capa principal: un usuario autenticado solo accede a lo
 
 # 7. Quiénes usan el sistema
 
-- **Miembros**: personas del negocio (1-3 estimados), gestionados con Supabase Auth y una entidad de membresía usuario-negocio. Hoy un negocio por usuario; la multi-membresía queda abierta. Todos los miembros tienen los mismos permisos (ADR 0002).
+- **Miembros**: personas del negocio (1-3 estimados), gestionados con Supabase Auth y una entidad de membresía usuario-negocio. Cada usuario pertenece a un solo negocio (constraint único sobre `business_memberships.user_id`); para moverlo, quitarlo del negocio anterior y agregarlo al nuevo con `ops` (procedimiento en `ops/README.md` §5). Todos los miembros tienen los mismos permisos (ADR 0002).
 - **Clientes finales**: sin registro; solo acceden al sitio público y cierran por WhatsApp.
 
 Separación: un backend compartido, un panel central y un sitio a medida por negocio (1 app y 1 dominio), todos sobre el mismo modelo de datos.

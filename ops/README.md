@@ -4,7 +4,7 @@ Operación del desarrollador sobre el proyecto Supabase remoto (workflow remote-
 
 ## Prerrequisitos
 
-- `.env` raíz con `SUPABASE_URL`, `SUPABASE_SECRET_KEY` y `ADMIN_URL` (solo scripts `ops`; jamás `PUBLIC_*` ni en frontend). `ADMIN_URL` es la URL pública del panel, sin barra final: en producción `https://carta-admin.pages.dev`, nunca localhost.
+- `.env` raíz con `SUPABASE_URL`, `SUPABASE_SECRET_KEY` y `ADMIN_URL` (solo scripts `ops`; jamás `PUBLIC_*` ni en frontend). `ADMIN_URL` es la URL pública del panel, sin barra final: en producción `https://carta-admin.pages.dev`; para probar el flujo local se puede usar temporalmente `http://localhost:4321` (y esa URL debe estar en Redirect URLs).
 - Node.js ≥ 22.12.0 y CLI `supabase` (para `db dump` y `db push`).
 - Docker Desktop corriendo (requerido por `supabase db dump`) y proyecto linkeado (`supabase link --project-ref <ref>`) con el CLI logueado (`supabase login`).
 - Migraciones aplicadas (`supabase db push`), sin pendientes.
@@ -94,6 +94,14 @@ Solo se puede volver a un backup manual. Para el remoto se necesita `psql` (o ej
    select policyname, cmd, roles from pg_policies where schemaname = 'public' order by tablename, policyname;
    ```
 8. **Nuevo proyecto:** actualizar `.env` con `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `PUBLIC_SUPABASE_URL` y `PUBLIC_SUPABASE_PUBLISHABLE_KEY` del proyecto restaurado; verificar con `npm run ops -- list` que apunte al ref nuevo y volver a buildear/redeployar los sitios y el panel (§10, README §21).
+9. **Reconfigurar Auth en el proyecto nuevo:** el backup manual no incluye la configuración de Auth. En Authentication:
+   - **URL Configuration:** Site URL `https://carta-admin.pages.dev`; Redirect URLs `https://carta-admin.pages.dev/accept-invite`, `http://localhost:4321/accept-invite`, `https://carta-admin.pages.dev/reset-password` y `http://localhost:4321/reset-password`.
+   - **SMTP:** configurar Maileroo (§3) para enviar invitaciones y recuperaciones a destinatarios fuera del team.
+   - **Email Templates:** recrear las plantillas actuales (Invite y Recovery; ver §3) con `{{ .ConfirmationURL }}`.
+   - **Password settings:** `Require current password when updating` activo y mínimo 8.
+   - **ADMIN_URL** del `.env` debe coincidir con el dominio del panel y estar en Redirect URLs.
+
+   Una restauración **in-place** al mismo proyecto no necesita este paso: `auth.users` y la configuración de Auth sobreviven.
 
 Las imágenes/Storage no se restauran: las rutas pueden quedar colgadas. Tampoco se recuperan passwords ni metadata de Auth.
 
@@ -105,6 +113,7 @@ npm run ops -- provision --slug pizzeria-maria --name "Pizzeria Maria" --email m
 
 - Idempotente; usa **invitación por email** salvo `--password`. La invitación redirige a `<ADMIN_URL>/accept-invite`, donde el invitado define su contraseña.
 - Un usuario existente se reutiliza **sin enviar email**; si existe pero no confirmó, reenviarlo con `resend-invite` (§5).
+- Una membresía por usuario: si el email ya pertenece a **otro** negocio, `provision` falla con el slug actual antes de crear o actualizar el negocio destino y no envía email; si ya es miembro del negocio destino, actualiza el negocio y no envía email.
 - El slug es el identificador público y **no se renombra**; las invitaciones tienen rate limits en free.
 - Después del provision, fijar la URL del sitio que alimenta el QR del panel (README §17):
   `npm run ops -- update-business --slug pizzeria-maria --site-url https://pizzeriamaria.com`
@@ -126,6 +135,24 @@ Asunto: Invitación al panel de RapiCarta
 <p>El enlace vence en 1 hora. Si no esperabas esta invitación, ignorá este email.</p>
 ```
 
+- Authentication → Email Templates → **Recovery** (asunto y cuerpo en español):
+
+```html
+Asunto: Restablecer la contraseña de RapiCarta
+<h2>Restablecer contraseña</h2>
+<p>Recibimos una solicitud para restablecer la contraseña de tu cuenta.</p>
+<p><a href="{{ .ConfirmationURL }}">Elegir nueva contraseña</a></p>
+<p>El enlace vence en 1 hora. Si no lo pediste, ignorá este email.</p>
+```
+
+**SMTP (Maileroo):**
+
+- En Maileroo: dominio verificado y una **SMTP Account**; host `smtp.maileroo.com`, puerto `587` (STARTTLS) o `465` (SSL/TLS); usuario = dirección completa de la cuenta SMTP; password = credencial SMTP.
+- En Supabase → Authentication → SMTP: habilitar **Custom SMTP**, cargar host/puerto/usuario/password y un sender email del dominio verificado; sender name `RapiCarta`.
+- En Authentication → Rate Limits: el `2/hora` es del SMTP integrado. Con Maileroo, subir `email_sent` a un valor razonable (por ejemplo 30/hora).
+- Verificar SPF/DKIM/DMARC del dominio en Maileroo. Probar con un email que **no** sea del team: `ops resend-invite` y “olvidé mi contraseña”.
+- La password SMTP va solo en el dashboard de Supabase; no en `.env`, `PUBLIC_*` ni el repo.
+
 ### 4. Baja de negocio
 
 ```bash
@@ -145,7 +172,9 @@ npm run ops -- reset-password --email <email>
 ```
 
 - `resend-invite` solo aplica a usuarios **no confirmados**; si ya confirmó su cuenta, falla y hay que usar `reset-password`.
-- Consume el mismo límite de 2 emails por hora del free tier y el enlace vence en 1 hora; no reenviar "por las dudas".
+- Una membresía por usuario: `add-member` con un email que ya pertenece a **otro** negocio falla con el slug actual, sin invitar ni agregar; si ya es miembro de ese negocio, es idempotente y no envía email.
+- Para mover un usuario: `remove-member --slug <anterior> --email <email>` y luego `add-member --slug <nuevo> --email <email>`.
+- El enlace vence en 1 hora. Con el SMTP integrado el límite es 2 emails por hora; con Maileroo aplica el límite que configures en Auth (§3). No reenviar "por las dudas".
 
 ### 6. GC de huérfanos (imágenes)
 

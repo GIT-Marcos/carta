@@ -1,7 +1,14 @@
 import { createAdminClient, createUser, getUserByEmail, inviteUser } from '../lib/auth.js';
 import { loadAcceptInviteUrl, loadEnv } from '../lib/env.js';
 import { info, success } from '../lib/logger.js';
-import { createDataClient, addMembership, upsertBusiness } from '../lib/businesses.js';
+import {
+  createDataClient,
+  addMembership,
+  getBusinessBySlug,
+  listMembershipsWithBusinessByUser,
+  membershipConflictError,
+  upsertBusiness,
+} from '../lib/businesses.js';
 import {
   isValidEmail,
   isValidInstagram,
@@ -35,6 +42,24 @@ export async function provision(opts: ProvisionOptions): Promise<void> {
 
   info(`Provisioning del negocio "${opts.name}" (${opts.slug})`);
 
+  const target = await getBusinessBySlug(db, opts.slug);
+  const targetId = target?.id;
+
+  let user = await getUserByEmail(admin, opts.email);
+  let alreadyMember = false;
+  if (user) {
+    const memberships = await listMembershipsWithBusinessByUser(db, user.id);
+    const conflict = memberships.find((m) => m.business_id !== targetId);
+    if (conflict) throw membershipConflictError(conflict.slug);
+    alreadyMember =
+      targetId !== undefined && memberships.some((m) => m.business_id === targetId);
+    info(
+      alreadyMember
+        ? `${opts.email} ya es miembro de ${opts.slug}; no se envió email`
+        : `Usuario existente reutilizado: ${opts.email}`,
+    );
+  }
+
   const businessId = await upsertBusiness(db, opts.slug, {
     name: opts.name,
     whatsapp: opts.whatsapp ?? null,
@@ -42,10 +67,7 @@ export async function provision(opts: ProvisionOptions): Promise<void> {
   });
   success(`Negocio listo: ${opts.slug} (id ${businessId})`);
 
-  let user = await getUserByEmail(admin, opts.email);
-  if (user) {
-    info(`Usuario existente reutilizado: ${opts.email}`);
-  } else {
+  if (!user) {
     user = opts.password
       ? await createUser(admin, opts.email, opts.password)
       : await inviteUser(admin, opts.email, loadAcceptInviteUrl());
@@ -57,5 +79,9 @@ export async function provision(opts: ProvisionOptions): Promise<void> {
   }
 
   await addMembership(db, user.id, businessId);
-  success(`Miembro agregado: ${opts.email} → ${opts.slug}`);
+  if (alreadyMember) {
+    info(`Membresía sin cambios: ${opts.email} → ${opts.slug}`);
+  } else {
+    success(`Miembro agregado: ${opts.email} → ${opts.slug}`);
+  }
 }

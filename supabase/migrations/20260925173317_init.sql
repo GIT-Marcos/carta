@@ -53,6 +53,7 @@ create table public.business_memberships (
   user_id uuid not null references auth.users(id) on delete cascade,
   business_id bigint not null references public.businesses(id) on delete cascade,
   created_at timestamptz not null default now(),
+  constraint business_memberships_user_id_key unique (user_id),
   primary key (user_id, business_id)
 );
 

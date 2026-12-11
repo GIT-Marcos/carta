@@ -17,6 +17,10 @@ export interface MembershipRow {
   business_id: number;
 }
 
+export interface MembershipWithBusiness extends MembershipRow {
+  slug: string;
+}
+
 export interface BusinessUpdate {
   name?: string;
   whatsapp?: string | null;
@@ -75,11 +79,42 @@ export async function upsertBusiness(
   return data.id as number;
 }
 
+export async function listMembershipsWithBusinessByUser(
+  db: SupabaseClient,
+  userId: string,
+): Promise<MembershipWithBusiness[]> {
+  const { data, error } = await db
+    .from('business_memberships')
+    .select('user_id, business_id, businesses(slug)')
+    .eq('user_id', userId);
+  if (error) throw new Error(`Error consultando membresías: ${error.message}`);
+  return (data ?? []).map((row: {
+    user_id: string;
+    business_id: number;
+    businesses: { slug: string } | { slug: string }[] | null;
+  }) => ({
+    user_id: row.user_id,
+    business_id: row.business_id,
+    slug: Array.isArray(row.businesses)
+      ? row.businesses[0]?.slug ?? ''
+      : row.businesses?.slug ?? '',
+  }));
+}
+
+export function membershipConflictError(currentSlug: string): Error {
+  return new Error(
+    `El usuario ya pertenece a "${currentSlug}"; quitá esa membresía con remove-member o usá otra cuenta`,
+  );
+}
+
 export async function addMembership(
   db: SupabaseClient,
   userId: string,
   businessId: number,
 ): Promise<void> {
+  const memberships = await listMembershipsWithBusinessByUser(db, userId);
+  const conflict = memberships.find((m) => m.business_id !== businessId);
+  if (conflict) throw membershipConflictError(conflict.slug);
   const { error } = await db
     .from('business_memberships')
     .upsert({ user_id: userId, business_id: businessId }, { onConflict: 'user_id,business_id' });

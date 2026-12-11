@@ -32,12 +32,12 @@ const sections: Section[] = [
 ];
 
 async function resolveBusiness(): Promise<Business | null> {
-  const { data: memberships, error } = await supabase
+  const { data: membership, error } = await supabase
     .from('business_memberships')
     .select('business_id')
-    .limit(1);
+    .maybeSingle();
   if (error) throw error;
-  const businessId = memberships?.[0]?.business_id as number | undefined;
+  const businessId = membership?.business_id as number | undefined;
   if (!businessId) return null;
 
   const { data, error: businessError } = await supabase
