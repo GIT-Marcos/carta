@@ -14,6 +14,7 @@ const { title = 'Panel de administración' } = Astro.props;
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width" />
 		{/* Debe coincidir con PENDING_AUTH_STORAGE_KEY y la forma del marcador de @/lib/pending-auth.ts. */}
+		{/* Invariante con security.csp: este script corre antes del meta CSP que Astro inyecta al final del <head>, por eso la policy no lo gobierna (is:inline no lleva hash). Si una versión de Astro moviera el meta antes de aquí, bloquearía este script y rompería los flujos invite/recovery: verificar el orden en el HTML de dist tras cada upgrade de Astro. */}
 		<script is:inline>
 			try {
 				const params = new URLSearchParams(window.location.hash.slice(1));
