@@ -29,7 +29,7 @@ function discoverSiteTargets() {
     }
 
     const slug = entry.name.replace(/^site-/, '');
-    const project = `carta-${slug}`;
+    const project = `rapicarta-${slug}`;
     // Dominio siempre por convención (ADR 0007): site.ts solo declara businessSlug.
     const domain = `${project}.pages.dev`;
     discovered[entry.name] = { workspace, dist: `${dir}/dist`, project, domain };
@@ -200,5 +200,5 @@ run('npx', ['--yes', `wrangler@${WRANGLER_VERSION}`, 'pages', 'deploy', target.d
 // URL final: la canónica businesses.site_url si el preflight la trajo
 // (la columna guarda la URL completa, con esquema: check constraint ^https://);
 // si no, el dominio del target con su esquema (config para admin/demo-site,
-// convención `carta-<slug>.pages.dev` para sitios descubiertos).
+// convención `rapicarta-<slug>.pages.dev` para sitios descubiertos).
 console.log(`\nListo: ${siteUrl ?? `https://${target.domain}`}`);

@@ -30,7 +30,7 @@ if (!slug || PLACEHOLDERS.has(slug)) {
 }
 
 // Formato: minúsculas, dígitos y guiones internos. Longitud ≤ 40: cota
-// conservadora para el proyecto Pages `carta-<slug>` (no el límite exacto).
+// conservadora para el proyecto Pages `rapicarta-<slug>` (no el límite exacto).
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const MAX_SLUG_LENGTH = 40;
 
@@ -45,7 +45,7 @@ if (!SLUG_RE.test(slug)) {
 if (slug.length > MAX_SLUG_LENGTH) {
   console.error(
     `[check-site-slug] businessSlug "${slug}" supera ${MAX_SLUG_LENGTH} caracteres en ${file}.\n` +
-      'La cota existe para que el proyecto Pages "carta-<slug>" sea válido.',
+      'La cota existe para que el proyecto Pages "rapicarta-<slug>" sea válido.',
   );
   process.exit(1);
 }

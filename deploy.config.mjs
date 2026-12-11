@@ -8,13 +8,13 @@ export const targets = {
   admin: {
     workspace: '@carta/admin',
     dist: 'apps/admin/dist',
-    project: 'carta-admin',
-    domain: 'carta-admin.pages.dev',
+    project: 'rapicarta-admin',
+    domain: 'rapicarta-admin.pages.dev',
   },
   'demo-site': {
     workspace: '@carta/demo-site',
     dist: 'apps/demo-site/dist',
-    project: 'carta-demo',
-    domain: 'carta-demo.pages.dev',
+    project: 'rapicarta-demo',
+    domain: 'rapicarta-demo.pages.dev',
   },
 };
