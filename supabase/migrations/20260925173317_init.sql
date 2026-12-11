@@ -1,4 +1,5 @@
-create extension if not exists citext;
+create schema if not exists extensions;
+create extension if not exists citext with schema extensions;
 
 -- ── Tenant y membresías ────────────────────────────────
 create table public.businesses (
