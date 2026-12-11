@@ -192,7 +192,9 @@ npm run ops -- reset-password --email <email>
 - `npm run ops -- list` → inventario de negocios.
 - `supabase db push` → no debe detectar migraciones pendientes en estado estable.
 - Revisar advisors de seguridad (RLS) periódicamente (README §6).
-- Sin error tracking ni uptime tools: la validación es esta sección + dashboard de Cloudflare (README §25).
+- Sin error tracking ni herramientas de uptime (el cron de keep-alive no monitorea ni alerta: solo evita la pausa del free tier por inactividad).
+
+**Keep-alive (cron externo).** El proyecto free se pausa por inactividad; un job de cron-job.org hace `GET https://yfpwlcagoblbkvhtmmso.supabase.co/rest/v1/businesses?select=slug&limit=1` cada 13 minutos con las cabeceras `apikey` y `Authorization: Bearer` de la **publishable key** (jamás la secret; verificar que la clave configurada empiece con `sb_publishable_`). No es monitoreo: no alerta, solo evita la pausa. Si el proyecto aparece pausado, reactivarlo en el dashboard y revisar el último run del job. Verificación: "Run now" en cron-job.org → 200 y un array con un slug; o `curl` con la publishable key. El job no está versionado; si se pierde, recrearlo con estos datos.
 
 ### 8. Salud de límites (uso razonable)
 
@@ -296,7 +298,8 @@ Checklist del operador, una vez por mes (y antes de cambios de esquema):
 4. **Inventario**: `npm run ops -- list`.
 5. **Cobros del panel** (§14): `npm run ops -- list --panel-due`.
 6. **Migraciones**: `supabase db push` sin pendientes.
-7. **Seguridad**: advisors de RLS.
+7. **Keep-alive**: en cron-job.org, confirmar que el job sigue activo y con runs exitosos.
+8. **Seguridad**: advisors de RLS.
 
 ### 14. Cobro y vigencia del acceso al panel
 

@@ -445,8 +445,9 @@ export async function mountPromotions(root: HTMLElement, ctx: AppContext): Promi
     save: async ({ form, entity, businessId: bid, payload }) => {
       const priceControl = form.elements.namedItem('price');
       if (priceControl instanceof HTMLInputElement) {
-        const price = Number(priceControl.value);
-        if (!Number.isFinite(price) || price < 0 || price > MAX_PRICE) {
+        const rawPrice = priceControl.value.trim();
+        const price = Number(rawPrice);
+        if (rawPrice === '' || !Number.isFinite(price) || price < 0 || price > MAX_PRICE) {
           showFormError(form, 'El precio debe ser un número entre 0 y 99.999.999.');
           priceControl.focus();
           return false;
