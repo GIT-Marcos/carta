@@ -34,7 +34,7 @@ begin
     'Pizzería Napoli',
     '+5491122334455',
     'clientedemo',
-    'https://napoli-demo.pages.dev',
+    'https://rapicarta-demo.pages.dev',
     'Av. Ejemplo 1234',
     'Buenos Aires'
   )

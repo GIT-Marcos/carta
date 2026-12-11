@@ -23,8 +23,10 @@ Los sitios a medida se crean **manualmente tomando `demo-site` como referencia**
 
 Convenciones de nombres asociadas (infraestructura):
 
-- Proyecto Cloudflare Pages del admin: `carta-admin`.
-- Proyecto Cloudflare Pages del demo: `carta-demo`; dominio gratuito `carta-demo.pages.dev`.
+- Proyecto Cloudflare Pages del admin: `rapicarta-admin`.
+- Proyecto Cloudflare Pages del demo: `rapicarta-demo`; dominio gratuito `rapicarta-demo.pages.dev`.
+
+> **Nota (2026-12-11):** la plataforma se renombró; los proyectos/dominios originales (`carta-admin`, `carta-demo`) hoy son `rapicarta-admin` y `rapicarta-demo` (fuente: `deploy.config.mjs`). No cambia el fondo de la decisión.
 
 **No** se crea una tabla `business_domains` ni se resuelve el tenant por dominio mientras el hosting sea SSG; se evaluará si se adopta SSR.
 

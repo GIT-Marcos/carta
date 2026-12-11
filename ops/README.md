@@ -4,7 +4,7 @@ Operación del desarrollador sobre el proyecto Supabase remoto (workflow remote-
 
 ## Prerrequisitos
 
-- `.env` raíz con `SUPABASE_URL`, `SUPABASE_SECRET_KEY` y `ADMIN_URL` (solo scripts `ops`; jamás `PUBLIC_*` ni en frontend). `ADMIN_URL` es la URL pública del panel, sin barra final: en producción `https://carta-admin.pages.dev`; para probar el flujo local se puede usar temporalmente `http://localhost:4321` (y esa URL debe estar en Redirect URLs).
+- `.env` raíz con `SUPABASE_URL`, `SUPABASE_SECRET_KEY` y `ADMIN_URL` (solo scripts `ops`; jamás `PUBLIC_*` ni en frontend). `ADMIN_URL` es la URL pública del panel, sin barra final: en producción `https://rapicarta-admin.pages.dev`; para probar el flujo local se puede usar temporalmente `http://localhost:4321` (y esa URL debe estar en Redirect URLs).
 - Node.js ≥ 22.12.0 y CLI `supabase` (para `db dump` y `db push`).
 - Docker Desktop corriendo (requerido por `supabase db dump`) y proyecto linkeado (`supabase link --project-ref <ref>`) con el CLI logueado (`supabase login`).
 - Migraciones aplicadas (`supabase db push`), sin pendientes.
@@ -95,7 +95,7 @@ Solo se puede volver a un backup manual. Para el remoto se necesita `psql` (o ej
    ```
 8. **Nuevo proyecto:** actualizar `.env` con `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `PUBLIC_SUPABASE_URL` y `PUBLIC_SUPABASE_PUBLISHABLE_KEY` del proyecto restaurado; verificar con `npm run ops -- list` que apunte al ref nuevo y volver a buildear/redeployar los sitios y el panel (§10, README §21).
 9. **Reconfigurar Auth en el proyecto nuevo:** el backup manual no incluye la configuración de Auth. En Authentication:
-   - **URL Configuration:** Site URL `https://carta-admin.pages.dev`; Redirect URLs `https://carta-admin.pages.dev/accept-invite`, `http://localhost:4321/accept-invite`, `https://carta-admin.pages.dev/reset-password` y `http://localhost:4321/reset-password`.
+   - **URL Configuration:** Site URL `https://rapicarta-admin.pages.dev`; Redirect URLs `https://rapicarta-admin.pages.dev/accept-invite`, `http://localhost:4321/accept-invite`, `https://rapicarta-admin.pages.dev/reset-password` y `http://localhost:4321/reset-password`.
    - **SMTP:** configurar Maileroo (§3) para enviar invitaciones y recuperaciones a destinatarios fuera del team.
    - **Email Templates:** recrear las plantillas actuales (Invite y Recovery; ver §3) con `{{ .ConfirmationURL }}`.
    - **Password settings:** `Require current password when updating` activo y mínimo 8.
@@ -122,8 +122,8 @@ npm run ops -- provision --slug pizzeria-maria --name "Pizzeria Maria" --email m
 **Configuración del dashboard (una vez):**
 
 - Authentication → URL Configuration:
-  - **Site URL:** `https://carta-admin.pages.dev`.
-  - **Redirect URLs:** `https://carta-admin.pages.dev/accept-invite`, `http://localhost:4321/accept-invite`, `https://carta-admin.pages.dev/reset-password` y `http://localhost:4321/reset-password` (las cuatro, obligatorias).
+  - **Site URL:** `https://rapicarta-admin.pages.dev`.
+  - **Redirect URLs:** `https://rapicarta-admin.pages.dev/accept-invite`, `http://localhost:4321/accept-invite`, `https://rapicarta-admin.pages.dev/reset-password` y `http://localhost:4321/reset-password` (las cuatro, obligatorias).
 - `ADMIN_URL` del `.env` y la URL resultante deben estar en la allow-list; si `redirectTo` no está, Supabase cae al Site URL **sin error**.
 - La recuperación de contraseña pide `redirectTo = <origen>/reset-password`: un marcador `carta:pending-auth` (`kind: recovery`) en `localStorage` y el gate cubren el caso en que el link caiga en otra página o en otra pestaña. **El gate es client-side y evitable; no reemplaza la allow-list.** El marcador `kind: invite` redirige a `/accept-invite` desde el panel (y desde `/login` si hay sesión); si ambos marcadores coexisten, `recovery` tiene prioridad.
 - Authentication → Email Templates → **Invite** (asunto y cuerpo en español):
@@ -224,7 +224,7 @@ Secuencia:
    ```
 
 - `--password` (dev-only) solo aplica en la primera alta y evita los rate limits de invitación por email; con el usuario ya creado, re-ejecutar sin `--password` (se reutiliza sin enviar email) o usar `reset-password` (§5).
-- Si `provision` se ejecuta **antes** del seed, el negocio ya existe y el seed no completa `site_url` (solo se setea en el alta). En ese caso: `npm run ops -- update-business --slug negocio-demo --site-url https://carta-demo.pages.dev`. La secuencia recomendada es seed → provision.
+- Si `provision` se ejecuta **antes** del seed, el negocio ya existe y el seed no completa `site_url` (solo se setea en el alta). En ese caso: `npm run ops -- update-business --slug negocio-demo --site-url https://rapicarta-demo.pages.dev`. La secuencia recomendada es seed → provision.
 - Fotos: **28 de producto + 1 logo**, manuales desde el panel. El seed deja `image_path`/`logo_path` en null en el alta y no los incluye en los updates; re-ejecutarlo no borra fotos ni logo.
 - Re-ejecutar el seed vuelve a fijar `name`, `whatsapp` e `instagram` con los valores del fixture; `site_url`, `logo_path` y `panel_access_*` no se tocan.
 - Claves naturales: renombrar una categoría/producto/presentación/opción/promoción crea filas nuevas; el seed no borra filas obsoletas (se limpian desde el panel). Reemplaza los items de las promociones y la semana de horarios del demo; el orden de presentaciones por `id` no se reordena en una base existente.
@@ -238,8 +238,8 @@ Una vez:
 
 ```bash
 npx wrangler@4.148.0 login
-npx wrangler@4.148.0 pages project create carta-admin --production-branch=main
-npx wrangler@4.148.0 pages project create carta-demo --production-branch=main
+npx wrangler@4.148.0 pages project create rapicarta-admin --production-branch=main
+npx wrangler@4.148.0 pages project create rapicarta-demo --production-branch=main
 ```
 
 Por publicación (desde la raíz):
@@ -258,7 +258,7 @@ Orden y convenciones:
 
 - Si hubo cambios de esquema, el orden es: **backup → migración al remoto → deploy**. Primero `npm run ops -- backup --out <dir>`; después aplicar el cambio de esquema al remoto (SQL ad-hoc vía MCP o `supabase db push`; regla fase-dependiente en AGENTS.md); recién entonces `npm run deploy`. Deployar frontends contra un esquema remoto distinto rompe en runtime en la ventana intermedia.
 - **Commitear antes de deployar:** el build usa el working tree, no un commit. Si hay cambios sin commitear, `scripts/deploy.mjs` imprime una advertencia (no bloquea) y lo publicado puede no corresponder a ningún commit; el rollback reproducible exige haber commiteado antes.
-- **Preflight de slug:** antes del build, cada target con `src/data/site.ts` verifica vía REST anónimo (publishable key del `.env`; sin secretos) que `businesses.slug` exista. Slug inexistente o DB inalcanzable → el deploy aborta pre-build: provisionar el negocio con `ops` (§3; el demo se repone con el seed, §9) y reintentar; `admin` no tiene `site.ts` y no hace el chequeo. Si la fila trae `site_url`, el mensaje final usa esa URL canónica; si no, el dominio del target: config para `demo-site` (`deploy.config.mjs`) y convención `carta-<slug>.pages.dev` para sitios descubiertos.
+- **Preflight de slug:** antes del build, cada target con `src/data/site.ts` verifica vía REST anónimo (publishable key del `.env`; sin secretos) que `businesses.slug` exista. Slug inexistente o DB inalcanzable → el deploy aborta pre-build: provisionar el negocio con `ops` (§3; el demo se repone con el seed, §9) y reintentar; `admin` no tiene `site.ts` y no hace el chequeo. Si la fila trae `site_url`, el mensaje final usa esa URL canónica; si no, el dominio del target: config para `demo-site` (`deploy.config.mjs`) y convención `rapicarta-<slug>.pages.dev` para sitios descubiertos.
 
 ### 11. Tests de RLS (Supabase local)
 
@@ -279,12 +279,12 @@ Se crea **a mano tomando `apps/demo-site` como referencia** (ADR 0007); no hay s
 
 1. Alta: `npm run ops -- provision --slug <slug> --name "<nombre>" --email <email> --whatsapp <wa> --instagram <ig>`.
 2. Copiar `apps/demo-site` → `apps/site-<slug>`: `package.json` (`@carta/site-<slug>`, deps `@carta/core`/`@carta/ui`/`@supabase/supabase-js`, `prebuild: node ../../scripts/check-site-slug.mjs`), `astro.config.mjs` (`site` + `envDir: '../../'`), `tsconfig.json`, `src/data/site.ts`, `src/styles/theme.css`, `src/lib/{supabase,app}.ts`, `src/layouts/layout.astro`, `src/pages/index.astro`, `public/favicon.svg`.
-3. `src/data/site.ts`: solo `businessSlug`; el dominio de deploy se deriva de `deploy.config.mjs`/convención (`carta-<slug>.pages.dev`), no de `site.ts`.
+3. `src/data/site.ts`: solo `businessSlug`; el dominio de deploy se deriva de `deploy.config.mjs`/convención (`rapicarta-<slug>.pages.dev`), no de `site.ts`.
 4. Personalizar `theme.css` (tokens) y markup; `app.ts` usa `bootstrapStorefront` (`@carta/ui`).
 5. `npm install`; `npm run check -w @carta/site-<slug>`; `npm run build -w @carta/site-<slug>`.
 6. Dominio y deploy: `npm run deploy -- site-<slug>`.
 
-Los `apps/site-*` se descubren por convención (workspace, proyecto `carta-<slug>`, dominio derivado de `deploy.config.mjs`/convención).
+Los `apps/site-*` se descubren por convención (workspace, proyecto `rapicarta-<slug>`, dominio derivado de `deploy.config.mjs`/convención).
 
 ### 13. Operación continua (mensual)
 

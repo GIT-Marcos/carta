@@ -49,7 +49,7 @@ supabase/         migraciones (fuente de verdad del esquema) y tests de RLS
 
 - `PUBLIC_SUPABASE_URL` / `PUBLIC_SUPABASE_PUBLISHABLE_KEY` — cliente (jamás `service_role`).
 - `SUPABASE_URL` / `SUPABASE_SECRET_KEY` (`sb_secret_...`) — **solo scripts `ops`**; jamás en frontend ni `PUBLIC_*`.
-- `ADMIN_URL` — **solo scripts `ops`**: URL pública del panel sin barra final (en producción `https://carta-admin.pages.dev`); jamás `PUBLIC_*` ni en el bundle del admin.
+- `ADMIN_URL` — **solo scripts `ops`**: URL pública del panel sin barra final (en producción `https://rapicarta-admin.pages.dev`); jamás `PUBLIC_*` ni en el bundle del admin.
 - `.env` en la raíz, compartido por las apps vía `vite.envDir: '../../'`.
 
 ## Convenciones no obvias
