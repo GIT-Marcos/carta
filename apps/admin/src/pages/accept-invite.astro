@@ -1,6 +1,6 @@
 ---
 import AuthLayout from '@/components/AuthLayout.astro';
-import { PASSWORD_MIN_LENGTH } from '@/lib/auth';
+import { PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH } from '@/lib/auth';
 ---
 
 <AuthLayout title="Aceptar invitación · RapiCarta">
@@ -14,7 +14,7 @@ import { PASSWORD_MIN_LENGTH } from '@/lib/auth';
 
 		<div class="field">
 			<label class="field__label" for="password">Nueva contraseña</label>
-			<p class="hint" id="password-hint">Mínimo {PASSWORD_MIN_LENGTH} caracteres</p>
+			<p class="hint" id="password-hint">Entre {PASSWORD_MIN_LENGTH} y {PASSWORD_MAX_LENGTH} caracteres</p>
 			<div class="field__row">
 				<input
 					class="field__input"
@@ -24,6 +24,7 @@ import { PASSWORD_MIN_LENGTH } from '@/lib/auth';
 					autocomplete="new-password"
 					required
 					minlength={PASSWORD_MIN_LENGTH}
+					maxlength={PASSWORD_MAX_LENGTH}
 					aria-describedby="password-hint"
 				/>
 				<button
@@ -47,6 +48,7 @@ import { PASSWORD_MIN_LENGTH } from '@/lib/auth';
 					autocomplete="new-password"
 					required
 					minlength={PASSWORD_MIN_LENGTH}
+					maxlength={PASSWORD_MAX_LENGTH}
 					aria-describedby="confirmation-error"
 				/>
 				<button
@@ -61,6 +63,7 @@ import { PASSWORD_MIN_LENGTH } from '@/lib/auth';
 		</div>
 
 		<button class="btn btn--primary auth__submit" id="invite-submit" type="submit">Crear contraseña</button>
+		<p class="hint">Si cancelás, tu email ya queda confirmado y no se puede reenviar la invitación: usá “¿Olvidaste tu contraseña?” en el inicio de sesión o pedile al operador un restablecimiento.</p>
 		<p class="auth__forgot">
 			<button class="btn btn--link" id="invite-cancel" type="button">Cancelar y volver a iniciar sesión</button>
 		</p>

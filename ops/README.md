@@ -19,7 +19,7 @@ Operación del desarrollador sobre el proyecto Supabase remoto (workflow remote-
 | Reenviar invitación | `npm run ops -- resend-invite --email <email>` |
 | Quitar miembro | `npm run ops -- remove-member --slug <slug> --email <email>` |
 | Actualizar negocio | `npm run ops -- update-business --slug <slug> [--name <n>] [--whatsapp <w>] [--instagram <i>] [--site-url <url>]` |
-| Listar | `npm run ops -- list [--slug <slug>] [--panel-due]` |
+| Listar | `npm run ops -- list [--slug <slug>] [--panel-due] [--pending-invites]` |
 | Reset de password | `npm run ops -- reset-password --email <email>` |
 | GC de huérfanos | `npm run ops -- gc-images` (dry-run; `--yes` borra) |
 | Fijar cobro del panel | `npm run ops -- set-panel-access --slug <slug> --months 6` |
@@ -112,6 +112,7 @@ npm run ops -- provision --slug pizzeria-maria --name "Pizzeria Maria" --email m
 ```
 
 - Idempotente; usa **invitación por email** salvo `--password`. La invitación redirige a `<ADMIN_URL>/accept-invite`, donde el invitado define su contraseña.
+- `--password` solo aplica a usuarios nuevos: si el email ya existe, `provision` falla antes de actualizar el negocio o invitar; la contraseña no se cambia (usá `reset-password`, §5).
 - Un usuario existente se reutiliza **sin enviar email**; si existe pero no confirmó, reenviarlo con `resend-invite` (§5).
 - Una membresía por usuario: si el email ya pertenece a **otro** negocio, `provision` falla con el slug actual antes de crear o actualizar el negocio destino y no envía email; si ya es miembro del negocio destino, actualiza el negocio y no envía email.
 - El slug es el identificador público y **no se renombra**; las invitaciones tienen rate limits en free.
@@ -124,7 +125,7 @@ npm run ops -- provision --slug pizzeria-maria --name "Pizzeria Maria" --email m
   - **Site URL:** `https://carta-admin.pages.dev`.
   - **Redirect URLs:** `https://carta-admin.pages.dev/accept-invite`, `http://localhost:4321/accept-invite`, `https://carta-admin.pages.dev/reset-password` y `http://localhost:4321/reset-password` (las cuatro, obligatorias).
 - `ADMIN_URL` del `.env` y la URL resultante deben estar en la allow-list; si `redirectTo` no está, Supabase cae al Site URL **sin error**.
-- La recuperación de contraseña pide `redirectTo = <origen>/reset-password`: un marcador `carta:pending-auth` (`kind: recovery`) en `localStorage` y el gate cubren el caso en que el link caiga en otra página o en otra pestaña. **El gate es client-side y evitable; no reemplaza la allow-list.** El marcador `kind: invite` no bloquea `/` ni `/login`: la invitación no tiene gate global (el invitado puede navegar a `/` sin definir contraseña).
+- La recuperación de contraseña pide `redirectTo = <origen>/reset-password`: un marcador `carta:pending-auth` (`kind: recovery`) en `localStorage` y el gate cubren el caso en que el link caiga en otra página o en otra pestaña. **El gate es client-side y evitable; no reemplaza la allow-list.** El marcador `kind: invite` redirige a `/accept-invite` desde el panel (y desde `/login` si hay sesión); si ambos marcadores coexisten, `recovery` tiene prioridad.
 - Authentication → Email Templates → **Invite** (asunto y cuerpo en español):
 
 ```html
@@ -172,6 +173,8 @@ npm run ops -- reset-password --email <email>
 ```
 
 - `resend-invite` solo aplica a usuarios **no confirmados**; si ya confirmó su cuenta, falla y hay que usar `reset-password`.
+- `--password` en `add-member` solo aplica a usuarios nuevos: si el email ya existe, el comando falla antes de invitar o agregar la membresía; usá `reset-password` para cambiar la contraseña.
+- `npm run ops -- list --pending-invites` lista las invitaciones sin confirmar (`invited_at` presente y `email_confirmed_at` vacío) con email, negocio, `invited_at` y `last_sign_in_at`; `--slug` filtra por negocio y no se combina con `--panel-due`. Sin pendientes imprime “No hay invitaciones pendientes”.
 - Una membresía por usuario: `add-member` con un email que ya pertenece a **otro** negocio falla con el slug actual, sin invitar ni agregar; si ya es miembro de ese negocio, es idempotente y no envía email.
 - Para mover un usuario: `remove-member --slug <anterior> --email <email>` y luego `add-member --slug <nuevo> --email <email>`.
 - El enlace vence en 1 hora. Con el SMTP integrado el límite es 2 emails por hora; con Maileroo aplica el límite que configures en Auth (§3). No reenviar "por las dudas".
@@ -214,13 +217,13 @@ Secuencia:
 
 2. Ejecutar el seed con `psql "<SESSION_POOLER_URL>" --single-transaction -v ON_ERROR_STOP=1 -f supabase/seeds/negocio-demo.sql` o pegar el bloque `DO` completo en MCP/SQL editor. No usar `supabase db reset --remote`.
 
-3. Auth y membresía van aparte con `ops provision` (repetible e idempotente). Usar los mismos valores del seed para no pisar el contenido:
+3. Auth y membresía van aparte con `ops provision` (la primera alta usa `--password`; las re-ejecuciones lo omiten). Usar los mismos valores del seed para no pisar el contenido:
 
    ```bash
    npm run ops -- provision --slug negocio-demo --name "Pizzería Napoli" --email demo@carta.tests --password '<dev-password>' --whatsapp +5491122334455 --instagram clientedemo
    ```
 
-- `--password` (dev-only) evita los rate limits de invitación por email.
+- `--password` (dev-only) solo aplica en la primera alta y evita los rate limits de invitación por email; con el usuario ya creado, re-ejecutar sin `--password` (se reutiliza sin enviar email) o usar `reset-password` (§5).
 - Si `provision` se ejecuta **antes** del seed, el negocio ya existe y el seed no completa `site_url` (solo se setea en el alta). En ese caso: `npm run ops -- update-business --slug negocio-demo --site-url https://carta-demo.pages.dev`. La secuencia recomendada es seed → provision.
 - Fotos: **28 de producto + 1 logo**, manuales desde el panel. El seed deja `image_path`/`logo_path` en null en el alta y no los incluye en los updates; re-ejecutarlo no borra fotos ni logo.
 - Re-ejecutar el seed vuelve a fijar `name`, `whatsapp` e `instagram` con los valores del fixture; `site_url`, `logo_path` y `panel_access_*` no se tocan.

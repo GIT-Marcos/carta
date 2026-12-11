@@ -223,6 +223,10 @@ double_confirm_changes = true
 enable_confirmations = false
 # If enabled, users will need to reauthenticate or have logged in recently to change their password.
 secure_password_change = false
+# Espejo local del dashboard (Authentication → Password settings): exige la
+# contraseña actual para cambiarla. Exentas: sesiones OTP, recovery e invitación.
+# No se empuja al remoto por este cambio.
+require_current_password = true
 # Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
 max_frequency = "1s"
 # Number of characters used in the email OTP.

@@ -7,7 +7,7 @@ import {
   readRawString,
   wirePasswordToggle,
 } from './form';
-import { changePassword, authErrorMessage, PASSWORD_MIN_LENGTH } from './auth';
+import { changePassword, authErrorMessage, PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH } from './auth';
 import type { AppContext } from './types';
 import { createIcon, check } from '@carta/ui/icons';
 
@@ -51,7 +51,14 @@ export async function mountAccount(root: HTMLElement, _ctx: AppContext): Promise
   newPassword.input.minLength = PASSWORD_MIN_LENGTH;
   const confirmation = passwordWithToggle('Confirmar contraseña', 'confirmation', 'new-password');
   confirmation.input.minLength = PASSWORD_MIN_LENGTH;
+  current.input.maxLength = PASSWORD_MAX_LENGTH;
+  newPassword.input.maxLength = PASSWORD_MAX_LENGTH;
+  confirmation.input.maxLength = PASSWORD_MAX_LENGTH;
   const fields = [current, newPassword, confirmation];
+  const passwordHintId = 'account-password-hint';
+  for (const { input } of fields) {
+    input.setAttribute('aria-describedby', passwordHintId);
+  }
 
   const status = message('success');
   status.hidden = true;
@@ -101,8 +108,8 @@ export async function mountAccount(root: HTMLElement, _ctx: AppContext): Promise
     h('h3', { class: 'section__title' }, 'Cambiar contraseña'),
     h(
       'p',
-      { class: 'hint' },
-      `Mínimo ${PASSWORD_MIN_LENGTH} caracteres. Al cambiarla se cerrarán tus otras sesiones.`,
+      { class: 'hint', id: passwordHintId },
+      `Entre ${PASSWORD_MIN_LENGTH} y ${PASSWORD_MAX_LENGTH} caracteres. Al cambiarla se cerrarán tus otras sesiones.`,
     ),
     form,
   );

@@ -48,3 +48,11 @@ export function clearPendingAuth(kind?: PendingAuthKind): void {
     // localStorage no disponible: no hay marca que limpiar.
   }
 }
+
+// Prioridad del gate: recovery antes que invite. Devuelve null si no hay marcador.
+export function pendingAuthPath(): string | null {
+  const store = readStore();
+  if (store.recovery) return '/reset-password';
+  if (store.invite) return '/accept-invite';
+  return null;
+}

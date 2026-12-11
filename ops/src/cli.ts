@@ -36,7 +36,7 @@ program
   .requiredOption('--slug <slug>', 'slug del negocio (minúsculas, números, guiones)')
   .requiredOption('--name <name>', 'nombre del negocio')
   .requiredOption('--email <email>', 'email del usuario administrador')
-  .option('--password <password>', 'password inicial (si se omite, se envía invitación por email)')
+  .option('--password <password>', 'password inicial para un usuario nuevo; falla si el usuario ya existe (usá reset-password). Si se omite, un usuario nuevo recibe invitación por email')
   .option('--whatsapp <whatsapp>', 'WhatsApp en formato internacional (+5491122334455)')
   .option('--instagram <instagram>', 'handle de Instagram sin @')
   .action(wrap(provision));
@@ -46,7 +46,7 @@ program
   .description('Agrega un miembro a un negocio existente. Idempotente.')
   .requiredOption('--slug <slug>', 'slug del negocio')
   .requiredOption('--email <email>', 'email del miembro')
-  .option('--password <password>', 'password inicial (si se omite, se envía invitación por email)')
+  .option('--password <password>', 'password inicial para un usuario nuevo; falla si el usuario ya existe (usá reset-password). Si se omite, un usuario nuevo recibe invitación por email')
   .action(wrap(addMember));
 
 program
@@ -84,6 +84,7 @@ program
   .description('Lista negocios y sus miembros desde la base.')
   .option('--slug <slug>', 'filtrar por negocio')
   .option('--panel-due', 'muestra solo los negocios con cobro del panel vencido o que vence hoy, ordenados por vencimiento')
+  .option('--pending-invites', 'lista solo usuarios invitados que aún no confirmaron el email (incompatible con --panel-due)')
   .action(wrap(list));
 
 program

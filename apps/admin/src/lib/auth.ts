@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { PENDING_AUTH_STORAGE_KEY, clearPendingAuth, hasPendingAuth } from './pending-auth';
+import { PENDING_AUTH_STORAGE_KEY, clearPendingAuth, pendingAuthPath } from './pending-auth';
 import {
   isAuthApiError,
   isAuthRetryableFetchError,
@@ -11,6 +11,10 @@ import type { User } from '@supabase/supabase-js';
 // (Authentication → Policies, "Minimum password length"). Mantener este valor
 // alineado manualmente; el servidor siempre aplica la validación real.
 export const PASSWORD_MIN_LENGTH = 8;
+// Límite de bcrypt que aplica GoTrue (72 bytes). El maxlength HTML cuenta
+// caracteres UTF-16, así que acentos/emoji pueden superar esos bytes: el
+// servidor sigue siendo la fuente de verdad.
+export const PASSWORD_MAX_LENGTH = 72;
 
 let guardRegistered = false;
 
@@ -24,17 +28,17 @@ function registerSignOutGuard(): void {
   });
   window.addEventListener('storage', (event) => {
     if (event.key !== PENDING_AUTH_STORAGE_KEY) return;
-    if (hasPendingAuth('recovery')) {
-      window.location.assign('/reset-password');
-    }
+    const path = pendingAuthPath();
+    if (path) window.location.assign(path);
   });
 }
 
 export async function requireSession(): Promise<User | null> {
   const { data, error } = await supabase.auth.getSession();
   if (error) console.error('[admin:auth:get-session]', error);
-  if (hasPendingAuth('recovery')) {
-    window.location.assign('/reset-password');
+  const pendingPath = pendingAuthPath();
+  if (pendingPath) {
+    window.location.assign(pendingPath);
     return null;
   }
   if (!data.session) {
@@ -49,7 +53,7 @@ export async function redirectIfAuthenticated(): Promise<void> {
   const { data, error } = await supabase.auth.getSession();
   if (error) console.error('[admin:auth:get-session]', error);
   if (data.session) {
-    window.location.assign(hasPendingAuth('recovery') ? '/reset-password' : '/');
+    window.location.assign(pendingAuthPath() ?? '/');
   }
 }
 
@@ -89,9 +93,10 @@ export async function updatePassword(password: string): Promise<void> {
   }
 }
 
-// Requiere la contraseña actual: el servidor la valida cuando
-// "Require current password when updating" está activo en el dashboard
-// (los flujos de recuperación quedan exentos a nivel servidor).
+// Requiere la contraseña actual: el dashboard tiene activo "Require current
+// password when updating" (espejo local: [auth.email] require_current_password
+// en supabase/config.toml). Las sesiones OTP, recovery e invitación quedan
+// exentas a nivel servidor.
 // El nombre snake_case corresponde a supabase-js 2.117.1
 // (UserAttributes.current_password); verificar el tipo si se actualiza el paquete.
 export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {

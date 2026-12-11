@@ -29,6 +29,9 @@ export async function addMember(opts: AddMemberOptions): Promise<void> {
 
   let user = await getUserByEmail(admin, opts.email);
   if (user) {
+    if (opts.password) {
+      throw new Error('El usuario ya existe; --password solo aplica a usuarios nuevos. Usá ops reset-password.');
+    }
     const memberships = await listMembershipsWithBusinessByUser(db, user.id);
     const conflict = memberships.find((m) => m.business_id !== business.id);
     if (conflict) throw membershipConflictError(conflict.slug);

@@ -1,3 +1,4 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { createAdminClient, listAllUsers } from '../lib/auth.js';
 import { loadEnv } from '../lib/env.js';
 import { info, table } from '../lib/logger.js';
@@ -11,6 +12,7 @@ import {
 export interface ListOptions {
   slug?: string;
   panelDue?: boolean;
+  pendingInvites?: boolean;
 }
 
 function localTodayISO(): string {
@@ -42,9 +44,17 @@ function isPanelDue(business: BusinessRow): boolean {
 }
 
 export async function list(opts: ListOptions): Promise<void> {
+  if (opts.pendingInvites && opts.panelDue) {
+    throw new Error('--pending-invites no se combina con --panel-due');
+  }
   const { url, secretKey } = loadEnv();
   const admin = createAdminClient(url, secretKey);
   const db = createDataClient(url, secretKey);
+
+  if (opts.pendingInvites) {
+    await listPendingInvites(admin, db, opts.slug);
+    return;
+  }
 
   let businesses = opts.slug
     ? (await listBusinesses(db)).filter((b) => b.slug === opts.slug)
@@ -93,4 +103,43 @@ export async function list(opts: ListOptions): Promise<void> {
   });
 
   table(['id', 'slug', 'name', 'whatsapp', 'instagram', 'panel', 'miembros'], rows);
+}
+
+async function listPendingInvites(
+  admin: SupabaseClient,
+  db: SupabaseClient,
+  slug?: string,
+): Promise<void> {
+  const memberships = await listAllMemberships(db);
+  const businesses = await listBusinesses(db);
+  if (slug && !businesses.some((b) => b.slug === slug)) {
+    info(`No existe el negocio "${slug}"`);
+    return;
+  }
+  const users = await listAllUsers(admin);
+  const businessById = new Map(businesses.map((b) => [b.id, b]));
+  const businessIdByUserId = new Map(memberships.map((m) => [m.user_id, m.business_id]));
+
+  const rows = users
+    .filter((u) => Boolean(u.invited_at) && !u.email_confirmed_at)
+    .map((u) => {
+      const business = businessById.get(businessIdByUserId.get(u.id) ?? -1);
+      return {
+        email: u.email ?? u.id,
+        slug: business?.slug ?? '-',
+        invitedAt: u.invited_at ?? '-',
+        lastSignInAt: u.last_sign_in_at ?? '-',
+      };
+    })
+    .filter((row) => !slug || row.slug === slug)
+    .sort((a, b) => a.slug.localeCompare(b.slug) || a.email.localeCompare(b.email));
+
+  if (rows.length === 0) {
+    info('No hay invitaciones pendientes');
+    return;
+  }
+  table(
+    ['email', 'negocio', 'invited_at', 'last_sign_in_at'],
+    rows.map((row) => [row.email, row.slug, row.invitedAt, row.lastSignInAt]),
+  );
 }
