@@ -33,7 +33,7 @@ Todos los comandos se ejecutan desde la raíz del repo.
 
 ### 1. Backup de la base
 
-Sin backups automáticos ni PITR en free (README §22). El respaldo es **manual**: correr **mensualmente** y antes de cambios de esquema o de `delete-business`, con una copia fuera del proveedor (RPO 30 días).
+Sin backups automáticos ni PITR en free (docs/arquitectura.md §22). El respaldo es **manual**: correr **mensualmente** y antes de cambios de esquema o de `delete-business`, con una copia fuera del proveedor (RPO 30 días).
 
 ```bash
 npm run ops -- backup --out "<carpeta-fuera-del-repo>"
@@ -93,7 +93,7 @@ Solo se puede volver a un backup manual. Para el remoto se necesita `psql` (o ej
    select relname from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relrowsecurity order by relname;
    select policyname, cmd, roles from pg_policies where schemaname = 'public' order by tablename, policyname;
    ```
-8. **Nuevo proyecto:** actualizar `.env` con `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `PUBLIC_SUPABASE_URL` y `PUBLIC_SUPABASE_PUBLISHABLE_KEY` del proyecto restaurado; verificar con `npm run ops -- list` que apunte al ref nuevo y volver a buildear/redeployar los sitios y el panel (§10, README §21).
+8. **Nuevo proyecto:** actualizar `.env` con `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `PUBLIC_SUPABASE_URL` y `PUBLIC_SUPABASE_PUBLISHABLE_KEY` del proyecto restaurado; verificar con `npm run ops -- list` que apunte al ref nuevo y volver a buildear/redeployar los sitios y el panel (§10, docs/arquitectura.md §21).
 9. **Reconfigurar Auth en el proyecto nuevo:** el backup manual no incluye la configuración de Auth. En Authentication:
    - **URL Configuration:** Site URL `https://rapicarta-admin.pages.dev`; Redirect URLs `https://rapicarta-admin.pages.dev/accept-invite`, `http://localhost:4321/accept-invite`, `https://rapicarta-admin.pages.dev/reset-password` y `http://localhost:4321/reset-password`.
    - **SMTP:** configurar Maileroo (§3) para enviar invitaciones y recuperaciones a destinatarios fuera del team.
@@ -116,7 +116,7 @@ npm run ops -- provision --slug pizzeria-maria --name "Pizzeria Maria" --email m
 - Un usuario existente se reutiliza **sin enviar email**; si existe pero no confirmó, reenviarlo con `resend-invite` (§5).
 - Una membresía por usuario: si el email ya pertenece a **otro** negocio, `provision` falla con el slug actual antes de crear o actualizar el negocio destino y no envía email; si ya es miembro del negocio destino, actualiza el negocio y no envía email.
 - El slug es el identificador público y **no se renombra**; las invitaciones tienen rate limits en free.
-- Después del provision, fijar la URL del sitio que alimenta el QR del panel (README §17):
+- Después del provision, fijar la URL del sitio que alimenta el QR del panel (docs/arquitectura.md §17):
   `npm run ops -- update-business --slug pizzeria-maria --site-url https://pizzeriamaria.com`
 
 **Configuración del dashboard (una vez):**
@@ -191,7 +191,7 @@ npm run ops -- reset-password --email <email>
 
 - `npm run ops -- list` → inventario de negocios.
 - `supabase db push` → no debe detectar migraciones pendientes en estado estable.
-- Revisar advisors de seguridad (RLS) periódicamente (README §6).
+- Revisar advisors de seguridad (RLS) periódicamente (docs/arquitectura.md §6).
 - Sin error tracking ni herramientas de uptime (el cron de keep-alive no monitorea ni alerta: solo evita la pausa del free tier por inactividad).
 
 **Keep-alive (cron externo).** El proyecto free se pausa por inactividad; un job de cron-job.org hace `GET https://yfpwlcagoblbkvhtmmso.supabase.co/rest/v1/businesses?select=slug&limit=1` cada 13 minutos con las cabeceras `apikey` y `Authorization: Bearer` de la **publishable key** (jamás la secret; verificar que la clave configurada empiece con `sb_publishable_`). No es monitoreo: no alerta, solo evita la pausa. Si el proyecto aparece pausado, reactivarlo en el dashboard y revisar el último run del job. Verificación: "Run now" en cron-job.org → 200 y un array con un slug; o `curl` con la publishable key. El job no está versionado; si se pierde, recrearlo con estos datos.
@@ -203,7 +203,7 @@ Límites free (globales, compartidos): **500 MB de base** (límite duro: read-on
 1. Tamaño de base: `select pg_size_pretty(sum(pg_total_relation_size(c.oid))) from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public';` — umbral read-only: 500 MB.
 2. Egress y storage: Dashboard de Supabase → Usage (no hay API pública de egress en free).
 
-Escalera de acción: <60 % normal; 60–79 % observar; 80–89 % actuar (GC de huérfanos, re-compresión, avisar al negocio más pesado); ≥90 % avisar y optimizar (sin pausar altas ni subidas); si persiste, evaluar migrar de plan como último recurso (README §20).
+Escalera de acción: <60 % normal; 60–79 % observar; 80–89 % actuar (GC de huérfanos, re-compresión, avisar al negocio más pesado); ≥90 % avisar y optimizar (sin pausar altas ni subidas); si persiste, evaluar migrar de plan como último recurso (docs/arquitectura.md §20).
 
 ### 9. Negocio de desarrollo (demo)
 
@@ -293,7 +293,7 @@ Los `apps/site-*` se descubren por convención (workspace, proyecto `rapicarta-<
 Checklist del operador, una vez por mes (y antes de cambios de esquema):
 
 1. **Backup** (§1): `npm run ops -- backup --out <dir>`; verificar `manifest.json`. Storage queda fuera (riesgo aceptado).
-2. **Límites** (§8): tamaño de base + egress/storage en el dashboard; aplicar la escalera (README §20).
+2. **Límites** (§8): tamaño de base + egress/storage en el dashboard; aplicar la escalera (docs/arquitectura.md §20).
 3. **GC de huérfanos** (§6): `npm run ops -- gc-images` y, si corresponde, `--yes`.
 4. **Inventario**: `npm run ops -- list`.
 5. **Cobros del panel** (§14): `npm run ops -- list --panel-due`.
@@ -303,7 +303,7 @@ Checklist del operador, una vez por mes (y antes de cambios de esquema):
 
 ### 14. Cobro y vigencia del acceso al panel
 
-El sitio se cobra una vez; el acceso al panel, aparte, como servicio recurrente (mínimo 6 meses; README §20).
+El sitio se cobra una vez; el acceso al panel, aparte, como servicio recurrente (mínimo 6 meses; docs/arquitectura.md §20).
 
 ```bash
 # Fijar/renovar (rehabilita el panel); --until <fecha> para fecha exacta
@@ -323,4 +323,4 @@ npm run ops -- resume-panel  --slug <slug>
 
 - `SUPABASE_SECRET_KEY` (rol `service_role`): solo `ops` y este runbook; jamás en frontend, `PUBLIC_*` ni el repo.
 - `data.sql` y `users.json` contienen PII; no commitearlos, restringir su acceso y almacenarlos fuera del repo.
-- Nunca editar migraciones ya aplicadas; los cambios de esquema van por `supabase db push` (README §8).
+- Nunca editar migraciones ya aplicadas; los cambios de esquema van por `supabase db push` (docs/arquitectura.md §8).

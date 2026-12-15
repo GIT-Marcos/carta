@@ -24,7 +24,7 @@ Se usa **una única base de datos PostgreSQL** para todos los negocios, en lugar
   - El aislamiento está garantizado por el motor de datos, no por el cliente.
   - Multi-membresía futura (un usuario en varios negocios) queda abierta en el diseño.
 - Negativas / trade-offs:
-  - **RLS es un punto crítico**: cada policy es un punto de falla de aislamiento; exige revisión y testing (README §6).
+  - **RLS es un punto crítico**: cada policy es un punto de falla de aislamiento; exige revisión y testing (docs/arquitectura.md §6).
   - Los límites del plan gratuito (almacenamiento, egress) son **globales y compartidos** por todos los negocios (§20).
   - Sin backups automáticos ni PITR en plan gratuito; el respaldo es responsabilidad del operador (§22).
 

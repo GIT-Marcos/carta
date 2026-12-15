@@ -5,13 +5,13 @@ Los ADR documentan **decisiones de arquitectura significativas**: contexto, deci
 ## Cuándo escribir un ADR
 
 - Una decisión significativa, costosa de revertir o que afecta a todo el sistema (multi-tenant, seguridad, hosting, storage).
-- Una decisión **en revisión** (los pendientes de README §25, cuando se resuelvan).
+- Una decisión **en revisión** (los pendientes de docs/arquitectura.md §25, cuando se resuelvan).
 - Una decisión existente **cuando se revise o se toque** — no se fabrican ADRs retroactivos para decisiones ya estabilizadas que nadie va a cuestionar.
 
 ## Cuándo NO escribir un ADR
 
 - Detalles triviales, decisiones reversibles baratas o convenciones de estilo (eso va en AGENTS.md).
-- Pendientes sin decisión tomada (eso va en README §25 como `**POR DEFINIR**`).
+- Pendientes sin decisión tomada (eso va en docs/arquitectura.md §25 como `**POR DEFINIR**`).
 
 ## Proceso
 

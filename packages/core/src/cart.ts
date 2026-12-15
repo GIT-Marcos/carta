@@ -1,6 +1,6 @@
 // Carrito client-side: guarda SOLO referencias { kind, id, quantity, options }.
 // Precio, label y estado se resuelven del catálogo vigente vía resolveCart;
-// nunca se persisten precios (README §12).
+// nunca se persisten precios (docs/arquitectura.md §12).
 import type { Catalog, CatalogPromotion } from './catalog.ts';
 import { evaluatePromotion, indexCatalog, isCategoryUnavailable } from './catalog.ts';
 import type { OptionGroup, Presentation } from './types.ts';

@@ -1,4 +1,4 @@
-// Convención JS Date.getDay(): 0=domingo … 6=sábado (README §10).
+// Convención JS Date.getDay(): 0=domingo … 6=sábado (docs/arquitectura.md §10).
 export const DAY_LABELS: string[] = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
 // Orden de exhibición: lunes a domingo; el storage usa 0=domingo.

@@ -7,7 +7,7 @@ fecha: 2026-10-05
 
 ## Contexto
 
-El admin definía los tipos del catálogo localmente (`apps/admin/src/lib/types.ts`). Los sitios a medida necesitan los mismos tipos, además del formato de precio es-AR, el generador del mensaje de WhatsApp, los helpers de días (convención `Date.getDay()`, README §10) y la URL pública de Supabase Storage. Tener esa lógica duplicada entre apps genera divergencia. La checklist de arquitectura establece que lo compartido entre ≥2 apps vive en `packages/*`.
+El admin definía los tipos del catálogo localmente (`apps/admin/src/lib/types.ts`). Los sitios a medida necesitan los mismos tipos, además del formato de precio es-AR, el generador del mensaje de WhatsApp, los helpers de días (convención `Date.getDay()`, docs/arquitectura.md §10) y la URL pública de Supabase Storage. Tener esa lógica duplicada entre apps genera divergencia. La checklist de arquitectura establece que lo compartido entre ≥2 apps vive en `packages/*`.
 
 ## Decisión
 

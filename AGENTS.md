@@ -9,7 +9,7 @@
 - **Un solo desarrollador** (el operador). Sin equipo, sin reviewers humanos, sin CI, sin guardias.
 - Hoy opera **un negocio de prueba** (`negocio-demo`) y `demo-site`. Escala objetivo: **4 - 12 negocios**, no miles de usuarios ni tráfico masivo.
 - Infraestructura: **Supabase plan gratuito** (límite global compartido) y **Cloudflare Pages** estático. **Un solo ambiente**: se desarrolla contra el remoto; no hay staging.
-- Fuera de alcance por decisión (README §25): planes/tiers, pagos, analytics, error tracking, uptime tools, UI tests/E2E, backups automáticos.
+- Fuera de alcance por decisión (docs/arquitectura.md §25): planes/tiers, pagos, analytics, error tracking, uptime tools, UI tests/E2E, backups automáticos.
 
 **Regla de envergadura:** no diseñes para problemas que el proyecto no tiene. Alta disponibilidad, colas, cachés, feature flags, microservicios, orquestación, observabilidad empresarial, migraciones por fases, tests E2E… no corresponden salvo pedido explícito del desarrollador. Ante la duda, dimensioná para el objetico del proyecto.
 
@@ -54,15 +54,15 @@ supabase/         migraciones (fuente de verdad del esquema) y tests de RLS
 
 ## Convenciones no obvias
 
-- **Seguridad:** RLS es la frontera; el frontend no es confiable (README §6).
-- **Aislamiento:** todo dato cuelga de `business_id`; las FK compuestas impiden referencias cruzadas (README §8).
-- **Borrado:** físico e irreversible; visibilidad y venta por `is_active`/`is_available`; sin soft-delete (README §11).
-- **Validación:** el frontend es solo UX; la integridad la garantiza la DB (README §16).
+- **Seguridad:** RLS es la frontera; el frontend no es confiable (docs/arquitectura.md §6).
+- **Aislamiento:** todo dato cuelga de `business_id`; las FK compuestas impiden referencias cruzadas (docs/arquitectura.md §8).
+- **Borrado:** físico e irreversible; visibilidad y venta por `is_active`/`is_available`; sin soft-delete (docs/arquitectura.md §11).
+- **Validación:** el frontend es solo UX; la integridad la garantiza la DB (docs/arquitectura.md §16).
 - **Imports:** `@/*` → `src/*` dentro de cada app (para cruzar directorios en `src`); `./` mismo directorio; lo compartido por paquete (`@carta/core`, `@carta/ui`), nunca alias hacia `packages/*`; `ops/` es Node ESM con relativos `.js`. La dirección es solo apps→packages (`packages/*` nunca importa de `apps/*` ni de `ops/*`); se verifica en `check` con `rootDir` en `packages/*/tsconfig.json`.
-- **Imágenes:** producto = `full` (ruta en la DB; se usa en el detalle) + `card` derivada `...-card.<ext>` (tarjetas y promociones, con fallback a `full`); el logo es una imagen única ≤ 512 px, sin card; `gc-images` protege y limpia ambas variantes del producto (README §18).
-- **Estilos:** CSS nativo, BEM, tokens (`--color-*`, `--space-*`), `@layer base, tokens, components, utilities`; `<style>` scoped en `.astro` (README §14). Sin frameworks de estilos.
+- **Imágenes:** producto = `full` (ruta en la DB; se usa en el detalle) + `card` derivada `...-card.<ext>` (tarjetas y promociones, con fallback a `full`); el logo es una imagen única ≤ 512 px, sin card; `gc-images` protege y limpia ambas variantes del producto (docs/arquitectura.md §18).
+- **Estilos:** CSS nativo, BEM, tokens (`--color-*`, `--space-*`), `@layer base, tokens, components, utilities`; `<style>` scoped en `.astro` (docs/arquitectura.md §14). Sin frameworks de estilos.
 - **React/Svelte/Vue** solo si una UI concreta lo justifica.
-- **Sitios públicos:** el negocio es una constante de build (`businessSlug` en `src/data/site.ts`); el catálogo se lee en runtime desde el navegador con la publishable key y RLS (README §13, ADR 0006). El slug no se renombra; excepción: el demo `negocio-demo`, que no tiene URLs públicas que preservar.
+- **Sitios públicos:** el negocio es una constante de build (`businessSlug` en `src/data/site.ts`); el catálogo se lee en runtime desde el navegador con la publishable key y RLS (docs/arquitectura.md §13, ADR 0006). El slug no se renombra; excepción: el demo `negocio-demo`, que no tiene URLs públicas que preservar.
 - **Migraciones:** regla fase-dependiente. **Desarrollo (fase actual):** existe **una sola** migración (`supabase/migrations/20260925173317_init.sql`) y puede editarse (espejo del esquema); los cambios se agregan a ese archivo, no se crean migraciones nuevas. Solo el desarrollador aplica; al remoto va por SQL ad-hoc (MCP) o con `supabase migration repair --status reverted 20260925173317` + `supabase db push` (re-aplica TODO el archivo; asumir tolerancia de re-ejecución en dev). **Advertencia:** una vez registrado el push, una init editada exige ese ritual de re-aplicación. **Producción:** la init se congela definitivamente; todo cambio nuevo va en migraciones incrementales (`supabase migration new`), push incremental y `db pull` para capturar cambios hechos por dashboard/MCP. Antes de cada `db push` al remoto: backup reglamentario (`npm run ops -- backup`).
 
 ## Proceso de trabajo
@@ -145,7 +145,8 @@ CLI en `ops/`, desde la raíz: `provision`, `add-member`, `resend-invite`, `remo
 
 ## Documentación
 
-- `README.md` — estado actual y decisiones de arquitectura.
+- `README.md` — punto de entrada humano (qué es, quién lo usa, stack, estructura, quick start y mapa de documentación).
+- `docs/arquitectura.md` — decisiones de arquitectura (secciones §1–§25).
 - `docs/adr/` — decisiones con contexto, consecuencias y alternativas.
 - `docs/plans/` — briefs y planes de features riesgosas (se borran al cerrar).
 - `ops/README.md` — runbook operativo (backups, negocios, GC, límites, deploy).

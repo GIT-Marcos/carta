@@ -7,7 +7,7 @@ fecha: 2026-11-13
 
 ## Contexto
 
-El código es un activo comercial (sitios a medida como servicio, README §20), pero el desarrollador decidió liberarlo como open source. Sin archivo de licencia, el default legal es "todos los derechos reservados" (Ley 11.723): el derecho nace con la creación, pero queda ambiguo si el repo se comparte (colaborador futuro, demo, backup externo) o se publica. Restricciones: titular único (Marcos), sin contribuidores externos, dependencias todas permissivas (MIT/ISC/CC0/Apache-2.0, verificadas en `node_modules`) — ninguna bloquea la licencia elegida.
+El código es un activo comercial (sitios a medida como servicio, docs/arquitectura.md §20), pero el desarrollador decidió liberarlo como open source. Sin archivo de licencia, el default legal es "todos los derechos reservados" (Ley 11.723): el derecho nace con la creación, pero queda ambiguo si el repo se comparte (colaborador futuro, demo, backup externo) o se publica. Restricciones: titular único (Marcos), sin contribuidores externos, dependencias todas permissivas (MIT/ISC/CC0/Apache-2.0, verificadas en `node_modules`) — ninguna bloquea la licencia elegida.
 
 ## Decisión
 

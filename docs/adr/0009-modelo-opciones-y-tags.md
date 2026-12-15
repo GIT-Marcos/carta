@@ -20,7 +20,7 @@ El catálogo se diseñó con forma de e-commerce: `productos → presentaciones`
 
 Se descarta el término de industria *variant*: el lenguaje del negocio y la UI usan «presentación»; queda solo como referencia.
 - **No se agrega** una presentación "única" automática: el negocio carga la presentación a mano (coherente con "todo ítem tiene ≥1 presentación").
-- El corte/estado se rige por lo ya existente: los grupos/opciones solo tienen `is_active` (no `is_available`) y las escrituras pasan por RLS (membresía + `panel_access_enabled`, README §6).
+- El corte/estado se rige por lo ya existente: los grupos/opciones solo tienen `is_active` (no `is_available`) y las escrituras pasan por RLS (membresía + `panel_access_enabled`, docs/arquitectura.md §6).
 
 ## Consecuencias
 
