@@ -70,12 +70,6 @@
         (var(--catalog-columns) + 1) * var(--space-4)
     );
 
-    /* Vista lista: tope de la columna de tags a la derecha de la card. El
-       track auto del grid de card respeta este max-width (la contribución
-       max-content del ítem queda clampeada) y el contenido envuelve; sin
-       tags la columna colapsa (auto → 0). */
-    --catalog-list-tags-max: 14rem;
-
     /* Target de toque (Apple HIG): 44px con root 16px */
     --tap-target: 2.75rem;
     --fab-size: 3.5rem; /* 56px */

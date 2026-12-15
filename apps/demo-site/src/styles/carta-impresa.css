@@ -232,6 +232,20 @@
     border-bottom-color: var(--color-text-muted);
   }
 
+  /* Legibilidad del renglón: las presentaciones son el cuerpo de lectura en
+     lista y sans 400 a 0.875rem se percibe flaco sobre el papel sin caja —
+     suben a 600. En grilla no aplica (comparten la card con más contexto).
+     system-ui en Windows = Segoe UI, sin peso 500: 600 es el primer peso
+     real disponible. El precio sube a 700 junto al label para conservar el
+     contraste precio > texto en la fila. */
+  .catalog--list .presentations__item {
+    font-weight: 600;
+  }
+
+  .catalog--list .presentations__item .card__price {
+    font-weight: 700;
+  }
+
   /* El filete bajo la descripción es borde de caja: en renglón no aplica
      (en lista solo la promo muestra descripción). */
   .catalog--list .card__description-wrap {

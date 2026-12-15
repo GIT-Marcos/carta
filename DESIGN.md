@@ -76,11 +76,17 @@ foot son obligatorios, el resto opcional):
    sin mayúsculas de sello).
 3. **Descripción** `.card__description--clamp` (clamp 2; la completitud es
    del detalle).
-4. **Tags** `.tags`: dietarios y alérgenos nunca se mezclan en la misma
-   fila. Dietarios `.tag` = descubrimiento: chip relleno, borde dashed
-   suave, muted. Alérgenos `.tag--allergen` = seguridad: outline sólido
-   en tinta, sello `radius-sm`, peso 600, bajo el label `.tags__label`
-   "Contiene:" con icono de alerta (aria-hidden). Cada chip renderiza un icono
+4. **Tags** `.tags`: una sola fila — dietarios, label `.tags__label`
+   "Contiene:" (con icono de alerta, aria-hidden) inline entre los grupos y
+   alérgenos (orden del DOM); envuelve a segunda línea solo cuando no entra
+   (fallback: la información de seguridad nunca se oculta ni trunca).
+   Revocado 2026-12-15: la separación por filas entre grupos ("nunca en la
+   misma fila") — el label inline delimita igual y la fila única densifica
+   card y vista lista. El diálogo de filtros (`.chips`) conserva sus grupos
+   en filas: es formulario de selección, no catálogo. Dietarios `.tag` =
+   descubrimiento: chip relleno, borde dashed suave, muted. Alérgenos
+   `.tag--allergen` = seguridad: outline sólido en tinta, sello `radius-sm`,
+   peso 600. Cada chip renderiza un icono
    `aria-hidden` y el label completo (`dietaryTagLabel`/`allergenLabel`)
    permanece en el DOM dentro de `.visually-hidden`: el texto carga la
    semántica (WCAG 1.1.1). El mapeo tag→icono vive en `tagIcons`

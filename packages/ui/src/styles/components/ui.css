@@ -607,7 +607,9 @@
     gap: var(--space-2);
   }
 
-  /* Fila propia dentro del flex-wrap (espejo de .tags__label). */
+  /* Fila propia dentro del flex-wrap: el diálogo es formulario de selección,
+     no catálogo — a diferencia de .tags__label, acá los grupos del
+     formulario conservan fila propia. */
   .chips__label {
     flex-basis: 100%;
     font-weight: 600;
@@ -1181,11 +1183,15 @@
   }
 
   .tags__label {
-    /* Parte la fila: dietarios arriba, alérgenos (con su label) abajo. */
+    /* Inline entre los grupos en una sola fila: dietarios → "Contiene:" →
+       alérgenos (orden del DOM); el wrap es el fallback cuando la fila no
+       entra. Revoca la regla "nunca en la misma fila" (DESIGN.md, nota
+       fechada 2026-12-15). El diálogo de filtros (.chips__label) conserva
+       fila propia: es formulario de selección, no catálogo. */
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
-    flex-basis: 100%;
+    flex-basis: auto;
     align-self: center;
     color: var(--color-text);
     font-size: var(--font-size-sm);
@@ -1686,32 +1692,15 @@
     display: none;
   }
 
-  /* Tags a la derecha: bloque de chips en flujo horizontal con wrap (nunca
-     uno por línea), top-alineado con el nombre (comparten fila 1); los
-     renglones de presentaciones/precios corren full-width debajo. El track
-     auto colapsa a 0 sin tags (la card no reserva columna) y el max-width
-     con token hace envolver cuando el contenido excede el cap (sin
-     comprimir el nombre). column-gap 0 evita el hueco fantasma y el
-     padding-inline-start del bloque separa del nombre. Los grupos siguen
-     separados: el flex-basis:100% base del label parte la fila, así los
-     dietarios van arriba y los alérgenos arrancan en línea propia bajo
-     "Contiene:" (regla de .tags en DESIGN.md). */
-  .catalog--list .card {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--space-1) 0;
-  }
-
-  .catalog--list .card__name {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  /* La estrella "Recomendado de la casa" es hija del h3 del nombre y en
-     grilla flota sobre la foto (.card .card__recommended, arriba). En lista
-     no hay foto: vuelve al flujo inline, a la derecha del nombre y sin
-     caja — la señal no compite con la columna de tags. El icono conserva
-     su tamaño propio (1.25rem) y la card entera sigue siendo el hit-area. */
+  /* Único modo propio de lista en la card: la estrella. La card conserva la
+     pila natural de la base (flex column: nombre → tags → pie) y la fila de
+     tags es full-width bajo el nombre — el modo no agrega geometría: la
+     ronda 3 revocó la columna derecha, su cap (--catalog-list-tags-max) y
+     el fold ≤31rem. La estrella "Recomendado de la casa" es hija del h3 del
+     nombre y en grilla flota sobre la foto (.card .card__recommended,
+     arriba); en lista no hay foto: vuelve al flujo inline, a la derecha del
+     nombre y sin caja. El icono conserva su tamaño propio (1.25rem) y la
+     card entera sigue siendo el hit-area. */
   .catalog--list .card .card__recommended {
     position: static;
     display: inline-flex;
@@ -1721,40 +1710,5 @@
     margin: 0 0 0 var(--space-1);
     border: 0;
     background: none;
-  }
-
-  .catalog--list .tags {
-    grid-column: 2;
-    grid-row: 1;
-    align-items: flex-start;
-    max-width: var(--catalog-list-tags-max);
-    padding-inline-start: var(--space-3);
-  }
-
-  /* Descripción de promo (visible en lista) y pie de precios: full-width. */
-  .catalog--list .card__description-wrap,
-  .catalog--list .card__foot {
-    grid-column: 1 / -1;
-  }
-
-  /* ≤31rem (umbral de --catalog-card-min): la card en lista pasa a columna
-     única — nombre, tags full-width envueltos y precios debajo; la columna
-     derecha no entra en ancho angosto. Sin grid-row explícito el
-     auto-placement respeta el orden del DOM (name → tags → foot). */
-  @media (max-width: 31rem) {
-    .catalog--list .card {
-      grid-template-columns: 1fr;
-    }
-
-    .catalog--list .card__name {
-      grid-row: auto;
-    }
-
-    .catalog--list .tags {
-      grid-column: 1;
-      grid-row: auto;
-      max-width: none;
-      padding-inline-start: 0;
-    }
   }
 }
