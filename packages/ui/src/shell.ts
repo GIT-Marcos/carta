@@ -125,7 +125,7 @@ export function renderShell(business: Business, options: ShellOptions): void {
       h(
         'a',
         {
-          href: 'https://github.com/GIT-Marcos',
+          href: 'https://marcos-portfolio-dev.vercel.app/',
           target: '_blank',
           rel: 'noopener',
         },
