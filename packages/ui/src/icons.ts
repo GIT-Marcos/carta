@@ -87,6 +87,8 @@ export {
   Info as info,
   CircleHelp as help,
   Star as star,
+  LayoutGrid as layoutGrid,
+  List as list,
 } from '@lucide/icons';
 
 // Tags dietarios y alérgenos (Lucide, ISC).

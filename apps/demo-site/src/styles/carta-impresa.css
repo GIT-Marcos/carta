@@ -198,4 +198,43 @@
   .catalog-index__tab:hover {
     color: var(--color-primary-hover);
   }
+
+  /* Vista lista (toggle de plataforma) como renglón de carta: la card pierde
+     la caja — sin borde tinta, fondo ni radius. La serif en nombres y los
+     leaders punteados nombre–precio ya son reglas globales de esta identidad
+     (.card__name y .presentations__label::after, arriba): aplican igual en
+     lista porque el DOM es el mismo. */
+  .catalog--list .card {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  /* Separador de imprenta entre renglones (ronda 1 los dejaba pegados: el
+     aire solo era el gap de la grilla, sin línea que marque el corte).
+     Solid 1px en tinta suave, distinto del punteado de los leaders; el
+     longhand posterior gana al border:0 de la regla anterior. Sobre los
+     hovers la línea queda estable porque el hover de plataforma
+     (.card:has(.card__action:not(:disabled):hover)) usa el mismo token
+     --color-text-muted: si ese token cambia en ui.css, revisar acá. */
+  .catalog--list .card + .card {
+    border-block-start: 1px solid var(--color-text-muted);
+    padding-block-start: var(--space-3);
+  }
+
+  /* Leaders visibles sobre el papel (ronda 1: casi invisibles). Causa: el
+     leader global usa --color-border, que acá es el color del FONDO de
+     página (body, arriba) y en grilla lo contrastaba la caja pergamino de
+     la card; en lista, sin caja, quedaba camuflado. Tinta suave en lista
+     (excepción de paleta asentada en el brief; en grilla sigue Filete). */
+  .catalog--list .presentations__label::after {
+    border-bottom-color: var(--color-text-muted);
+  }
+
+  /* El filete bajo la descripción es borde de caja: en renglón no aplica
+     (en lista solo la promo muestra descripción). */
+  .catalog--list .card__description-wrap {
+    border-bottom: 0;
+  }
 }

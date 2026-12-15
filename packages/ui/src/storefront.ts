@@ -48,6 +48,7 @@ import type { CartDrawerHandlers, CartDrawerView } from './cart-drawer';
 import { mountCatalogIndex } from './catalog-index';
 import type { CatalogIndexController } from './catalog-index';
 import { mountCatalogFilters, NO_MATCHES_MESSAGE } from './catalog-filters';
+import { mountCatalogViewToggle } from './catalog-view';
 import { openProductDetail } from './product-detail';
 import { renderCatalog } from './render-catalog';
 import type { RenderOptions } from './render-catalog';
@@ -217,6 +218,7 @@ export async function bootstrapStorefront(config: StorefrontConfig): Promise<voi
       index?.setVisible(!result.active);
     };
     mountCatalogFilters(catalogEl, catalog, renderResults);
+    mountCatalogViewToggle(catalogEl);
 
     // El catálogo es un snapshot de la página: después de esta limpieza no puede
     // haber nuevos descartes dentro del listener. Por eso setItems se llama una sola vez, acá.

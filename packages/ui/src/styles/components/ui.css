@@ -1616,4 +1616,145 @@
       min-width: var(--tap-target);
     }
   }
+
+  /* Grupo de vista (grilla ⇄ lista): control segmentado con aria-pressed por
+     botón. Estado por relleno y no solo color (WCAG 1.4.1); nombres accesibles
+     en texto visualmente oculto (botones icon-only); --tap-target por botón.
+     Neutro: solo tokens existentes, sin identidad de ningún sitio. */
+  .catalog-view {
+    display: inline-flex;
+    flex: none;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+  }
+
+  .catalog-view__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--tap-target);
+    min-height: var(--tap-target);
+    padding: 0 var(--space-2);
+    border: 0;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .catalog-view__button + .catalog-view__button {
+    border-inline-start: 1px solid var(--color-border);
+  }
+
+  .catalog-view__button[aria-pressed='true'] {
+    background: var(--color-primary);
+    color: var(--color-primary-text);
+  }
+
+  .catalog-view__button[aria-pressed='false']:hover {
+    background: var(--color-surface);
+  }
+
+  /* El contenedor recorta el radio del segmento: el foco se dibuja hacia
+     adentro para no ser recortado. */
+  .catalog-view__button:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+  }
+
+  /* Vista lista (.catalog--list, alterna el toggle de vista): modo CSS sobre
+     el mismo DOM — el re-render de filtros reconstruye los resultados, no la
+     clase. Sin imágenes: el <img loading="lazy"> oculto con display:none no
+     descarga; al volver a grilla carga al entrar al viewport. El skeleton
+     replica la grilla y no se adapta (desaparece antes de que exista el
+     toggle). Todos los selectores parten de .catalog--list: la vista grilla
+     no cambia (geometría congelada). */
+  .catalog--list .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .catalog--list .card__image {
+    display: none;
+  }
+
+  /* Descripción del producto oculta en lista, misma regla :has() del
+     breakpoint ≤31rem aplicada sin media query: la completitud vive en el
+     dialog de detalle. La de promo (sin clamp, sin dialog) sigue visible.
+     Alérgenos/dietas no se ocultan (información de seguridad). */
+  .catalog--list .card__description-wrap:has(.card__description--clamp) {
+    display: none;
+  }
+
+  /* Tags a la derecha: bloque de chips en flujo horizontal con wrap (nunca
+     uno por línea), top-alineado con el nombre (comparten fila 1); los
+     renglones de presentaciones/precios corren full-width debajo. El track
+     auto colapsa a 0 sin tags (la card no reserva columna) y el max-width
+     con token hace envolver cuando el contenido excede el cap (sin
+     comprimir el nombre). column-gap 0 evita el hueco fantasma y el
+     padding-inline-start del bloque separa del nombre. Los grupos siguen
+     separados: el flex-basis:100% base del label parte la fila, así los
+     dietarios van arriba y los alérgenos arrancan en línea propia bajo
+     "Contiene:" (regla de .tags en DESIGN.md). */
+  .catalog--list .card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-1) 0;
+  }
+
+  .catalog--list .card__name {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  /* La estrella "Recomendado de la casa" es hija del h3 del nombre y en
+     grilla flota sobre la foto (.card .card__recommended, arriba). En lista
+     no hay foto: vuelve al flujo inline, a la derecha del nombre y sin
+     caja — la señal no compite con la columna de tags. El icono conserva
+     su tamaño propio (1.25rem) y la card entera sigue siendo el hit-area. */
+  .catalog--list .card .card__recommended {
+    position: static;
+    display: inline-flex;
+    align-items: center;
+    width: auto;
+    height: auto;
+    margin: 0 0 0 var(--space-1);
+    border: 0;
+    background: none;
+  }
+
+  .catalog--list .tags {
+    grid-column: 2;
+    grid-row: 1;
+    align-items: flex-start;
+    max-width: var(--catalog-list-tags-max);
+    padding-inline-start: var(--space-3);
+  }
+
+  /* Descripción de promo (visible en lista) y pie de precios: full-width. */
+  .catalog--list .card__description-wrap,
+  .catalog--list .card__foot {
+    grid-column: 1 / -1;
+  }
+
+  /* ≤31rem (umbral de --catalog-card-min): la card en lista pasa a columna
+     única — nombre, tags full-width envueltos y precios debajo; la columna
+     derecha no entra en ancho angosto. Sin grid-row explícito el
+     auto-placement respeta el orden del DOM (name → tags → foot). */
+  @media (max-width: 31rem) {
+    .catalog--list .card {
+      grid-template-columns: 1fr;
+    }
+
+    .catalog--list .card__name {
+      grid-row: auto;
+    }
+
+    .catalog--list .tags {
+      grid-column: 1;
+      grid-row: auto;
+      max-width: none;
+      padding-inline-start: 0;
+    }
+  }
 }
