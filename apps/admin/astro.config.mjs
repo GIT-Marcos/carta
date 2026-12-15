@@ -27,7 +27,7 @@ export default defineConfig({
     csp: {
       directives: [
         `default-src 'self'`,
-        `img-src 'self' ${supabaseOrigin} data:`,
+        `img-src 'self' ${supabaseOrigin} data: blob:`,
         `connect-src 'self' ${supabaseOrigin} data:`,
       ],
     },
