@@ -24,6 +24,8 @@ Los tokens viven en `src/styles/tokens.css` (únicos lugares con hex; los compon
 | `--color-on-ink` | `#f7f2e8` | Texto principal sobre tinta |
 | `--color-on-ink-muted` | `#cfc7b9` | Texto secundario y filetes sobre tinta |
 | `--color-focus-on-ink` | `#9db9ff` | Foco visible en fondos tinta |
+| `--color-tertiary` | `#a63054` | Terciario frambuesa sobre papel (uso editorial acotado) |
+| `--color-tertiary-on-ink` | `#f0a8bd` | Frambuesa clara sobre tinta: solo “carta digital” del H1 y “Ahorrás $15.000”/marca de fila de 12 meses en Precio; nunca en botones, links, títulos de sección ni fondos |
 
 ## Tipografía
 
@@ -31,7 +33,9 @@ Los tokens viven en `src/styles/tokens.css` (únicos lugares con hex; los compon
   `public/fonts/newsreader-latin-wght-normal.woff2` (SIL Open Font License 1.1, texto en
   `public/fonts/OFL.txt`, copyright The Newsreader Project Authors). Solo en `h1`, `h2`, `h3` y
   números de pasos; pesos 500–700 (sin 800); fallback `'Iowan Old Style', 'Palatino Linotype',
-  Palatino, Georgia, 'Times New Roman', serif`. Sin itálica.
+  Palatino, Georgia, 'Times New Roman', serif`. Itálica self-hosted en
+  `public/fonts/newsreader-latin-wght-italic.woff2`, permitida solo en “carta digital” del hero
+  (sin otras itálicas).
 - **Sans del sistema:** cuerpo, botones, labels, precios y UI. Precios con
   `font-variant-numeric: tabular-nums`. Wordmark "RapiCarta" y tagline en sans.
 - **Escala:** hero `clamp(2.75rem, 6vw, 4.5rem)` / `line-height: 1.02` /
@@ -43,14 +47,26 @@ Los tokens viven en `src/styles/tokens.css` (únicos lugares con hex; los compon
 
 - Esquinas rectas o radio máximo `2px` (`--radius-sm`); botones rectangulares sin pill.
 - Sin `box-shadow` en ningún componente.
+- Header sticky sin sombra, con altura `--header-height` (3.5rem mobile / 4.25rem ≥48rem);
+  offset de anclas `var(--header-height)` (la sección arranca justo debajo del header, sin hueco).
+  En mobile, una fila, tagline oculta y nav con scroll horizontal interno sin scroll de página a
+  320.
 - Filetes de 1px, doble filete y leaders punteados (`border-bottom: dotted`) en precio y listas.
+- Precio en hoja vertical centrada; los importes se publican como precios finales, sin leyendas
+  impositivas.
+- Botón volver arriba cuadrado de 44×44, radio 2 px, fijo abajo-izquierda con safe-area; aparece
+  tras 1.5 pantallas, scroll suave salvo reduced motion y foco al H1. Regla `[hidden] { display:
+  none; }`.
 - Sin tarjetas contenedoras con borde + radio + sombra.
 
 ## Ritmo de secciones
 
 - Hero sobre tinta → secciones papel/superficie alternadas con banda tinta en Precio → CTA
   final y footer en tinta.
-- Densidad variable: secciones amplias (`--space-20`) vs. bandas compactas (`--space-12`).
+- Secciones en `--space-16` (4rem), `--space-12` (3rem) o `--space-10` (2.5rem) según jerarquía.
+- Encabezado→contenido `margin-bottom` ≤2rem (`--space-8`); gaps principales un escalón menos.
+- Footer `--space-5` + reserva inferior del back-to-top; tipografía/interlineado/targets de 44 px
+  intactos.
 - Container `72rem`; composiciones asimétricas y encabezados alineados a la izquierda (sin
   títulos centrados sistemáticamente). Un solo gesto fuerte por sección.
 
@@ -63,10 +79,13 @@ Los tokens viven en `src/styles/tokens.css` (únicos lugares con hex; los compon
 ## Anti-patrones
 
 - Sin eyebrows ni labels sustitutos en mayúsculas.
-- Sin palabra resaltada en el H1 (ni color, ni itálica, ni subrayado, ni marcador).
+- Solo el resaltado editorial definido (“carta digital” en itálica + terciario); ninguna otra
+  palabra/frase resaltada.
 - Sin tarjetas uniformes con borde + radio + sombra ni grillas de cards iguales.
 - Sin pills, sombras difusas ni gradientes decorativos.
-- Sin grises fríos, sin vino ni dorado.
+- Sin grises fríos, sin vino ni dorado; terciario frambuesa solo como acento editorial en los 2
+  usos definidos.
 - Sin mención visible a analytics/estadísticas.
-- Sin JS, animaciones de librería ni fuentes remotas/CDN/iconos externos.
+- JS mínimo permitido solo para back-to-top (sin librerías ni is:inline); sin animaciones de
+  librería ni fuentes remotas/CDN/iconos externos.
 - Sin nombrar proveedores en el texto visible.

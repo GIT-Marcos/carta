@@ -36,21 +36,26 @@ import { navLinks, siteMeta } from '@/data/landing';
 
 <style>
   .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    height: var(--header-height);
     border-bottom: 1px solid var(--color-border);
     background-color: var(--color-bg);
   }
 
   .site-header__inner {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3) var(--space-6);
-    padding-block: var(--space-3);
+    height: 100%;
   }
 
   .site-header__brand {
     display: inline-flex;
+    flex: 0 0 auto;
     align-items: center;
     gap: var(--space-3);
     min-height: var(--tap-target);
@@ -76,13 +81,19 @@ import { navLinks, siteMeta } from '@/data/landing';
   }
 
   .site-header__tagline {
+    display: none;
     font-size: var(--font-size-sm);
     color: var(--color-text-muted);
   }
 
+  .site-header__nav {
+    min-width: 0;
+    overflow-x: auto;
+  }
+
   .site-header__nav-list {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     gap: var(--space-1);
     margin: 0;
@@ -105,5 +116,11 @@ import { navLinks, siteMeta } from '@/data/landing';
   .site-header__nav-link:hover {
     color: var(--color-text);
     background-color: var(--color-surface);
+  }
+
+  @media (min-width: 48rem) {
+    .site-header__tagline {
+      display: block;
+    }
   }
 </style>

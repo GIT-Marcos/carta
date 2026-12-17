@@ -1,0 +1,58 @@
+<button class="back-to-top" type="button" aria-label="Volver arriba" hidden>
+  <svg
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <path d="M12 19V5"></path>
+    <path d="M5 12l7-7 7 7"></path>
+  </svg>
+</button>
+
+<script>
+  import '@/scripts/scroll-top';
+</script>
+
+<style>
+  .back-to-top {
+    position: fixed;
+    left: calc(var(--space-4) + env(safe-area-inset-left, 0px));
+    bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+    z-index: 20;
+    width: var(--tap-target);
+    height: var(--tap-target);
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-bg);
+    color: var(--color-ink);
+    cursor: pointer;
+  }
+
+  .back-to-top:hover {
+    border-color: var(--color-ink);
+  }
+
+  .back-to-top:active {
+    transform: translateY(1px);
+  }
+
+  .back-to-top:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .back-to-top[hidden] {
+    display: none;
+  }
+</style>

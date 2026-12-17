@@ -36,14 +36,14 @@ import { panelFeatures, panelShot } from '@/data/landing';
 
 <style>
   .panel {
-    padding-block: var(--space-20);
+    padding-block: var(--space-16);
     background-color: var(--color-surface);
   }
 
   .panel__inner {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-8);
+    gap: var(--space-6);
     align-items: start;
   }
 
@@ -120,7 +120,7 @@ import { panelFeatures, panelShot } from '@/data/landing';
   @media (min-width: 64rem) {
     .panel__inner {
       grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-      gap: var(--space-12);
+      gap: var(--space-10);
     }
   }
 </style>

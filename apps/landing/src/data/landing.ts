@@ -122,20 +122,31 @@ export const scope: readonly string[] = [
   '1–2 usuarios de panel',
 ];
 
+export interface PanelBlock {
+  months: number;
+  price: string;
+  total: string;
+  note?: string;
+  saving?: string;
+}
+
 export const pricing = {
   siteFrom: '$50.000',
   panelMonthly: '$5.000/mes',
   panelMinMonths: 6,
-  panel6: '$30.000',
-  panel12: '$45.000',
-  panel12Equivalent: '$3.750/mes',
-  combos: [
-    { label: 'Sitio + panel 6 meses', total: '$80.000' },
-    { label: 'Sitio + panel 12 meses', total: '$95.000' },
-  ],
+  panelBlocks: [
+    { months: 6, price: '$30.000', total: '$80.000' },
+    {
+      months: 12,
+      price: '$45.000',
+      total: '$95.000',
+      note: 'Equivale a $3.750/mes',
+      saving: 'Ahorrás $15.000',
+    },
+  ] as readonly PanelBlock[],
   payment: 'Pago 50% al aprobar y 50% al publicar.',
-  note: 'Precios de referencia con IVA incluido. El alcance final se cotiza según lo que elija tu negocio.',
-} as const;
+  note: 'Precios de referencia. El alcance final se cotiza según lo que elija tu negocio.',
+};
 
 export const limits: readonly string[] = [
   'No es un sistema de pedidos ni de pagos online.',

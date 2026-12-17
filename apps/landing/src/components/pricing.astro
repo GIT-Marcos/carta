@@ -1,5 +1,5 @@
 ---
-import { pricing } from '@/data/landing';
+import { links, pricing } from '@/data/landing';
 ---
 
 <section id="precio" class="pricing" aria-labelledby="precio-title">
@@ -18,31 +18,26 @@ import { pricing } from '@/data/landing';
         <p class="pricing__lead-text">
           Tu sitio web con la carta digital, listo para compartir con tus clientes.
         </p>
+        <a class="pricing__scope-link" href="#como-funciona">Ver alcance y tiempos</a>
       </div>
       <div class="pricing__panel">
         <h3 class="pricing__subtitle">Panel opcional</h3>
         <p class="pricing__panel-price">{pricing.panelMonthly}</p>
-        <p class="pricing__panel-text">Mínimo {pricing.panelMinMonths} meses, pagado en bloques:</p>
+        <p class="pricing__panel-text">
+          Mínimo {pricing.panelMinMonths} meses, se paga en bloques:
+        </p>
         <ul class="pricing__blocks">
-          <li class="pricing__block">
-            <span class="pricing__block-label">{pricing.panelMinMonths} meses</span>
-            <span class="pricing__block-price">{pricing.panel6}</span>
-          </li>
-          <li class="pricing__block">
-            <span class="pricing__block-label">12 meses</span>
-            <span class="pricing__block-price">{pricing.panel12}</span>
-            <span class="pricing__block-note">equivale a {pricing.panel12Equivalent}</span>
-          </li>
-        </ul>
-      </div>
-      <div class="pricing__combos">
-        <h3 class="pricing__subtitle">Ejemplos</h3>
-        <ul class="pricing__combo-list">
           {
-            pricing.combos.map((combo) => (
-              <li class="pricing__combo">
-                <span class="pricing__combo-label">{combo.label}</span>
-                <span class="pricing__combo-total">{combo.total}</span>
+            pricing.panelBlocks.map((block) => (
+              <li class="pricing__block">
+                <div class="pricing__block-row">
+                  <span class="pricing__block-label">{block.months} meses</span>
+                  <span class="pricing__block-leader" aria-hidden="true" />
+                  <span class="pricing__block-price">{block.price}</span>
+                </div>
+                <p class="pricing__block-total">Total con sitio: {block.total}</p>
+                {block.note && <p class="pricing__block-note">{block.note}</p>}
+                {block.saving && <p class="pricing__block-saving">{block.saving}</p>}
               </li>
             ))
           }
@@ -51,7 +46,14 @@ import { pricing } from '@/data/landing';
       <div class="pricing__terms">
         <p class="pricing__payment">{pricing.payment}</p>
         <p class="pricing__note">{pricing.note}</p>
-        <p class="pricing__stamp">IVA incluido</p>
+        <a
+          class="button button--primary"
+          href={links.whatsapp}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Pedir propuesta por WhatsApp
+        </a>
       </div>
     </div>
   </div>
@@ -59,14 +61,14 @@ import { pricing } from '@/data/landing';
 
 <style>
   .pricing {
-    padding-block: var(--space-20);
+    padding-block: var(--space-16);
     background-color: var(--color-ink);
     color: var(--color-on-ink);
   }
 
   .pricing__head {
     max-width: 44rem;
-    margin-bottom: var(--space-10);
+    margin-bottom: var(--space-8);
   }
 
   .pricing__title {
@@ -84,10 +86,11 @@ import { pricing } from '@/data/landing';
   }
 
   .pricing__sheet {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
     gap: var(--space-8);
-    max-width: 64rem;
+    max-width: 58rem;
+    margin-inline: auto;
     padding-top: var(--space-8);
     border-top: 3px double var(--color-on-ink-muted);
   }
@@ -135,8 +138,19 @@ import { pricing } from '@/data/landing';
     overflow-wrap: anywhere;
   }
 
+  .pricing__scope-link {
+    display: inline-block;
+    margin-top: var(--space-4);
+    color: var(--color-on-ink);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .pricing__scope-link:hover {
+    text-decoration-thickness: 2px;
+  }
+
   .pricing__panel,
-  .pricing__combos,
   .pricing__terms {
     min-width: 0;
     padding-top: var(--space-6);
@@ -168,58 +182,58 @@ import { pricing } from '@/data/landing';
   }
 
   .pricing__block {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-1) var(--space-4);
-    padding-block: var(--space-3);
+    padding-block: var(--space-4);
     border-bottom: 1px dotted var(--color-on-ink-muted);
   }
 
+  .pricing__block-row {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+
   .pricing__block-label {
+    flex: 0 0 auto;
     color: var(--color-on-ink);
     font-weight: 600;
     overflow-wrap: anywhere;
   }
 
-  .pricing__block-price {
-    color: var(--color-on-ink);
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .pricing__block-note {
-    flex-basis: 100%;
-    color: var(--color-on-ink-muted);
-    font-size: var(--font-size-sm);
-  }
-
-  .pricing__combo-list {
-    margin: var(--space-4) 0 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .pricing__combo {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-1) var(--space-4);
-    padding-block: var(--space-3);
+  .pricing__block-leader {
+    flex: 1 1 var(--space-4);
+    min-width: var(--space-4);
     border-bottom: 1px dotted var(--color-on-ink-muted);
   }
 
-  .pricing__combo-label {
-    color: var(--color-on-ink);
-    overflow-wrap: anywhere;
-  }
-
-  .pricing__combo-total {
+  .pricing__block-price {
+    flex: 0 0 auto;
     color: var(--color-on-ink);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
+  }
+
+  .pricing__block-total {
+    margin-top: var(--space-1);
+    color: var(--color-on-ink);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
+  .pricing__block-note {
+    margin-top: var(--space-1);
+    color: var(--color-on-ink-muted);
+    font-size: var(--font-size-sm);
+    overflow-wrap: anywhere;
+  }
+
+  .pricing__block-saving {
+    margin-top: var(--space-1);
+    color: var(--color-tertiary-on-ink);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    overflow-wrap: anywhere;
   }
 
   .pricing__terms {
@@ -241,40 +255,7 @@ import { pricing } from '@/data/landing';
     overflow-wrap: anywhere;
   }
 
-  .pricing__stamp {
-    padding: var(--space-1) var(--space-3);
-    border: 1px solid var(--color-on-ink-muted);
-    color: var(--color-on-ink);
-    font-size: var(--font-size-sm);
-    font-weight: 600;
-    letter-spacing: 0.04em;
-  }
-
   .pricing :focus-visible {
     outline-color: var(--color-focus-on-ink);
-  }
-
-  @media (min-width: 48rem) {
-    .pricing__sheet {
-      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-      column-gap: var(--space-12);
-      row-gap: var(--space-10);
-    }
-
-    .pricing__panel {
-      padding-top: 0;
-      border-top: 0;
-      padding-left: var(--space-8);
-      border-left: 1px solid var(--color-on-ink-muted);
-    }
-
-    .pricing__combos {
-      padding-top: var(--space-6);
-    }
-
-    .pricing__terms {
-      padding-left: var(--space-8);
-      border-left: 1px solid var(--color-on-ink-muted);
-    }
   }
 </style>

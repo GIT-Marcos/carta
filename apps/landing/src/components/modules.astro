@@ -39,13 +39,13 @@ const otherModules = modules.filter((_, index) => index !== 0 && index !== 4);
 
 <style>
   .modules {
-    padding-block: var(--space-16);
+    padding-block: var(--space-12);
     background-color: var(--color-bg);
   }
 
   .modules__head {
     max-width: 44rem;
-    margin-bottom: var(--space-10);
+    margin-bottom: var(--space-8);
   }
 
   .modules__title {
@@ -65,8 +65,8 @@ const otherModules = modules.filter((_, index) => index !== 0 && index !== 4);
   .modules__featured {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-8);
-    margin: 0 0 var(--space-10);
+    gap: var(--space-6);
+    margin: 0 0 var(--space-8);
     padding: 0;
     list-style: none;
   }
@@ -125,12 +125,12 @@ const otherModules = modules.filter((_, index) => index !== 0 && index !== 4);
   @media (min-width: 48rem) {
     .modules__featured {
       grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-      gap: var(--space-10);
+      gap: var(--space-8);
     }
 
     .modules__list {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: var(--space-10);
+      column-gap: var(--space-8);
     }
   }
 </style>

@@ -5,7 +5,9 @@ import { demoShots, links, pricing, scope } from '@/data/landing';
 <section class="hero">
   <div class="container hero__inner">
     <div class="hero__content">
-      <h1 class="hero__title">Tu carta digital siempre al día, con sitio web a medida</h1>
+      <h1 class="hero__title" id="titulo-principal" tabindex="-1">
+        Tu <em class="hero__emphasis">carta digital</em> siempre al día, con sitio web a medida
+      </h1>
       <p class="hero__text">
         Para tu negocio gastronómico: tus clientes consultan la carta en vivo, arman su pedido y lo
         cierran por WhatsApp. Sin comisiones por venta. Trabajo a distancia para cualquier
@@ -62,7 +64,7 @@ import { demoShots, links, pricing, scope } from '@/data/landing';
 
 <style>
   .hero {
-    padding-block: var(--space-12) var(--space-16);
+    padding-block: var(--space-10) var(--space-12);
     background-color: var(--color-ink);
     color: var(--color-on-ink);
   }
@@ -70,7 +72,7 @@ import { demoShots, links, pricing, scope } from '@/data/landing';
   .hero__inner {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-10);
+    gap: var(--space-8);
     align-items: center;
   }
 
@@ -90,9 +92,14 @@ import { demoShots, links, pricing, scope } from '@/data/landing';
     overflow-wrap: anywhere;
   }
 
+  .hero__emphasis {
+    font-style: italic;
+    color: var(--color-tertiary-on-ink);
+  }
+
   .hero__text {
     max-width: 65ch;
-    margin-top: var(--space-5);
+    margin-top: var(--space-4);
     color: var(--color-on-ink-muted);
     font-size: 1.125rem;
     line-height: 1.6;
@@ -102,14 +109,14 @@ import { demoShots, links, pricing, scope } from '@/data/landing';
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-3);
-    margin-top: var(--space-6);
+    margin-top: var(--space-5);
   }
 
   .hero__facts {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     width: 100%;
-    margin: var(--space-8) 0 0;
+    margin: var(--space-6) 0 0;
     padding: 0;
     list-style: none;
     border-top: 1px solid var(--color-on-ink-muted);
@@ -177,12 +184,12 @@ import { demoShots, links, pricing, scope } from '@/data/landing';
 
   @media (min-width: 48rem) {
     .hero {
-      padding-block: var(--space-20) var(--space-16);
+      padding-block: var(--space-16) var(--space-12);
     }
 
     .hero__inner {
       grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
-      gap: var(--space-12);
+      gap: var(--space-10);
     }
   }
 </style>
