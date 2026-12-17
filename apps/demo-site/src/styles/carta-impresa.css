@@ -29,6 +29,14 @@
     --color-primary-text: #ffffff;
     --color-focus: #7c2d3e;
 
+    /* Señales semánticas de tags (decisión B2, 2026-12-17): verde = apto/
+       descubrimiento, ámbar = contiene/seguridad. Reusan valores de
+       plataforma: #15803d es --color-available-text (badge "Abierto") y
+       #b45309 es el --color-primary base (libre acá: el vino lo pisa).
+       Nunca vino ni dorado en tags: el vino es lo accionable. */
+    --color-tag-dietary: #15803d;
+    --color-tag-allergen: #b45309;
+
     --letter-spacing-sm: 0.05em;
     --letter-spacing: 0.1em;
 
@@ -121,6 +129,23 @@
 
   .card__recommended .icon {
       fill: var(--color-gold)
+  }
+
+  /* Tags coloreados (decisión B2, 2026-12-17): chip completo con señal
+     semántica — dietario verde (apto/descubrimiento), alérgeno ámbar
+     (contiene/seguridad). El color se agrega a las señales no-color
+     (relleno, forma, peso) de plataforma, no las reemplaza (WCAG 1.4.1).
+     El tooltip conserva tinta sobre superficie: la fija plataforma.
+     Edge caso vista lista (fondo kraft, chip alérgeno transparente):
+     ámbar da ≈3.1:1 — si se percibe débil, subir el token a #9a3412. */
+  .tag:not(.tag--allergen) {
+    color: var(--color-tag-dietary);
+    border-color: var(--color-tag-dietary);
+  }
+
+  .tag--allergen {
+    color: var(--color-tag-allergen);
+    border-color: var(--color-tag-allergen);
   }
 
   /* Nombres en display serif (rol de DESIGN.md); precios siempre en sans

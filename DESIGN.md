@@ -17,11 +17,15 @@ la identidad no se impone como default de plataforma (ADR 0007 intacto).
 | Vino profundo | `#5C1F2D` | Hover del acento (`--color-primary-hover`) |
 | Papel sobre vino | `#FFFFFF` | Texto sobre el acento (`--color-primary-text`; AA sobre Vino) |
 | Dorado | `#D4A24E` | Títulos y filete del footer sobre tinta (`--color-gold`; ≈7.5:1 sobre Tinta) — nunca accionable |
+| Verde tag | `#15803D` | Señal semántica de chips dietarios: borde + icono (`--color-tag-dietary`; ≈4.1:1 sobre Pergamino) — valor del token "Abierto" de plataforma |
+| Ámbar tag | `#B45309` | Señal semántica de chips alérgenos: borde + icono (`--color-tag-allergen`; ≈4.6:1 sobre Papel, ≈3.1:1 sobre el kraft de la vista lista) — valor del acento base de plataforma |
 
 El acento es vino/tinta. El terracota `#D97757` está prohibido en valores
 aplicados (solo puede mencionarse en esta prohibición).
 El dorado vive solo en la banda tinta del footer (títulos y filete); jamás
 se usa en CTA, foco, badges ni precios — el único color accionable es el vino.
+Las señales semánticas de los tags (verde dietario / ámbar alérgeno, decisión
+B2 2026-12-17) informan riesgo y aptitud; tampoco accionan.
 
 ## Tipografías y roles
 
@@ -51,7 +55,9 @@ la identidad es solo color, tipografía y tratamientos.
 ## Principios
 
 1. Papel cálido y tinta oscura: contraste AA en precios y texto, sin grises fríos.
-2. Un solo acento (vino) para lo accionable; el resto del color es papel y filete.
+2. Un solo acento (vino) para lo accionable; el resto del color es papel y
+   filete, más las señales semánticas de tags (verde dietario / ámbar
+   alérgeno, B2): informan, no accionan.
 3. Leaders punteados en cada renglón nombre–precio, sin truncar precios ni
    ocultar información al lector de pantalla.
 4. Secciones como capítulos: jerarquía de carta real, no tarjetas genéricas.
@@ -84,9 +90,13 @@ foot son obligatorios, el resto opcional):
    misma fila") — el label inline delimita igual y la fila única densifica
    card y vista lista. El diálogo de filtros (`.chips`) conserva sus grupos
    en filas: es formulario de selección, no catálogo. Dietarios `.tag` =
-   descubrimiento: chip relleno, borde dashed suave, muted. Alérgenos
-   `.tag--allergen` = seguridad: outline sólido en tinta, sello `radius-sm`,
-   peso 600. Cada chip renderiza un icono
+   descubrimiento: chip relleno, borde dashed suave, verde
+   (`--color-tag-dietary`). Alérgenos `.tag--allergen` = seguridad: outline
+   sólido en ámbar (`--color-tag-allergen`), sello `radius-sm`, peso 600.
+   Chip completo coloreado por decisión B2 (2026-12-17): el color se agrega
+   a las tres señales no-color y no las reemplaza; el label "Contiene:" y su
+   icono siguen en tinta, y el diálogo de filtros (`.chips`) no se colorea
+   (formulario, no catálogo). Cada chip renderiza un icono
    `aria-hidden` y el label completo (`dietaryTagLabel`/`allergenLabel`)
    permanece en el DOM dentro de `.visually-hidden`: el texto carga la
    semántica (WCAG 1.1.1). El mapeo tag→icono vive en `tagIcons`
