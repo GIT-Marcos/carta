@@ -17,4 +17,10 @@ export const targets = {
     project: 'rapicarta-demo',
     domain: 'rapicarta-demo.pages.dev',
   },
+  landing: {
+    workspace: '@carta/landing',
+    dist: 'apps/landing/dist',
+    project: 'rapicarta',
+    domain: 'rapicarta.pages.dev',
+  },
 };

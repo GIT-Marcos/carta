@@ -1,0 +1,109 @@
+---
+import { navLinks, siteMeta } from '@/data/landing';
+---
+
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a class="site-header__brand" href="/">
+      <img
+        class="site-header__logo"
+        src="/brand-icon.png"
+        alt=""
+        width="32"
+        height="32"
+        aria-hidden="true"
+      />
+      <span class="site-header__brand-text">
+        <span class="site-header__name">{siteMeta.name}</span>
+        <span class="site-header__tagline">{siteMeta.tagline}</span>
+      </span>
+    </a>
+    <nav class="site-header__nav" aria-label="Principal">
+      <ul class="site-header__nav-list">
+        {
+          navLinks.map((link) => (
+            <li class="site-header__nav-item">
+              <a class="site-header__nav-link" href={link.href}>
+                {link.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    border-bottom: 1px solid var(--color-border);
+    background-color: var(--color-bg);
+  }
+
+  .site-header__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-6);
+    padding-block: var(--space-3);
+  }
+
+  .site-header__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--tap-target);
+    color: var(--color-ink);
+    text-decoration: none;
+  }
+
+  .site-header__logo {
+    width: 2rem;
+    height: 2rem;
+    border-radius: var(--radius-sm);
+  }
+
+  .site-header__brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+  }
+
+  .site-header__name {
+    font-size: var(--font-size-lg);
+    font-weight: 700;
+  }
+
+  .site-header__tagline {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-muted);
+  }
+
+  .site-header__nav-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .site-header__nav-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap-target);
+    padding-inline: var(--space-3);
+    border-radius: var(--radius-md);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .site-header__nav-link:hover {
+    color: var(--color-text);
+    background-color: var(--color-surface-muted);
+  }
+</style>

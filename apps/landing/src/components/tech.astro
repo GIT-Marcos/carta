@@ -1,0 +1,111 @@
+---
+import { techFeatures } from '@/data/landing';
+---
+
+<section id="como-esta-hecho" class="tech" aria-labelledby="como-esta-hecho-title">
+  <div class="container">
+    <div class="tech__head">
+      <p class="tech__eyebrow">Cómo está hecho</p>
+      <h2 class="tech__title" id="como-esta-hecho-title">
+        Pensado para ser rápido, seguro y simple
+      </h2>
+      <p class="tech__text">
+        Decisiones técnicas en lenguaje simple, sin depender de herramientas pesadas ni de tu
+        intervención.
+      </p>
+    </div>
+    <ul class="tech__grid">
+      {
+        techFeatures.map((feature) => (
+          <li class="tech__card">
+            <h3 class="tech__card-title">{feature.title}</h3>
+            <p class="tech__card-text">{feature.description}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .tech {
+    padding-block: var(--space-16);
+    background-color: var(--color-surface);
+    border-block: 1px solid var(--color-border);
+  }
+
+  .tech__head {
+    max-width: 44rem;
+    margin-inline: auto;
+    margin-bottom: var(--space-10);
+    text-align: center;
+  }
+
+  .tech__eyebrow {
+    margin-bottom: var(--space-3);
+    color: var(--color-accent);
+    font-size: var(--font-size-sm);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .tech__title {
+    color: var(--color-ink);
+    font-size: clamp(var(--font-size-xl), 4vw, var(--font-size-3xl));
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+
+  .tech__text {
+    margin-top: var(--space-4);
+    color: var(--color-text-muted);
+  }
+
+  .tech__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tech__card {
+    min-width: 0;
+    padding: var(--space-6);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-bg);
+  }
+
+  .tech__card-title {
+    color: var(--color-ink);
+    font-size: var(--font-size-lg);
+    font-weight: 700;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  .tech__card-text {
+    margin-top: var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-md);
+    overflow-wrap: anywhere;
+  }
+
+  @media (min-width: 40rem) {
+    .tech__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .tech__grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-5);
+    }
+  }
+</style>

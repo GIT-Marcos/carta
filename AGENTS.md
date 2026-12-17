@@ -20,8 +20,9 @@ npm install                          # todos los workspaces
 npm run hooks:install                # activa el hook pre-commit (una vez por clon)
 npm run dev:admin                    # panel central (puerto 4321)
 npm run dev:demo-site                # sitio de prueba
-npm run build                        # build:admin + build:demo-site
-npm run check -w @carta/admin      # typecheck de un workspace (idem demo-site, core, ui, ops)
+npm run dev:landing                  # landing comercial
+npm run build                        # build:admin + build:demo-site + build:landing
+npm run check -w @carta/admin      # typecheck de un workspace (idem demo-site, landing, core, ui, ops)
 npm run deploy -- admin              # build + Direct Upload a Cloudflare Pages
 npm run ops -- <cmd>                 # CLI de negocios (procedimientos en ops/README.md)
 npm run test:db                      # pgTAP RLS (requiere stack local Docker)
@@ -34,6 +35,7 @@ npm run test -w @carta/core          # tests unitarios de core (también corre e
 apps/
   admin/          @carta/admin — panel central (CRUD del catálogo; RLS aísla por negocio)
   demo-site/      @carta/demo-site — sitio público de prueba/demostración
+  landing/        @carta/landing — landing comercial pública (estática, sin datos ni env)
   site-<slug>/    @carta/site-<slug> — sitios de negocio (se crean a mano desde demo-site, ADR 0007)
 packages/
   core/           @carta/core — lógica y tipos compartidos (tipos, precios, tags, carrito)

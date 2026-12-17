@@ -1,0 +1,278 @@
+---
+import { pricing } from '@/data/landing';
+---
+
+<section id="precio" class="pricing" aria-labelledby="precio-title">
+  <div class="container">
+    <div class="pricing__head">
+      <p class="pricing__eyebrow">Precio</p>
+      <h2 class="pricing__title" id="precio-title">Precio de referencia</h2>
+      <p class="pricing__text">Elegís si querés sumar el panel y cuántos meses.</p>
+    </div>
+    <div class="pricing__card">
+      <div class="pricing__column">
+        <h3 class="pricing__card-title">Sitio a medida</h3>
+        <p class="pricing__price">
+          <span class="pricing__price-prefix">desde</span>
+          <span class="pricing__price-value">{pricing.siteFrom}</span>
+        </p>
+        <p class="pricing__card-text">
+          Tu sitio web con la carta digital, listo para compartir con tus clientes.
+        </p>
+      </div>
+      <div class="pricing__column pricing__column--panel">
+        <h3 class="pricing__card-title">Panel opcional</h3>
+        <p class="pricing__panel-price">{pricing.panelMonthly}</p>
+        <p class="pricing__card-text">Mínimo {pricing.panelMinMonths} meses, pagado en bloques:</p>
+        <ul class="pricing__blocks">
+          <li class="pricing__block">
+            <span class="pricing__block-label">{pricing.panelMinMonths} meses</span>
+            <span class="pricing__block-price">{pricing.panel6}</span>
+          </li>
+          <li class="pricing__block">
+            <span class="pricing__block-label">12 meses</span>
+            <span class="pricing__block-price">{pricing.panel12}</span>
+            <span class="pricing__block-note">equivale a {pricing.panel12Equivalent}</span>
+          </li>
+        </ul>
+      </div>
+      <div class="pricing__combos">
+        <h3 class="pricing__card-title">Ejemplos</h3>
+        <ul class="pricing__combo-list">
+          {
+            pricing.combos.map((combo) => (
+              <li class="pricing__combo">
+                <span class="pricing__combo-label">{combo.label}</span>
+                <span class="pricing__combo-total">{combo.total}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <div class="pricing__terms">
+        <p class="pricing__payment">{pricing.payment}</p>
+        <p class="pricing__note">{pricing.note}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .pricing {
+    padding-block: var(--space-16);
+    background-color: var(--color-surface);
+    border-block: 1px solid var(--color-border);
+  }
+
+  .pricing__head {
+    max-width: 44rem;
+    margin-inline: auto;
+    margin-bottom: var(--space-10);
+    text-align: center;
+  }
+
+  .pricing__eyebrow {
+    margin-bottom: var(--space-3);
+    color: var(--color-accent);
+    font-size: var(--font-size-sm);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .pricing__title {
+    color: var(--color-ink);
+    font-size: clamp(var(--font-size-xl), 4vw, var(--font-size-3xl));
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+
+  .pricing__text {
+    margin-top: var(--space-4);
+    color: var(--color-text-muted);
+  }
+
+  .pricing__card {
+    display: grid;
+    gap: var(--space-6);
+    max-width: 58rem;
+    margin-inline: auto;
+    padding: var(--space-6);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-bg);
+    box-shadow: var(--shadow-card);
+  }
+
+  .pricing__column {
+    min-width: 0;
+  }
+
+  .pricing__column--panel {
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .pricing__card-title {
+    color: var(--color-ink);
+    font-size: var(--font-size-lg);
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .pricing__price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2);
+    margin: var(--space-3) 0;
+  }
+
+  .pricing__price-prefix {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-md);
+  }
+
+  .pricing__price-value {
+    color: var(--color-ink);
+    font-size: var(--font-size-3xl);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+
+  .pricing__panel-price {
+    margin: var(--space-3) 0 var(--space-2);
+    color: var(--color-ink);
+    font-size: var(--font-size-2xl);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+
+  .pricing__card-text {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-md);
+    overflow-wrap: anywhere;
+  }
+
+  .pricing__blocks {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: var(--space-4) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .pricing__block {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface);
+  }
+
+  .pricing__block-label {
+    color: var(--color-text);
+    font-weight: 600;
+  }
+
+  .pricing__block-price {
+    color: var(--color-ink);
+    font-weight: 700;
+  }
+
+  .pricing__block-note {
+    flex-basis: 100%;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .pricing__combos {
+    min-width: 0;
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .pricing__combo-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin: var(--space-4) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .pricing__combo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface);
+  }
+
+  .pricing__combo-label {
+    color: var(--color-text);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .pricing__combo-total {
+    color: var(--color-ink);
+    font-size: var(--font-size-lg);
+    font-weight: 800;
+  }
+
+  .pricing__terms {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .pricing__payment {
+    color: var(--color-text);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .pricing__note {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    overflow-wrap: anywhere;
+  }
+
+  @media (min-width: 48rem) {
+    .pricing__card {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-8);
+      padding: var(--space-8);
+    }
+
+    .pricing__column--panel {
+      padding-top: 0;
+      padding-left: var(--space-8);
+      border-top: 0;
+      border-left: 1px solid var(--color-border);
+    }
+
+    .pricing__combos,
+    .pricing__terms {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

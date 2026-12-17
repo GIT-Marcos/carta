@@ -1,0 +1,115 @@
+---
+import { faq } from '@/data/landing';
+---
+
+<section id="faq" class="faq" aria-labelledby="faq-title">
+  <div class="container faq__inner">
+    <div class="faq__head">
+      <p class="faq__eyebrow">Antes de empezar</p>
+      <h2 class="faq__title" id="faq-title">Preguntas frecuentes</h2>
+      <p class="faq__text">
+        Si te queda alguna duda, escribinos por WhatsApp y la respondemos.
+      </p>
+    </div>
+    <div class="faq__list">
+      {
+        faq.map((item) => (
+          <details name="faq" class="faq__item">
+            <summary class="faq__question">{item.question}</summary>
+            <p class="faq__answer">{item.answer}</p>
+          </details>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .faq {
+    padding-block: var(--space-16);
+    background-color: var(--color-bg);
+  }
+
+  .faq__inner {
+    max-width: 52rem;
+  }
+
+  .faq__head {
+    max-width: 44rem;
+    margin-inline: auto;
+    margin-bottom: var(--space-10);
+    text-align: center;
+  }
+
+  .faq__eyebrow {
+    margin-bottom: var(--space-3);
+    color: var(--color-accent);
+    font-size: var(--font-size-sm);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .faq__title {
+    color: var(--color-ink);
+    font-size: clamp(var(--font-size-xl), 4vw, var(--font-size-3xl));
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+
+  .faq__text {
+    margin-top: var(--space-4);
+    color: var(--color-text-muted);
+  }
+
+  .faq__list {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .faq__item {
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .faq__question {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    min-height: var(--tap-target);
+    padding-block: var(--space-4);
+    color: var(--color-ink);
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .faq__question::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq__question::after {
+    content: '+';
+    flex-shrink: 0;
+    color: var(--color-accent);
+    font-size: var(--font-size-xl);
+    font-weight: 400;
+    line-height: 1;
+  }
+
+  .faq__item[open] .faq__question::after {
+    content: '−';
+  }
+
+  .faq__question:hover {
+    color: var(--color-accent);
+  }
+
+  .faq__answer {
+    max-width: 60ch;
+    padding-bottom: var(--space-5);
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+  }
+</style>

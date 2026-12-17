@@ -1,0 +1,99 @@
+---
+import { links, siteMeta } from '@/data/landing';
+---
+
+<section class="hero">
+  <div class="container hero__inner">
+    <p class="hero__tagline">{siteMeta.name} · {siteMeta.tagline}</p>
+    <h1 class="hero__title">
+      Tu negocio gastronómico, con sitio web a medida y carta digital siempre al día
+    </h1>
+    <p class="hero__text">
+      Tus clientes consultan la carta en vivo, arman su pedido y lo cierran por WhatsApp. Sin
+      comisiones por venta. Trabajo a distancia para cualquier ubicación.
+    </p>
+    <div class="hero__actions">
+      <a
+        class="button button--primary"
+        href={links.demo}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Ver demo
+      </a>
+      <a
+        class="button button--secondary"
+        href={links.whatsapp}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Hablar por WhatsApp
+      </a>
+      <a class="hero__pricing-link" href="#precio">Ver precios</a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero {
+    padding-block: var(--space-16) var(--space-20);
+    background-color: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .hero__inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-5);
+    max-width: 52rem;
+    text-align: center;
+  }
+
+  .hero__tagline {
+    color: var(--color-accent);
+    font-size: var(--font-size-sm);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  .hero__title {
+    color: var(--color-ink);
+    font-size: clamp(var(--font-size-2xl), 6vw, var(--font-size-4xl));
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+
+  .hero__text {
+    max-width: 44rem;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-lg);
+  }
+
+  .hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+  }
+
+  .hero__pricing-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap-target);
+    padding-inline: var(--space-3);
+    border-radius: var(--radius-md);
+    color: var(--color-accent);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .hero__pricing-link:hover {
+    color: var(--color-accent-hover);
+  }
+</style>

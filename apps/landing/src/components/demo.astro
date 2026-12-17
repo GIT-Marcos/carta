@@ -1,0 +1,118 @@
+---
+import { demoShots, links } from '@/data/landing';
+---
+
+<section id="demo" class="demo" aria-labelledby="demo-title">
+  <div class="container demo__inner">
+    <div class="demo__intro">
+      <p class="demo__eyebrow">Demo</p>
+      <h2 class="demo__title" id="demo-title">Mirá la carta en vivo</h2>
+      <p class="demo__text">
+        Así se ve una carta digital con catálogo, fotos y promociones. Podés abrir la demo real y
+        recorrerla desde tu celular o computadora.
+      </p>
+      <a
+        class="button button--secondary demo__cta"
+        href={links.demo}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Ver demo en vivo
+      </a>
+    </div>
+
+    <div class="demo__media">
+      {
+        demoShots.map((shot) => (
+          <figure class="demo__shot">
+            <img
+              src={shot.src}
+              alt={shot.alt}
+              width={shot.width}
+              height={shot.height}
+              loading="lazy"
+              decoding="async"
+            />
+          </figure>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .demo {
+    padding-block: var(--space-16);
+    background-color: var(--color-bg);
+  }
+
+  .demo__inner {
+    display: grid;
+    gap: var(--space-10);
+    align-items: center;
+  }
+
+  .demo__intro {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+
+  .demo__eyebrow {
+    color: var(--color-accent);
+    font-size: var(--font-size-sm);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .demo__title {
+    color: var(--color-ink);
+    font-size: clamp(var(--font-size-xl), 4vw, var(--font-size-3xl));
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+
+  .demo__text {
+    max-width: 32rem;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-md);
+  }
+
+  .demo__cta {
+    margin-top: var(--space-2);
+  }
+
+  .demo__media {
+    display: grid;
+    gap: var(--space-6);
+    align-items: center;
+    min-width: 0;
+  }
+
+  .demo__shot {
+    margin: 0;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .demo__shot img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  @media (min-width: 48rem) {
+    .demo__media {
+      grid-template-columns: minmax(0, 1fr) 220px;
+    }
+  }
+</style>

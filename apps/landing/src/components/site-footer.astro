@@ -1,0 +1,72 @@
+---
+import { links, siteMeta } from '@/data/landing';
+---
+
+<footer class="site-footer">
+  <div class="container site-footer__inner">
+    <p class="site-footer__copy">© 2026 {siteMeta.name}</p>
+    <nav class="site-footer__nav" aria-label="Enlaces externos">
+      <a
+        class="site-footer__link"
+        href={links.portfolio}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Ver portfolio
+      </a>
+      <a
+        class="site-footer__link"
+        href={links.whatsapp}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        WhatsApp
+      </a>
+    </nav>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    background-color: var(--color-bg);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .site-footer__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-block: var(--space-6);
+  }
+
+  .site-footer__copy {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .site-footer__nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .site-footer__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap-target);
+    padding-inline: var(--space-3);
+    border-radius: var(--radius-md);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .site-footer__link:hover {
+    color: var(--color-text);
+    background-color: var(--color-surface-muted);
+  }
+</style>

@@ -162,7 +162,7 @@ Supabase Storage (plan gratuito), bucket único, tenencia derivada de la ruta (`
 
 # 21. Entorno y despliegue
 
-Builds estáticos (SSG) portables; deploy local del operador (`npm run deploy -- <target>`; `scripts/deploy.mjs` + `deploy.config.mjs`): build + Direct Upload a Cloudflare Pages, sin CI. **Un solo ambiente de producción**; el desarrollo corre contra el Supabase remoto. `demo-site` es un sitio de pruebas y demostración, no de negocio.
+Builds estáticos (SSG) portables; deploy local del operador (`npm run deploy -- <target>`; `scripts/deploy.mjs` + `deploy.config.mjs`): build + Direct Upload a Cloudflare Pages, sin CI. **Un solo ambiente de producción**; el desarrollo corre contra el Supabase remoto. `demo-site` es un sitio de pruebas y demostración, no de negocio. `apps/landing` es la landing comercial pública de RapiCarta (proyecto Pages `rapicarta`, dominio `rapicarta.pages.dev`): estática, sin datos; no es un sitio de negocio ni lee datos.
 
 # 22. Respaldo y recuperación
 

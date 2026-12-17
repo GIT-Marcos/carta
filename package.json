@@ -15,9 +15,11 @@
   "scripts": {
     "dev:admin": "npm run dev -w @carta/admin",
     "dev:demo-site": "npm run dev -w @carta/demo-site",
+    "dev:landing": "npm run dev -w @carta/landing",
     "build:admin": "npm run build -w @carta/admin",
     "build:demo-site": "npm run build -w @carta/demo-site",
-    "build": "npm run build:admin && npm run build:demo-site",
+    "build:landing": "npm run build -w @carta/landing",
+    "build": "npm run build:admin && npm run build:demo-site && npm run build:landing",
     "ops": "npm run ops -w @carta/ops --",
     "deploy": "node scripts/deploy.mjs",
     "test:db": "supabase test db",

@@ -1,0 +1,56 @@
+---
+import { links } from '@/data/landing';
+---
+
+<section id="contacto" class="cta" aria-labelledby="contacto-title">
+  <div class="container cta__inner">
+    <h2 class="cta__title" id="contacto-title">¿Armamos tu carta digital?</h2>
+    <p class="cta__text">
+      Contame qué necesita tu negocio y te paso una propuesta con el alcance y los tiempos. La
+      forma más rápida de contacto es WhatsApp.
+    </p>
+    <a
+      class="button button--primary cta__button"
+      href={links.whatsapp}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      Hablar por WhatsApp
+    </a>
+  </div>
+</section>
+
+<style>
+  .cta {
+    padding-block: var(--space-16);
+    background-color: var(--color-ink);
+    color: var(--color-on-ink);
+  }
+
+  .cta__inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-4);
+    max-width: 44rem;
+    text-align: center;
+  }
+
+  .cta__title {
+    color: var(--color-on-ink);
+    font-size: clamp(var(--font-size-xl), 4vw, var(--font-size-3xl));
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+
+  .cta__text {
+    max-width: 38rem;
+    color: var(--color-on-ink-muted);
+  }
+
+  .cta__button {
+    margin-top: var(--space-2);
+  }
+</style>

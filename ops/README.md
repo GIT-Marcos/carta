@@ -25,7 +25,7 @@ Operación del desarrollador sobre el proyecto Supabase remoto (workflow remote-
 | Fijar cobro del panel | `npm run ops -- set-panel-access --slug <slug> --months 6` |
 | Suspender / rehabilitar panel | `npm run ops -- suspend-panel --slug <slug>` · `npm run ops -- resume-panel --slug <slug>` |
 | **Baja de negocio** | `npm run ops -- delete-business --slug <slug> --yes` |
-| Deploy de un sitio | `npm run deploy -- <admin\|demo-site>` |
+| Deploy de un sitio | `npm run deploy -- <admin\|demo-site\|landing>` |
 
 Todos los comandos se ejecutan desde la raíz del repo.
 
@@ -242,6 +242,7 @@ Una vez:
 npx wrangler@4.148.0 login
 npx wrangler@4.148.0 pages project create rapicarta-admin --production-branch=main
 npx wrangler@4.148.0 pages project create rapicarta-demo --production-branch=main
+npx wrangler@4.148.0 pages project create rapicarta --production-branch=main
 ```
 
 Por publicación (desde la raíz):
@@ -249,6 +250,7 @@ Por publicación (desde la raíz):
 ```bash
 npm run deploy -- admin
 npm run deploy -- demo-site
+npm run deploy -- landing
 ```
 
 - Construye el workspace (`astro build`; en los sitios corre el guard de slug en `prebuild`) y publica `dist/`. Si corrés el guard a mano, hacelo desde el directorio de la app (`node ../../scripts/check-site-slug.mjs`): el cross-check con el directorio `site-<slug>` depende del cwd y se saltea invocándolo desde la raíz.
@@ -260,7 +262,7 @@ Orden y convenciones:
 
 - Si hubo cambios de esquema, el orden es: **backup → migración al remoto → deploy**. Primero `npm run ops -- backup --out <dir>`; después aplicar el cambio de esquema al remoto (SQL ad-hoc vía MCP o `supabase db push`; regla fase-dependiente en AGENTS.md); recién entonces `npm run deploy`. Deployar frontends contra un esquema remoto distinto rompe en runtime en la ventana intermedia.
 - **Commitear antes de deployar:** el build usa el working tree, no un commit. Si hay cambios sin commitear, `scripts/deploy.mjs` imprime una advertencia (no bloquea) y lo publicado puede no corresponder a ningún commit; el rollback reproducible exige haber commiteado antes.
-- **Preflight de slug:** antes del build, cada target con `src/data/site.ts` verifica vía REST anónimo (publishable key del `.env`; sin secretos) que `businesses.slug` exista. Slug inexistente o DB inalcanzable → el deploy aborta pre-build: provisionar el negocio con `ops` (§3; el demo se repone con el seed, §9) y reintentar; `admin` no tiene `site.ts` y no hace el chequeo. Si la fila trae `site_url`, el mensaje final usa esa URL canónica; si no, el dominio del target: config para `demo-site` (`deploy.config.mjs`) y convención `rapicarta-<slug>.pages.dev` para sitios descubiertos.
+- **Preflight de slug:** antes del build, cada target con `src/data/site.ts` verifica vía REST anónimo (publishable key del `.env`; sin secretos) que `businesses.slug` exista. Slug inexistente o DB inalcanzable → el deploy aborta pre-build: provisionar el negocio con `ops` (§3; el demo se repone con el seed, §9) y reintentar; `admin` y `landing` no tienen `src/data/site.ts` y no hacen el chequeo. Si la fila trae `site_url`, el mensaje final usa esa URL canónica; si no, el dominio del target: config para `demo-site` (`deploy.config.mjs`) y convención `rapicarta-<slug>.pages.dev` para sitios descubiertos.
 
 ### 11. Tests de RLS (Supabase local)
 

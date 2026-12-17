@@ -23,6 +23,7 @@ Plataforma web para negocios gastronómicos: publicar y administrar un catálogo
 ```
 apps/admin/        panel central del negocio
 apps/demo-site/    sitio público de prueba
+apps/landing/      landing comercial pública (rapicarta.pages.dev)
 apps/site-<slug>/  sitios públicos de cada negocio
 packages/core/     lógica y tipos compartidos
 packages/ui/       estilos y bootstrap de storefront
@@ -37,8 +38,9 @@ supabase/          migraciones y tests de RLS
 npm install
 npm run dev:admin              # panel central (puerto 4321)
 npm run dev:demo-site          # sitio de prueba
-npm run build                  # build:admin + build:demo-site
-npm run check -w @carta/admin  # typecheck de un workspace (idem demo-site, core, ui, ops)
+npm run dev:landing            # landing comercial
+npm run build                  # build:admin + build:demo-site + build:landing
+npm run check -w @carta/admin  # typecheck de un workspace (idem demo-site, landing, core, ui, ops)
 npm run deploy -- admin        # build + Direct Upload a Cloudflare Pages
 ```
 

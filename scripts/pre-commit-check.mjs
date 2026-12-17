@@ -3,6 +3,7 @@ import { execSync, spawnSync } from "node:child_process";
 const WORKSPACE_MAP = [
   [/^apps\/admin\//, "@carta/admin"],
   [/^apps\/demo-site\//, "@carta/demo-site"],
+  [/^apps\/landing\//, "@carta/landing"],
   [/^packages\/core\//, "@carta/core"],
   [/^packages\/ui\//, "@carta/ui"],
   [/^ops\//, "@carta/ops"],

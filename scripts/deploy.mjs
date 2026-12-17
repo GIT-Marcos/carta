@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Deploy local: build del workspace + Direct Upload a Cloudflare Pages (ADR 0003).
-// Targets explícitos (admin/demo) en deploy.config.mjs; los sitios de cliente
+// Targets explícitos (admin/demo-site/landing) en deploy.config.mjs; los sitios de cliente
 // (apps/site-*) se descubren por convención (ADR 0007).
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
