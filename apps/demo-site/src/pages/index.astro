@@ -1,12 +1,36 @@
 ---
+import { fetchBusinessForShell, storagePublicUrl } from '@carta/core';
 import Layout from '@/layouts/layout.astro';
 import { cart, iconSvg } from '@carta/ui/icons';
 import { site } from '@/data/site';
+import { supabase } from '@/lib/supabase';
 
+const business = await fetchBusinessForShell(supabase, site.businessSlug);
+const title = `${business.name} — ${site.titleSuffix}`;
+const canonical = `${site.url}/`;
+const ogImage = business.logo_path
+  ? storagePublicUrl(import.meta.env.PUBLIC_SUPABASE_URL, 'product-images', business.logo_path)
+  : `${site.url}/og-image.png`;
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Restaurant',
+  name: business.name,
+  url: canonical,
+  ...(business.address || business.locality
+    ? {
+        address: {
+          '@type': 'PostalAddress',
+          ...(business.address ? { streetAddress: business.address } : {}),
+          ...(business.locality ? { addressLocality: business.locality } : {}),
+        },
+      }
+    : {}),
+  ...(business.instagram ? { sameAs: [`https://instagram.com/${business.instagram}`] } : {}),
+};
 const cartIcon = iconSvg(cart);
 ---
 
-<Layout title="Catálogo">
+<Layout title={title} description={site.description} canonical={canonical} ogImage={ogImage} siteName={business.name} jsonLd={jsonLd}>
 	<header class="header">
 		<div class="header__brand">
 			<img class="header__logo" id="store-logo" alt="" hidden />

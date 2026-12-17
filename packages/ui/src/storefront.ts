@@ -54,7 +54,7 @@ import { renderCatalog } from './render-catalog';
 import type { RenderOptions } from './render-catalog';
 import { renderHours } from './render-hours';
 import { renderOpenStatus } from './render-open-status';
-import { renderShell } from './shell';
+import { renderJsonLd, renderShell } from './shell';
 import { storefrontErrorMessage } from './errors';
 import { observeHeaderHeight } from './header-size';
 import { renderCatalogSkeleton, clearCatalogSkeleton } from './loading-skeleton';
@@ -186,6 +186,7 @@ export async function bootstrapStorefront(config: StorefrontConfig): Promise<voi
       .then((hours) => {
         renderOpenStatus(hours, new Date());
         renderHours(hours);
+        renderJsonLd(business, hours);
       })
       .catch((error) => console.error('[storefront:hours]', error));
 

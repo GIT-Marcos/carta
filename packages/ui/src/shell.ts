@@ -1,4 +1,4 @@
-import type { Business } from '@carta/core';
+import type { Business, BusinessHour } from '@carta/core';
 import { whatsappUrl } from '@carta/core';
 import { h } from './dom';
 import { arrowUp, createIcon, instagram, mapPin, messageCircle, wallet, whatsapp } from './icons';
@@ -136,14 +136,16 @@ export function renderShell(business: Business, options: ShellOptions): void {
     footer.append(inner);
   }
 
-  document.title = business.name;
   renderJsonLd(business);
   renderWhatsAppFab(business);
   renderScrollTopFab();
 }
 
 // Schema.org para SEO base: mismos datos que el footer (fuente única).
-function renderJsonLd(business: Business): void {
+// Convención day_of_week: 0=domingo … 6=sábado (days.ts).
+const SCHEMA_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+export function renderJsonLd(business: Business, hours?: BusinessHour[]): void {
   document.getElementById('store-jsonld')?.remove();
   const data: Record<string, unknown> = {
     '@context': 'https://schema.org',
@@ -160,6 +162,21 @@ function renderJsonLd(business: Business): void {
   }
   if (business.instagram) {
     data.sameAs = [`https://instagram.com/${business.instagram}`];
+  }
+  if (business.whatsapp) {
+    data.contactPoint = {
+      '@type': 'ContactPoint',
+      contactType: 'customer service',
+      telephone: business.whatsapp,
+    };
+  }
+  if (hours && hours.length > 0) {
+    data.openingHoursSpecification = hours.map((hour) => ({
+      '@type': 'OpeningHoursSpecification',
+      dayOfWeek: `https://schema.org/${SCHEMA_DAYS[hour.day_of_week]}`,
+      opens: hour.opens_at.slice(0, 5),
+      closes: hour.closes_at.slice(0, 5),
+    }));
   }
   const script = document.createElement('script');
   script.id = 'store-jsonld';

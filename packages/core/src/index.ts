@@ -22,6 +22,8 @@ export type { TagOption } from './tags.ts';
 export { buildWhatsAppMessage, whatsappUrl } from './whatsapp.ts';
 export type { WhatsAppLine, WhatsAppDeliveryDetail, WhatsAppOrderDetails } from './whatsapp.ts';
 export { storagePublicUrl, cardImagePath } from './storage.ts';
+export { fetchBusinessForShell } from './shell-data.ts';
+export type { BusinessShellData } from './shell-data.ts';
 export * from './catalog.ts';
 export * from './catalog-filter.ts';
 export * from './cart.ts';
