@@ -1,50 +1,35 @@
 ---
 import { modules } from '@/data/landing';
 
-const moduleIcons: readonly string[] = [
-  'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 5.5v15M8 7h8M8 11h8M8 15h5',
-  'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 21 21',
-  'M20.6 13.4 12.4 21.6a2 2 0 0 1-2.8 0L2 14V2h12l6.6 6.6a3.4 3.4 0 0 1 0 4.8zM7 7h.01',
-  'M4 6l2 2 4-4M4 12l2 2 4-4M4 18l2 2 4-4M13 6h7M13 12h7M13 18h7',
-  'M21 12a8 8 0 0 1-11.8 7.1L4 20l1-4.8A8 8 0 1 1 21 12zM8.5 10.5h7M8.5 13.5h4',
-  'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',
-  'M4 4h6v6H4zM5.5 5.5h3v3h-3zM14 4h6v6h-6zM15.5 5.5h3v3h-3zM4 14h6v6H4zM5.5 15.5h3v3h-3zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z',
-  'M20 4c-8 0-14 3-14 10a6 6 0 0 0 6 6c7 0 8-10 8-16zM4 21c3-5 6-8 11-11',
-];
+const featuredModules = modules.filter((_, index) => index === 0 || index === 4);
+const otherModules = modules.filter((_, index) => index !== 0 && index !== 4);
 ---
 
 <section id="modulos" class="modules" aria-labelledby="modulos-title">
   <div class="container">
     <div class="modules__head">
-      <p class="modules__eyebrow">Módulos opcionales</p>
       <h2 class="modules__title" id="modulos-title">Elegís qué lleva tu sitio</h2>
       <p class="modules__text">
         No hace falta incluirlos todos: son módulos opcionales y armamos el sitio con los que tu
         negocio necesite.
       </p>
     </div>
-    <ul class="modules__grid">
+    <ul class="modules__featured">
       {
-        modules.map((item, index) => (
-          <li class="modules__card">
-            <span class="modules__icon">
-              <svg
-                viewBox="0 0 24 24"
-                width="24"
-                height="24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-                focusable="false"
-              >
-                <path d={moduleIcons[index]} />
-              </svg>
-            </span>
-            <h3 class="modules__card-title">{item.title}</h3>
-            <p class="modules__card-text">{item.description}</p>
+        featuredModules.map((item) => (
+          <li class="modules__feature">
+            <h3 class="modules__feature-title">{item.title}</h3>
+            <p class="modules__feature-text">{item.description}</p>
+          </li>
+        ))
+      }
+    </ul>
+    <ul class="modules__list">
+      {
+        otherModules.map((item) => (
+          <li class="modules__item">
+            <h3 class="modules__item-title">{item.title}</h3>
+            <p class="modules__item-text">{item.description}</p>
           </li>
         ))
       }
@@ -63,20 +48,11 @@ const moduleIcons: readonly string[] = [
     margin-bottom: var(--space-10);
   }
 
-  .modules__eyebrow {
-    margin-bottom: var(--space-3);
-    color: var(--color-accent);
-    font-size: var(--font-size-sm);
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
   .modules__title {
     color: var(--color-ink);
-    font-size: clamp(var(--font-size-xl), 4vw, var(--font-size-3xl));
-    font-weight: 800;
-    line-height: 1.15;
+    font-size: clamp(2rem, 4vw, 3.25rem);
+    font-weight: 600;
+    line-height: 1.05;
     letter-spacing: -0.01em;
     overflow-wrap: anywhere;
   }
@@ -86,61 +62,75 @@ const moduleIcons: readonly string[] = [
     color: var(--color-text-muted);
   }
 
-  .modules__grid {
+  .modules__featured {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-4);
-    margin: 0;
+    gap: var(--space-8);
+    margin: 0 0 var(--space-10);
     padding: 0;
     list-style: none;
   }
 
-  .modules__card {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
+  .modules__feature {
     min-width: 0;
-    padding: var(--space-6);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    background-color: var(--color-surface);
+    padding-top: var(--space-5);
+    border-top: 3px double var(--color-border-strong);
   }
 
-  .modules__icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    border-radius: var(--radius-md);
-    background-color: var(--color-accent-soft);
-    color: var(--color-accent);
-  }
-
-  .modules__card-title {
+  .modules__feature-title {
     color: var(--color-ink);
-    font-size: var(--font-size-lg);
-    font-weight: 700;
-    line-height: 1.25;
+    font-size: clamp(1.5rem, 2.5vw, 1.75rem);
+    font-weight: 600;
+    line-height: 1.1;
     overflow-wrap: anywhere;
   }
 
-  .modules__card-text {
+  .modules__feature-text {
+    max-width: 55ch;
+    margin-top: var(--space-3);
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .modules__list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--color-border-strong);
+  }
+
+  .modules__item {
+    min-width: 0;
+    padding-block: var(--space-4);
+    border-bottom: 1px dotted var(--color-border-strong);
+  }
+
+  .modules__item-title {
+    color: var(--color-ink);
+    font-size: var(--font-size-lg);
+    font-weight: 600;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .modules__item-text {
+    margin-top: var(--space-1);
     color: var(--color-text-muted);
     font-size: var(--font-size-md);
     overflow-wrap: anywhere;
   }
 
-  @media (min-width: 40rem) {
-    .modules__grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+  @media (min-width: 48rem) {
+    .modules__featured {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-10);
     }
-  }
 
-  @media (min-width: 64rem) {
-    .modules__grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: var(--space-5);
+    .modules__list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--space-10);
     }
   }
 </style>

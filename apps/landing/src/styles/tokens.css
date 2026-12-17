@@ -1,21 +1,23 @@
 @layer tokens {
   :root {
-    --color-bg: #ffffff;
-    --color-surface: #fafafa;
-    --color-surface-muted: #f4f4f5;
-    --color-text: #18181b;
-    --color-text-muted: #52525b;
-    --color-border: #e4e4e7;
-    --color-border-strong: #d4d4d8;
+    --color-bg: #f7f2e8;
+    --color-surface: #efe8da;
+    --color-border: #d9cfbc;
+    --color-border-strong: #c9bca6;
     --color-ink: #17141a;
-    --color-on-ink: #ffffff;
-    --color-on-ink-muted: #d4d4d8;
+    --color-text: #17141a;
+    --color-text-muted: #57534e;
     --color-accent: #1856eb;
     --color-accent-hover: #1345c4;
-    --color-accent-soft: #e8effd;
+    --color-on-accent: #ffffff;
     --color-focus: #1856eb;
+    --color-on-ink: #f7f2e8;
+    --color-on-ink-muted: #cfc7b9;
+    --color-focus-on-ink: #9db9ff;
 
     --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --font-display: 'Newsreader', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia,
+      'Times New Roman', serif;
     --font-size-sm: 0.875rem;
     --font-size-md: 1rem;
     --font-size-lg: 1.25rem;
@@ -36,13 +38,8 @@
     --space-16: 4rem;
     --space-20: 5rem;
 
-    --radius-sm: 0.25rem;
-    --radius-md: 0.5rem;
-    --radius-lg: 0.75rem;
-    --radius-full: 9999px;
-
-    --container-max: 70rem;
+    --radius-sm: 2px;
+    --container-max: 72rem;
     --tap-target: 2.75rem;
-    --shadow-card: 0 0.25rem 0.75rem rgb(0 0 0 / 0.08);
   }
 }

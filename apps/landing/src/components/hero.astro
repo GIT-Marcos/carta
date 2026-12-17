@@ -1,99 +1,188 @@
 ---
-import { links, siteMeta } from '@/data/landing';
+import { demoShots, links, pricing, scope } from '@/data/landing';
 ---
 
 <section class="hero">
   <div class="container hero__inner">
-    <p class="hero__tagline">{siteMeta.name} · {siteMeta.tagline}</p>
-    <h1 class="hero__title">
-      Tu negocio gastronómico, con sitio web a medida y carta digital siempre al día
-    </h1>
-    <p class="hero__text">
-      Tus clientes consultan la carta en vivo, arman su pedido y lo cierran por WhatsApp. Sin
-      comisiones por venta. Trabajo a distancia para cualquier ubicación.
-    </p>
-    <div class="hero__actions">
-      <a
-        class="button button--primary"
-        href={links.demo}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        Ver demo
-      </a>
-      <a
-        class="button button--secondary"
-        href={links.whatsapp}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        Hablar por WhatsApp
-      </a>
-      <a class="hero__pricing-link" href="#precio">Ver precios</a>
+    <div class="hero__content">
+      <h1 class="hero__title">Tu carta digital siempre al día, con sitio web a medida</h1>
+      <p class="hero__text">
+        Para tu negocio gastronómico: tus clientes consultan la carta en vivo, arman su pedido y lo
+        cierran por WhatsApp. Sin comisiones por venta. Trabajo a distancia para cualquier
+        ubicación.
+      </p>
+      <div class="hero__actions">
+        <a
+          class="button button--primary"
+          href={links.demo}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Ver demo
+        </a>
+        <a
+          class="button button--on-ink"
+          href={links.whatsapp}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Hablar por WhatsApp
+        </a>
+      </div>
+      <ul class="hero__facts">
+        <li class="hero__fact hero__fact--lead">Sitio a medida desde {pricing.siteFrom}</li>
+        <li class="hero__fact">5–7 días hábiles</li>
+        <li class="hero__fact">Sin comisiones</li>
+        <li class="hero__fact">{scope[0]}</li>
+      </ul>
+    </div>
+    <div class="hero__media">
+      <figure class="hero__shot">
+        <img
+          src={demoShots[0].src}
+          alt={demoShots[0].alt}
+          width={demoShots[0].width}
+          height={demoShots[0].height}
+          fetchpriority="high"
+          decoding="async"
+        />
+      </figure>
+      <figure class="hero__phone">
+        <img
+          src={demoShots[1].src}
+          alt={demoShots[1].alt}
+          width={demoShots[1].width}
+          height={demoShots[1].height}
+          decoding="async"
+        />
+      </figure>
     </div>
   </div>
 </section>
 
 <style>
   .hero {
-    padding-block: var(--space-16) var(--space-20);
-    background-color: var(--color-surface);
-    border-bottom: 1px solid var(--color-border);
+    padding-block: var(--space-12) var(--space-16);
+    background-color: var(--color-ink);
+    color: var(--color-on-ink);
   }
 
   .hero__inner {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-10);
     align-items: center;
-    gap: var(--space-5);
-    max-width: 52rem;
-    text-align: center;
   }
 
-  .hero__tagline {
-    color: var(--color-accent);
-    font-size: var(--font-size-sm);
-    font-weight: 700;
-    letter-spacing: 0.02em;
+  .hero__content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
   }
 
   .hero__title {
-    color: var(--color-ink);
-    font-size: clamp(var(--font-size-2xl), 6vw, var(--font-size-4xl));
-    font-weight: 800;
-    line-height: 1.12;
+    color: var(--color-on-ink);
+    font-size: clamp(2.75rem, 6vw, 4.5rem);
+    font-weight: 600;
+    line-height: 1.02;
     letter-spacing: -0.02em;
     overflow-wrap: anywhere;
   }
 
   .hero__text {
-    max-width: 44rem;
-    color: var(--color-text-muted);
-    font-size: var(--font-size-lg);
+    max-width: 65ch;
+    margin-top: var(--space-5);
+    color: var(--color-on-ink-muted);
+    font-size: 1.125rem;
+    line-height: 1.6;
   }
 
   .hero__actions {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
     gap: var(--space-3);
-    margin-top: var(--space-2);
+    margin-top: var(--space-6);
   }
 
-  .hero__pricing-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--tap-target);
-    padding-inline: var(--space-3);
-    border-radius: var(--radius-md);
-    color: var(--color-accent);
+  .hero__facts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    margin: var(--space-8) 0 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--color-on-ink-muted);
+  }
+
+  .hero__fact {
+    padding-block: var(--space-3);
+    border-bottom: 1px solid var(--color-on-ink-muted);
+    color: var(--color-on-ink-muted);
+    font-size: var(--font-size-sm);
+    overflow-wrap: anywhere;
+  }
+
+  .hero__fact--lead {
+    color: var(--color-on-ink);
     font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
   }
 
-  .hero__pricing-link:hover {
-    color: var(--color-accent-hover);
+  .hero__media {
+    position: relative;
+    min-width: 0;
+    padding-bottom: var(--space-10);
+  }
+
+  .hero__shot {
+    margin: 0;
+    overflow: hidden;
+    border: 1px solid var(--color-on-ink-muted);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-ink);
+  }
+
+  .hero__shot img {
+    width: 100%;
+    height: auto;
+  }
+
+  .hero__phone {
+    position: absolute;
+    right: var(--space-3);
+    bottom: 0;
+    width: clamp(5.5rem, 24%, 9.5rem);
+    margin: 0;
+    padding: var(--space-1);
+    border: 1px solid var(--color-on-ink-muted);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-ink);
+  }
+
+  .hero__phone img {
+    width: 100%;
+    height: auto;
+  }
+
+  .hero :focus-visible {
+    outline-color: var(--color-focus-on-ink);
+  }
+
+  @media (min-width: 40rem) {
+    .hero__facts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--space-4);
+    }
+  }
+
+  @media (min-width: 48rem) {
+    .hero {
+      padding-block: var(--space-20) var(--space-16);
+    }
+
+    .hero__inner {
+      grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
+      gap: var(--space-12);
+    }
   }
 </style>

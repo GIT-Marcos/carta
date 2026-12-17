@@ -28,8 +28,8 @@ import { links, siteMeta } from '@/data/landing';
 
 <style>
   .site-footer {
-    background-color: var(--color-bg);
-    border-top: 1px solid var(--color-border);
+    border-top: 1px solid var(--color-on-ink-muted);
+    background-color: var(--color-ink);
   }
 
   .site-footer__inner {
@@ -42,7 +42,7 @@ import { links, siteMeta } from '@/data/landing';
   }
 
   .site-footer__copy {
-    color: var(--color-text-muted);
+    color: var(--color-on-ink-muted);
     font-size: var(--font-size-sm);
   }
 
@@ -58,15 +58,20 @@ import { links, siteMeta } from '@/data/landing';
     align-items: center;
     min-height: var(--tap-target);
     padding-inline: var(--space-3);
-    border-radius: var(--radius-md);
-    color: var(--color-text-muted);
+    border-radius: 0;
+    color: var(--color-on-ink-muted);
     font-size: var(--font-size-sm);
     font-weight: 600;
     text-decoration: none;
   }
 
   .site-footer__link:hover {
-    color: var(--color-text);
-    background-color: var(--color-surface-muted);
+    color: var(--color-on-ink);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .site-footer :focus-visible {
+    outline-color: var(--color-focus-on-ink);
   }
 </style>

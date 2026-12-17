@@ -5,7 +5,6 @@ import { scope, steps } from '@/data/landing';
 <section id="como-funciona" class="how" aria-labelledby="como-funciona-title">
   <div class="container">
     <div class="how__head">
-      <p class="how__eyebrow">Cómo funciona</p>
       <h2 class="how__title" id="como-funciona-title">Tres pasos y tu sitio publicado</h2>
       <p class="how__text">
         Nos ocupamos de armar y publicar tu carta. Vos nos pasás el material y después revisás el
@@ -46,25 +45,14 @@ import { scope, steps } from '@/data/landing';
 
   .how__head {
     max-width: 44rem;
-    margin-inline: auto;
     margin-bottom: var(--space-10);
-    text-align: center;
-  }
-
-  .how__eyebrow {
-    margin-bottom: var(--space-3);
-    color: var(--color-accent);
-    font-size: var(--font-size-sm);
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
   }
 
   .how__title {
     color: var(--color-ink);
-    font-size: clamp(var(--font-size-xl), 4vw, var(--font-size-3xl));
-    font-weight: 800;
-    line-height: 1.15;
+    font-size: clamp(2rem, 4vw, 3.25rem);
+    font-weight: 600;
+    line-height: 1.05;
     letter-spacing: -0.01em;
     overflow-wrap: anywhere;
   }
@@ -77,7 +65,7 @@ import { scope, steps } from '@/data/landing';
   .how__steps {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-5);
+    gap: var(--space-6);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -88,30 +76,23 @@ import { scope, steps } from '@/data/landing';
     flex-direction: column;
     gap: var(--space-3);
     min-width: 0;
-    padding: var(--space-6);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    background-color: var(--color-surface);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--color-border-strong);
   }
 
   .how__step-number {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: var(--radius-full);
-    background-color: var(--color-accent-soft);
-    color: var(--color-accent);
-    font-size: var(--font-size-md);
-    font-weight: 700;
+    color: var(--color-ink);
+    font-family: var(--font-display);
+    font-size: clamp(2.5rem, 4vw, 3.5rem);
+    font-weight: 500;
+    line-height: 1;
   }
 
   .how__step-title {
     color: var(--color-ink);
-    font-size: var(--font-size-lg);
-    font-weight: 700;
-    line-height: 1.25;
+    font-size: var(--font-size-xl);
+    font-weight: 600;
+    line-height: 1.15;
     overflow-wrap: anywhere;
   }
 
@@ -123,23 +104,21 @@ import { scope, steps } from '@/data/landing';
 
   .how__scope {
     margin-top: var(--space-10);
-    padding: var(--space-6);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    background-color: var(--color-surface);
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--color-border-strong);
   }
 
   .how__scope-title {
     color: var(--color-ink);
-    font-size: var(--font-size-lg);
-    font-weight: 700;
-    line-height: 1.25;
+    font-size: var(--font-size-xl);
+    font-weight: 600;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
   }
 
   .how__scope-list {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-3);
     margin: var(--space-4) 0 0;
     padding: 0;
     list-style: none;
@@ -148,7 +127,8 @@ import { scope, steps } from '@/data/landing';
   .how__scope-item {
     position: relative;
     min-width: 0;
-    padding-left: var(--space-6);
+    padding: var(--space-3) 0 var(--space-3) var(--space-6);
+    border-bottom: 1px solid var(--color-border);
     color: var(--color-text);
     overflow-wrap: anywhere;
   }
@@ -156,7 +136,7 @@ import { scope, steps } from '@/data/landing';
   .how__scope-item::before {
     content: '✓';
     position: absolute;
-    top: 0;
+    top: var(--space-3);
     left: 0;
     color: var(--color-accent);
     font-weight: 700;
@@ -165,18 +145,14 @@ import { scope, steps } from '@/data/landing';
   @media (min-width: 40rem) {
     .how__scope-list {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--space-3) var(--space-6);
+      column-gap: var(--space-10);
     }
   }
 
   @media (min-width: 48rem) {
     .how__steps {
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: var(--space-6);
-    }
-
-    .how__scope {
-      padding: var(--space-8);
+      gap: var(--space-8);
     }
   }
 </style>

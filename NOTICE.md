@@ -14,6 +14,11 @@ completo de cada licencia se conservan en el `LICENSE` de cada paquete):
 | `@lucide/icons` | ISC |
 | `simple-icons` | CC0-1.0 |
 
+**Fuente:** Newsreader variable latin (`apps/landing/public/fonts/newsreader-latin-wght-normal.woff2`,
+proveniente de `@fontsource-variable/newsreader@5.3.1`), licenciada bajo SIL Open Font License 1.1,
+copyright The Newsreader Project Authors. Texto completo de la licencia en
+`apps/landing/public/fonts/OFL.txt`.
+
 Los glifos de WhatsApp/Instagram provienen de `simple-icons` (CC0) y refieren a
 marcas de Meta; no implican afiliación ni respaldo.
 

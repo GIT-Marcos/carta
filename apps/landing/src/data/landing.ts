@@ -167,10 +167,6 @@ export const techFeatures: readonly FeatureItem[] = [
     title: 'HTTPS y cabeceras de seguridad',
     description: 'El sitio se publica con conexión cifrada y cabeceras que refuerzan la seguridad del navegador.',
   },
-  {
-    title: 'Sin cookies de seguimiento ni analytics',
-    description: 'No usamos cookies de seguimiento ni herramientas de analítica.',
-  },
 ];
 
 export const faq: readonly FaqItem[] = [

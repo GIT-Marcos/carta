@@ -3,30 +3,31 @@ import { faq } from '@/data/landing';
 ---
 
 <section id="faq" class="faq" aria-labelledby="faq-title">
-  <div class="container faq__inner">
-    <div class="faq__head">
-      <p class="faq__eyebrow">Antes de empezar</p>
-      <h2 class="faq__title" id="faq-title">Preguntas frecuentes</h2>
-      <p class="faq__text">
-        Si te queda alguna duda, escribinos por WhatsApp y la respondemos.
-      </p>
-    </div>
-    <div class="faq__list">
-      {
-        faq.map((item) => (
-          <details name="faq" class="faq__item">
-            <summary class="faq__question">{item.question}</summary>
-            <p class="faq__answer">{item.answer}</p>
-          </details>
-        ))
-      }
+  <div class="container">
+    <div class="faq__inner">
+      <div class="faq__head">
+        <h2 class="faq__title" id="faq-title">Preguntas frecuentes</h2>
+        <p class="faq__text">
+          Si te queda alguna duda, escribinos por WhatsApp y la respondemos.
+        </p>
+      </div>
+      <div class="faq__list">
+        {
+          faq.map((item) => (
+            <details name="faq" class="faq__item">
+              <summary class="faq__question">{item.question}</summary>
+              <p class="faq__answer">{item.answer}</p>
+            </details>
+          ))
+        }
+      </div>
     </div>
   </div>
 </section>
 
 <style>
   .faq {
-    padding-block: var(--space-16);
+    padding-block: var(--space-20);
     background-color: var(--color-bg);
   }
 
@@ -36,25 +37,14 @@ import { faq } from '@/data/landing';
 
   .faq__head {
     max-width: 44rem;
-    margin-inline: auto;
     margin-bottom: var(--space-10);
-    text-align: center;
-  }
-
-  .faq__eyebrow {
-    margin-bottom: var(--space-3);
-    color: var(--color-accent);
-    font-size: var(--font-size-sm);
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
   }
 
   .faq__title {
     color: var(--color-ink);
-    font-size: clamp(var(--font-size-xl), 4vw, var(--font-size-3xl));
-    font-weight: 800;
-    line-height: 1.15;
+    font-size: clamp(2rem, 4vw, 3.25rem);
+    font-weight: 600;
+    line-height: 1.05;
     letter-spacing: -0.01em;
     overflow-wrap: anywhere;
   }
@@ -65,7 +55,7 @@ import { faq } from '@/data/landing';
   }
 
   .faq__list {
-    border-top: 1px solid var(--color-border);
+    border-top: 1px solid var(--color-border-strong);
   }
 
   .faq__item {
@@ -92,7 +82,7 @@ import { faq } from '@/data/landing';
   .faq__question::after {
     content: '+';
     flex-shrink: 0;
-    color: var(--color-accent);
+    color: var(--color-ink);
     font-size: var(--font-size-xl);
     font-weight: 400;
     line-height: 1;
@@ -103,7 +93,8 @@ import { faq } from '@/data/landing';
   }
 
   .faq__question:hover {
-    color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
 
   .faq__answer {
