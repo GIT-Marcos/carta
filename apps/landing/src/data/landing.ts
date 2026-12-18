@@ -114,7 +114,7 @@ export const steps: readonly StepItem[] = [
   {
     title: 'Armamos y publicamos tu sitio',
     description:
-      'RapiCarta arma y publica el sitio. Estimado: 5–7 días hábiles desde que recibió el material completo.',
+      'RapiCarta arma y publica el sitio. Estimado: 7–10 días hábiles desde que recibió el material completo.',
   },
   {
     title: 'Revisión y ajustes',
