@@ -14,8 +14,8 @@
     --color-on-ink: #f7f2e8;
     --color-on-ink-muted: #cfc7b9;
     --color-focus-on-ink: #9db9ff;
-    --color-tertiary: #a63054;
     --color-emphasis: #ff477f;
+    --color-tertiary: #a63054;
 
     --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     --font-display: 'Newsreader', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia,

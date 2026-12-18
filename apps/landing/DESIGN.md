@@ -24,8 +24,8 @@ Los tokens viven en `src/styles/tokens.css` (únicos lugares con hex; los compon
 | `--color-on-ink` | `#f7f2e8` | Texto principal sobre tinta |
 | `--color-on-ink-muted` | `#cfc7b9` | Texto secundario y filetes sobre tinta |
 | `--color-focus-on-ink` | `#9db9ff` | Foco visible en fondos tinta |
-| `--color-tertiary` | `#a63054` | Terciario frambuesa sobre papel (uso editorial acotado) |
-| `--color-tertiary-on-ink` | `#f0a8bd` | Frambuesa clara sobre tinta: solo “carta digital” del H1 y “Ahorrás $15.000”/marca de fila de 12 meses en Precio; nunca en botones, links, títulos de sección ni fondos |
+| `--color-emphasis` | `#ff477f` | Frambuesa sobre tinta: “carta digital” del H1, “Ahorrás $15.000”/marca de fila de 12 meses y la parte resaltada del H2 de Precio; nunca en botones, links, títulos de sección sobre papel/surface ni fondos |
+| `--color-tertiary` | `#a63054` | Frambuesa sobre papel: resaltado (underline) de la parte principal de los H2 sobre papel/surface |
 
 ## Tipografía
 
@@ -35,7 +35,11 @@ Los tokens viven en `src/styles/tokens.css` (únicos lugares con hex; los compon
   números de pasos; pesos 500–700 (sin 800); fallback `'Iowan Old Style', 'Palatino Linotype',
   Palatino, Georgia, 'Times New Roman', serif`. Itálica self-hosted en
   `public/fonts/newsreader-latin-wght-italic.woff2`, permitida solo en “carta digital” del hero
-  (sin otras itálicas).
+  (sin otras itálicas), resaltado con `--color-emphasis` (frambuesa).
+- **Resaltado de H2:** cada H2 de sección, salvo el de CTA (queda sin resaltado), envuelve su
+  parte principal en `<em class="emphasis">`: underline recto de 2px, offset `0.2em`, sin
+  itálica; `--color-tertiary` sobre papel/surface y `--color-emphasis` sobre tinta (H2 de
+  Precio) vía `.emphasis--on-ink`.
 - **Sans del sistema:** cuerpo, botones, labels, precios y UI. Precios con
   `font-variant-numeric: tabular-nums`. Wordmark "RapiCarta" y tagline en sans.
 - **Escala:** hero `clamp(2.75rem, 6vw, 4.5rem)` / `line-height: 1.02` /
@@ -79,12 +83,13 @@ Los tokens viven en `src/styles/tokens.css` (únicos lugares con hex; los compon
 ## Anti-patrones
 
 - Sin eyebrows ni labels sustitutos en mayúsculas.
-- Solo el resaltado editorial definido (“carta digital” en itálica + terciario); ninguna otra
-  palabra/frase resaltada.
+- Una sola parte resaltada por título de sección, con underline frambuesa sin itálica (el H2 de
+  CTA queda sin resaltado); el gesto itálico + wavy queda exclusivo del hero.
 - Sin tarjetas uniformes con borde + radio + sombra ni grillas de cards iguales.
 - Sin pills, sombras difusas ni gradientes decorativos.
-- Sin grises fríos, sin vino ni dorado; terciario frambuesa solo como acento editorial en los 2
-  usos definidos.
+- Sin grises fríos, sin vino ni dorado; frambuesa como acento editorial en el sistema dual:
+  `--color-tertiary` (8 H2 sobre papel/surface) y `--color-emphasis` (hero H1, saving y H2 de
+  Precio).
 - Sin mención visible a analytics/estadísticas.
 - JS mínimo permitido solo para back-to-top (sin librerías ni is:inline); sin animaciones de
   librería ni fuentes remotas/CDN/iconos externos.

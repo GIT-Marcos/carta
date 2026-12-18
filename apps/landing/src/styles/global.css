@@ -1,6 +1,6 @@
-@import url('./tokens.css');
-
 @layer base, tokens, components, utilities;
+
+@import url('./tokens.css');
 
 @font-face {
   font-family: 'Newsreader';
@@ -111,6 +111,14 @@
   .button--on-ink:hover {
     background-color: var(--color-on-ink);
     color: var(--color-ink);
+  }
+
+  .emphasis {
+    color: var(--color-tertiary);
+  }
+
+  .emphasis--on-ink {
+    color: var(--color-emphasis);
   }
 }
 
