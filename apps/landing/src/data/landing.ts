@@ -32,10 +32,17 @@ export const siteMeta = {
   ogImageHeight: 1024,
 } as const;
 
+const whatsappNumber = '5493512477639';
+
+function whatsappLink(message: string): string {
+  return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+}
+
 export const links = {
   demo: 'https://rapicarta-demo.pages.dev',
-  whatsapp:
-    'https://wa.me/5493512477639?text=Hola%2C%20vi%20la%20p%C3%A1gina%20de%20RapiCarta%20y%20quiero%20una%20carta%20digital%20para%20mi%20negocio.',
+  whatsapp: whatsappLink(
+    'Hola, vi la página de RapiCarta y quiero una carta digital para mi negocio.',
+  ),
   portfolio: 'https://marcos-portfolio-dev.vercel.app/',
 } as const;
 
@@ -122,28 +129,45 @@ export const scope: readonly string[] = [
   '1–2 usuarios de panel',
 ];
 
-export interface PanelBlock {
-  months: number;
+export interface PricingPlan {
+  name: string;
+  description: string;
   price: string;
-  total: string;
-  note?: string;
-  saving?: string;
+  highlights?: readonly string[];
+  panelNote: string;
+  whatsappUrl: string;
 }
 
+const sitePrice = '$50.000';
+const planBase: readonly string[] = scope.slice(0, 3);
+
 export const pricing = {
-  siteFrom: '$50.000',
-  panelMonthly: '$5.000/mes',
-  panelMinMonths: 6,
-  panelBlocks: [
-    { months: 6, price: '$30.000', total: '$80.000' },
+  siteFrom: sitePrice,
+  planBase,
+  plans: [
     {
-      months: 12,
-      price: '$45.000',
-      total: '$95.000',
-      note: 'Equivale a $3.750/mes',
-      saving: 'Ahorrás $15.000',
+      name: 'Sitio carta web solo',
+      description: 'Tu sitio web con la carta digital, sin acceso al panel de edición.',
+      price: sitePrice,
+      panelNote: 'Sin panel: los cambios los hace RapiCarta y se cotizan aparte',
+      whatsappUrl: whatsappLink('Hola, vi la página de RapiCarta y quiero el plan Sitio solo.'),
     },
-  ] as readonly PanelBlock[],
+    {
+      name: 'Sitio carta web + 6 meses de panel',
+      description: 'Tu sitio web con la carta digital y 6 meses de acceso al panel de edición.',
+      price: '$80.000',
+      panelNote: 'Panel por 6 meses (1–2 usuarios de panel)',
+      whatsappUrl: whatsappLink('Hola, vi la página de RapiCarta y quiero el plan Sitio + 6 meses.'),
+    },
+    {
+      name: 'Sitio carta web + 12 meses de panel',
+      description: 'Tu sitio web con la carta digital y 12 meses de acceso al panel de edición.',
+      price: '$95.000',
+      highlights: ['Ahorrás $15.000', 'Equivale a $3.750/mes'],
+      panelNote: 'Panel por 12 meses (1–2 usuarios de panel)',
+      whatsappUrl: whatsappLink('Hola, vi la página de RapiCarta y quiero el plan Sitio + 12 meses.'),
+    },
+  ] as readonly PricingPlan[],
   payment: 'Pago 50% al aprobar y 50% al publicar.',
   note: 'Precios de referencia. El alcance final se cotiza según lo que elija tu negocio.',
 };
@@ -199,7 +223,7 @@ export const faq: readonly FaqItem[] = [
   {
     question: '¿Cuánto tarda en estar listo?',
     answer:
-      'El estimado es de 5–7 días hábiles desde que recibimos el material completo: carta, logo y fotos.',
+      'El estimado es de 7–10 días hábiles desde que recibimos el material completo: carta, logo y fotos.',
   },
   {
     question: '¿Puedo contratar solo la carta sin panel?',
@@ -223,7 +247,7 @@ export const faq: readonly FaqItem[] = [
   },
   {
     question: '¿Atienden en mi ciudad?',
-    answer: 'Trabajo a distancia para cualquier ubicación.',
+    answer: 'Se trabaja a distancia para cualquier ubicación.',
   },
   {
     question: '¿Hacen pedidos o cobros online?',

@@ -24,7 +24,7 @@ Los tokens viven en `src/styles/tokens.css` (únicos lugares con hex; los compon
 | `--color-on-ink` | `#f7f2e8` | Texto principal sobre tinta |
 | `--color-on-ink-muted` | `#cfc7b9` | Texto secundario y filetes sobre tinta |
 | `--color-focus-on-ink` | `#9db9ff` | Foco visible en fondos tinta |
-| `--color-emphasis` | `#ff477f` | Frambuesa sobre tinta: “carta digital” del H1, “Ahorrás $15.000”/marca de fila de 12 meses y la parte resaltada del H2 de Precio; nunca en botones, links, títulos de sección sobre papel/surface ni fondos |
+| `--color-emphasis` | `#ff477f` | Frambuesa sobre tinta: “carta digital” del H1, “Ahorrás $15.000”/marca de columna de 12 meses y la parte resaltada del H2 de Precio; nunca en botones, links, títulos de sección sobre papel/surface ni fondos |
 | `--color-tertiary` | `#a63054` | Frambuesa sobre papel: resaltado (underline) de la parte principal de los H2 sobre papel/surface |
 
 ## Tipografía
@@ -56,8 +56,7 @@ Los tokens viven en `src/styles/tokens.css` (únicos lugares con hex; los compon
   En mobile, una fila, tagline oculta y nav con scroll horizontal interno sin scroll de página a
   320.
 - Filetes de 1px, doble filete y leaders punteados (`border-bottom: dotted`) en precio y listas.
-- Precio en hoja vertical centrada; los importes se publican como precios finales, sin leyendas
-  impositivas.
+- Precio en matriz de 3 columnas (Sitio solo, Sitio + 6 meses, Sitio + 12 meses) con doble filete arriba y filetes de 1px entre columnas; la columna de 12 meses destaca “Ahorrás $15.000” y “Equivale a $3.750/mes” con `--color-emphasis`; los importes se publican como precios finales, sin leyendas impositivas.
 - Botón volver arriba cuadrado de 44×44, radio 2 px, fijo abajo-izquierda con safe-area; aparece
   tras 1.5 pantallas, scroll suave salvo reduced motion y foco al H1. Regla `[hidden] { display:
   none; }`.

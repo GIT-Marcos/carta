@@ -6,55 +6,42 @@ import { links, pricing } from '@/data/landing';
   <div class="container">
     <div class="pricing__head">
       <h2 class="pricing__title" id="precio-title"><em class="emphasis emphasis--on-ink">Precio</em> de referencia</h2>
-      <p class="pricing__text">Elegís si querés sumar el panel y cuántos meses.</p>
+      <p class="pricing__text">Elegís si querés sumar el panel de edición y cuántos meses.</p>
     </div>
-    <div class="pricing__sheet">
-      <div class="pricing__lead">
-        <h3 class="pricing__subtitle">Sitio a medida</h3>
-        <p class="pricing__lead-price">
-          <span class="pricing__lead-prefix">desde</span>
-          <span class="pricing__lead-value">{pricing.siteFrom}</span>
-        </p>
-        <p class="pricing__lead-text">
-          Tu sitio web con la carta digital, listo para compartir con tus clientes.
-        </p>
-        <a class="pricing__scope-link" href="#como-funciona">Ver alcance y tiempos</a>
-      </div>
-      <div class="pricing__panel">
-        <h3 class="pricing__subtitle">Panel opcional</h3>
-        <p class="pricing__panel-price">{pricing.panelMonthly}</p>
-        <p class="pricing__panel-text">
-          Mínimo {pricing.panelMinMonths} meses, se paga en bloques:
-        </p>
-        <ul class="pricing__blocks">
-          {
-            pricing.panelBlocks.map((block) => (
-              <li class="pricing__block">
-                <div class="pricing__block-row">
-                  <span class="pricing__block-label">{block.months} meses</span>
-                  <span class="pricing__block-leader" aria-hidden="true" />
-                  <span class="pricing__block-price">{block.price}</span>
-                </div>
-                <p class="pricing__block-total">Total con sitio: {block.total}</p>
-                {block.note && <p class="pricing__block-note">{block.note}</p>}
-                {block.saving && <p class="pricing__block-saving">{block.saving}</p>}
-              </li>
-            ))
-          }
-        </ul>
-      </div>
-      <div class="pricing__terms">
-        <p class="pricing__payment">{pricing.payment}</p>
-        <p class="pricing__note">{pricing.note}</p>
-        <a
-          class="button button--primary"
-          href={links.whatsapp}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Pedir propuesta por WhatsApp
-        </a>
-      </div>
+    <ul class="pricing__plans">
+      {
+        pricing.plans.map((plan) => (
+          <li class="pricing__plan">
+            <h3 class="pricing__plan-name">{plan.name}</h3>
+            <p class="pricing__plan-text">{plan.description}</p>
+            <p class="pricing__plan-price">{plan.price}</p>
+            {plan.highlights?.map((highlight) => (
+              <p class="pricing__plan-highlight">{highlight}</p>
+            ))}
+            <a
+              class="button button--primary"
+              href={plan.whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Pedir propuesta<span class="visually-hidden"> para el plan {plan.name}</span>
+            </a>
+            <ul class="pricing__plan-list">
+              {pricing.planBase.map((item) => (
+                <li class="pricing__plan-item">{item}</li>
+              ))}
+              <li class="pricing__plan-item pricing__plan-item--panel">{plan.panelNote}</li>
+            </ul>
+          </li>
+        ))
+      }
+    </ul>
+    <div class="pricing__foot">
+      <p class="pricing__payment">{pricing.payment}</p>
+      <p class="pricing__note">{pricing.note}</p>
+      <p class="pricing__other">
+        ¿Otro alcance? <a class="pricing__other-link" href={links.whatsapp} target="_blank" rel="noopener noreferrer">Se cotiza por WhatsApp</a>.
+      </p>
     </div>
   </div>
 </section>
@@ -85,17 +72,28 @@ import { links, pricing } from '@/data/landing';
     color: var(--color-on-ink-muted);
   }
 
-  .pricing__sheet {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-8);
-    max-width: 58rem;
-    margin-inline: auto;
-    padding-top: var(--space-8);
+  .pricing__plans {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+    padding: 0;
+    list-style: none;
     border-top: 3px double var(--color-on-ink-muted);
   }
 
-  .pricing__subtitle {
+  .pricing__plan {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    padding-block: var(--space-6);
+  }
+
+  .pricing__plan + .pricing__plan {
+    border-top: 1px solid var(--color-on-ink-muted);
+  }
+
+  .pricing__plan-name {
     color: var(--color-on-ink);
     font-size: var(--font-size-xl);
     font-weight: 600;
@@ -103,62 +101,14 @@ import { links, pricing } from '@/data/landing';
     overflow-wrap: anywhere;
   }
 
-  .pricing__lead {
-    min-width: 0;
-  }
-
-  .pricing__lead-price {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--space-3);
+  .pricing__plan-text {
     margin-top: var(--space-2);
-  }
-
-  .pricing__lead-prefix {
-    color: var(--color-on-ink-muted);
-    font-size: var(--font-size-lg);
-  }
-
-  .pricing__lead-value {
-    color: var(--color-on-ink);
-    font-family: var(--font-sans);
-    font-size: clamp(2.75rem, 6vw, 4.5rem);
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    line-height: 1;
-    letter-spacing: -0.02em;
-    overflow-wrap: anywhere;
-  }
-
-  .pricing__lead-text {
-    max-width: 45ch;
-    margin-top: var(--space-4);
     color: var(--color-on-ink-muted);
     overflow-wrap: anywhere;
   }
 
-  .pricing__scope-link {
-    display: inline-block;
+  .pricing__plan-price {
     margin-top: var(--space-4);
-    color: var(--color-on-ink);
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-  }
-
-  .pricing__scope-link:hover {
-    text-decoration-thickness: 2px;
-  }
-
-  .pricing__panel,
-  .pricing__terms {
-    min-width: 0;
-    padding-top: var(--space-6);
-    border-top: 1px solid var(--color-on-ink-muted);
-  }
-
-  .pricing__panel-price {
-    margin-top: var(--space-2);
     color: var(--color-on-ink);
     font-family: var(--font-sans);
     font-size: clamp(2rem, 3.5vw, 2.75rem);
@@ -169,66 +119,7 @@ import { links, pricing } from '@/data/landing';
     overflow-wrap: anywhere;
   }
 
-  .pricing__panel-text {
-    margin-top: var(--space-3);
-    color: var(--color-on-ink-muted);
-    overflow-wrap: anywhere;
-  }
-
-  .pricing__blocks {
-    margin: var(--space-4) 0 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .pricing__block {
-    padding-block: var(--space-4);
-    border-bottom: 1px dotted var(--color-on-ink-muted);
-  }
-
-  .pricing__block-row {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-2);
-  }
-
-  .pricing__block-label {
-    flex: 0 0 auto;
-    color: var(--color-on-ink);
-    font-weight: 600;
-    overflow-wrap: anywhere;
-  }
-
-  .pricing__block-leader {
-    flex: 1 1 var(--space-4);
-    min-width: var(--space-4);
-    border-bottom: 1px dotted var(--color-on-ink-muted);
-  }
-
-  .pricing__block-price {
-    flex: 0 0 auto;
-    color: var(--color-on-ink);
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .pricing__block-total {
-    margin-top: var(--space-1);
-    color: var(--color-on-ink);
-    font-size: var(--font-size-sm);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    overflow-wrap: anywhere;
-  }
-
-  .pricing__block-note {
-    margin-top: var(--space-1);
-    color: var(--color-on-ink-muted);
-    font-size: var(--font-size-sm);
-    overflow-wrap: anywhere;
-  }
-
-  .pricing__block-saving {
+  .pricing__plan-highlight {
     margin-top: var(--space-1);
     color: var(--color-emphasis);
     font-size: var(--font-size-sm);
@@ -236,11 +127,38 @@ import { links, pricing } from '@/data/landing';
     overflow-wrap: anywhere;
   }
 
-  .pricing__terms {
+  .pricing__plan .button {
+    margin-top: var(--space-4);
+  }
+
+  .pricing__plan-list {
+    width: 100%;
+    margin: var(--space-5) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .pricing__plan-item {
+    padding-block: var(--space-2);
+    border-top: 1px solid var(--color-on-ink-muted);
+    color: var(--color-on-ink-muted);
+    font-size: var(--font-size-sm);
+    overflow-wrap: anywhere;
+  }
+
+  .pricing__plan-item--panel {
+    color: var(--color-on-ink);
+    font-weight: 600;
+  }
+
+  .pricing__foot {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: var(--space-4);
+    margin-top: var(--space-8);
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--color-on-ink-muted);
   }
 
   .pricing__payment {
@@ -255,7 +173,45 @@ import { links, pricing } from '@/data/landing';
     overflow-wrap: anywhere;
   }
 
+  .pricing__other {
+    color: var(--color-on-ink);
+    overflow-wrap: anywhere;
+  }
+
+  .pricing__other-link {
+    color: var(--color-on-ink);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .pricing__other-link:hover {
+    text-decoration-thickness: 2px;
+  }
+
   .pricing :focus-visible {
     outline-color: var(--color-focus-on-ink);
+  }
+
+  @media (min-width: 48rem) {
+    .pricing__plans {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .pricing__plan {
+      padding: var(--space-6) var(--space-5) 0;
+    }
+
+    .pricing__plan:first-child {
+      padding-left: 0;
+    }
+
+    .pricing__plan:last-child {
+      padding-right: 0;
+    }
+
+    .pricing__plan + .pricing__plan {
+      border-top: 0;
+      border-left: 1px solid var(--color-on-ink-muted);
+    }
   }
 </style>
