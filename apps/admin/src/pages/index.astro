@@ -36,7 +36,7 @@ const logoutIcon = iconSvg(logOut);
 			const emailEl = document.getElementById('user-email');
 			if (emailEl) emailEl.textContent = user.email ?? '';
 
-			const business = await bootstrapAdmin(document.getElementById('app') as HTMLElement);
+			const business = await bootstrapAdmin(document.getElementById('app') as HTMLElement, user.email ?? '');
 
 			const businessNameEl = document.getElementById('business-name');
 			if (business && businessNameEl) businessNameEl.textContent = business.name;

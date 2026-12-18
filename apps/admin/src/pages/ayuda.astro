@@ -1,9 +1,9 @@
 ---
 import Layout from '@/layouts/layout.astro';
-import { supportEmailHref, supportWhatsAppHref } from '@/data/support';
+import { HELP_EMAIL_SUBJECT, HELP_MESSAGE, supportEmailHref, supportWhatsAppHref } from '@/data/support';
 
-const whatsappHref = supportWhatsAppHref();
-const emailHref = supportEmailHref();
+const whatsappHref = supportWhatsAppHref(HELP_MESSAGE);
+const emailHref = supportEmailHref(HELP_EMAIL_SUBJECT, HELP_MESSAGE);
 ---
 
 <Layout title="Ayuda">
@@ -507,8 +507,7 @@ const emailHref = supportEmailHref();
 						<a class="btn btn--link" href={whatsappHref} target="_blank" rel="noopener noreferrer">WhatsApp</a>
 						o
 						<a class="btn btn--link" href={emailHref}>email</a>.
-						Los enlaces abren un mensaje precargado para renovar el acceso al panel; si consultás por
-						otro tema, editá el mensaje antes de enviarlo.
+						Los enlaces abren WhatsApp o tu email con un mensaje precargado; podés editarlo antes de enviarlo.
 					</p>
 				</article>
 			</div>

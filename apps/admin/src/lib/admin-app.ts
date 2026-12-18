@@ -8,7 +8,8 @@ import { mountPrices } from './prices';
 import { mountBusiness } from './business';
 import { mountQr } from './qr-view';
 import { mountAccount } from './account';
-import { createIcon, externalLink, help, packageIcon, percent, qrCode, store, tags, user, wallet } from '@carta/ui/icons';
+import { openSupportDialog } from './contact';
+import { createIcon, externalLink, help, messageCircle, packageIcon, percent, qrCode, store, tags, user, wallet } from '@carta/ui/icons';
 import type { IconSource } from '@carta/ui/icons';
 import { supportEmailHref, supportWhatsAppHref } from '@/data/support';
 import { classifyError, formatError } from './errors';
@@ -134,7 +135,7 @@ function wireLogout(state: DirtyState): void {
   });
 }
 
-function renderShell(root: HTMLElement, business: Business, dirtyState: DirtyState): void {
+function renderShell(root: HTMLElement, business: Business, dirtyState: DirtyState, userEmail: string): void {
   const navLabel = h('div', { class: 'app-shell__nav-label' }, 'Navegación');
   let activeId: string | null = null;
   const ctx: AppContext = {
@@ -206,6 +207,24 @@ function renderShell(root: HTMLElement, business: Business, dirtyState: DirtySta
     ),
   );
 
+  const activeSectionLabel = (): string => sections.find((s) => s.id === activeId)?.label ?? 'Sin sección';
+  const supportButton = h(
+    'button',
+    { class: 'nav__item', type: 'button' },
+    createIcon(messageCircle),
+    h('span', {}, 'Soporte'),
+  );
+  supportButton.addEventListener('click', () => {
+    openSupportDialog({
+      businessName: business.name,
+      businessSlug: business.slug,
+      userEmail,
+      sectionLabel: activeSectionLabel(),
+      trigger: supportButton,
+    });
+  });
+  nav.append(supportButton);
+
   function updateNavHint(): void {
     const atStart = nav.scrollLeft <= 1;
     const atEnd = nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 1;
@@ -233,7 +252,7 @@ function renderShell(root: HTMLElement, business: Business, dirtyState: DirtySta
   updateNavHint();
 }
 
-export async function bootstrapAdmin(root: HTMLElement): Promise<Business | null> {
+export async function bootstrapAdmin(root: HTMLElement, userEmail: string): Promise<Business | null> {
   const dirtyState: DirtyState = { dirty: false };
   wireLogout(dirtyState);
 
@@ -247,7 +266,7 @@ export async function bootstrapAdmin(root: HTMLElement): Promise<Business | null
       renderPanelSuspended(root, business);
       return business;
     }
-    renderShell(root, business, dirtyState);
+    renderShell(root, business, dirtyState, userEmail);
     return business;
   } catch (error) {
     console.error('[admin:bootstrap]', error);

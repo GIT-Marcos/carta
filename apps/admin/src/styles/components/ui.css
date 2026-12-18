@@ -988,6 +988,36 @@
     text-wrap: balance;
   }
 
+  .contact__intro {
+    margin: 0 0 var(--space-4);
+  }
+
+  .contact .field__input {
+    min-height: var(--tap-target);
+  }
+
+  .contact__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+  }
+
+  .contact__actions .btn {
+    min-height: var(--tap-target);
+    text-decoration: none;
+  }
+
+  .contact__actions .btn[aria-disabled='true'] {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .contact__close {
+    min-width: var(--tap-target);
+    min-height: var(--tap-target);
+  }
+
   .checkbox-field {
     display: flex;
     align-items: center;
