@@ -10,12 +10,12 @@
   },
   "dependencies": {
     "@carta/core": "*",
-    "@supabase/supabase-js": "^2.117.1",
-    "commander": "^12.1.0"
+    "@supabase/supabase-js": "^2.120.1",
+    "commander": "^15.1.0"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
-    "tsx": "^4.19.0",
+    "tsx": "^4.23.16",
     "typescript": "^6.0.3"
   }
 }

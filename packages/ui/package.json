@@ -15,9 +15,9 @@
   },
   "dependencies": {
     "@carta/core": "*",
-    "@lucide/icons": "^1.70.0",
-    "@supabase/supabase-js": "^2.117.1",
-    "simple-icons": "^16.37.0"
+    "@lucide/icons": "^1.94.0",
+    "@supabase/supabase-js": "^2.120.1",
+    "simple-icons": "^16.41.0"
   },
   "devDependencies": {
     "typescript": "^6.0.3"
