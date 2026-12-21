@@ -20,6 +20,16 @@ export interface ShotItem {
   alt: string;
 }
 
+export interface PanelShotItem extends ShotItem {
+  caption: string;
+}
+
+export interface PanelShots {
+  products: PanelShotItem;
+  prices: PanelShotItem;
+  promotions: PanelShotItem;
+}
+
 export const siteMeta = {
   name: 'RapiCarta',
   tagline: 'Tu carta, siempre al día.',
@@ -267,9 +277,26 @@ export const demoShots: readonly ShotItem[] = [
   },
 ];
 
-export const panelShot: ShotItem = {
-  src: '/images/panel-desktop.png',
-  width: 1919,
-  height: 1079,
-  alt: 'Vista del panel de administración de RapiCarta con la lista de productos del negocio demo.',
+export const panelShots: PanelShots = {
+  products: {
+    src: '/images/panel-desktop.png',
+    width: 1919,
+    height: 1079,
+    alt: 'Vista del panel de administración de RapiCarta con la lista de productos del negocio demo.',
+    caption: 'Productos',
+  },
+  prices: {
+    src: '/images/precios-panel-desktop.png',
+    width: 1919,
+    height: 1079,
+    alt: 'Vista de la pantalla de Precios del panel de administración, con ajuste de precios en lote para la categoría Empanadas.',
+    caption: 'Precios en lote',
+  },
+  promotions: {
+    src: '/images/promociones-mobile.png',
+    width: 344,
+    height: 744,
+    alt: 'Vista mobile del panel de administración con la lista de promociones del negocio demo.',
+    caption: 'Promociones (mobile)',
+  },
 };

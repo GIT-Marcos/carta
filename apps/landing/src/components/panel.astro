@@ -1,5 +1,5 @@
 ---
-import { panelFeatures, panelShot } from '@/data/landing';
+import { panelFeatures, panelShots } from '@/data/landing';
 ---
 
 <section id="panel" class="panel" aria-labelledby="panel-title">
@@ -21,16 +21,41 @@ import { panelFeatures, panelShot } from '@/data/landing';
         En ese caso, los cambios los hace RapiCarta y se cotizan aparte.
       </p>
     </div>
-    <figure class="panel__shot">
-      <img
-        src={panelShot.src}
-        alt={panelShot.alt}
-        width={panelShot.width}
-        height={panelShot.height}
-        loading="lazy"
-        decoding="async"
-      />
-    </figure>
+    <div class="panel__shots">
+      <figure class="panel__shot panel__shot--products">
+        <img
+          src={panelShots.products.src}
+          alt={panelShots.products.alt}
+          width={panelShots.products.width}
+          height={panelShots.products.height}
+          loading="lazy"
+          decoding="async"
+        />
+        <figcaption class="panel__caption">{panelShots.products.caption}</figcaption>
+      </figure>
+      <figure class="panel__shot panel__shot--prices">
+        <img
+          src={panelShots.prices.src}
+          alt={panelShots.prices.alt}
+          width={panelShots.prices.width}
+          height={panelShots.prices.height}
+          loading="lazy"
+          decoding="async"
+        />
+        <figcaption class="panel__caption">{panelShots.prices.caption}</figcaption>
+      </figure>
+      <figure class="panel__shot panel__shot--promotions">
+        <img
+          src={panelShots.promotions.src}
+          alt={panelShots.promotions.alt}
+          width={panelShots.promotions.width}
+          height={panelShots.promotions.height}
+          loading="lazy"
+          decoding="async"
+        />
+        <figcaption class="panel__caption">{panelShots.promotions.caption}</figcaption>
+      </figure>
+    </div>
   </div>
 </section>
 
@@ -103,6 +128,14 @@ import { panelFeatures, panelShot } from '@/data/landing';
     color: var(--color-ink);
   }
 
+  .panel__shots {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    align-items: start;
+    min-width: 0;
+  }
+
   .panel__shot {
     margin: 0;
     min-width: 0;
@@ -115,6 +148,40 @@ import { panelFeatures, panelShot } from '@/data/landing';
   .panel__shot img {
     width: 100%;
     height: auto;
+  }
+
+  .panel__shot--promotions {
+    width: 100%;
+    max-width: 12rem;
+    justify-self: start;
+  }
+
+  .panel__caption {
+    padding: var(--space-2) var(--space-3);
+    border-top: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  @media (min-width: 48rem) {
+    .panel__shots {
+      /* 17:10 ≈ 63:37: dos capturas desktop apiladas (1079/1919) y la mobile (744/344)
+         terminan a la misma altura. */
+      grid-template-columns: minmax(0, 17fr) minmax(0, 10fr);
+    }
+
+    .panel__shot--products,
+    .panel__shot--prices {
+      grid-column: 1;
+    }
+
+    .panel__shot--promotions {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      max-width: none;
+    }
   }
 
   @media (min-width: 64rem) {
