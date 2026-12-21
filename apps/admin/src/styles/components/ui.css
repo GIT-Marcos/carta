@@ -1727,12 +1727,17 @@
       align-items: flex-start;
     }
 
+    /* En columna, el basis de escritorio (16rem) pasaría a ser altura. */
+    .product-view__identity {
+      flex: 0 1 auto;
+    }
+
     .product-view__actions {
       width: 100%;
     }
 
     .product-view__actions .btn {
-      flex: 1 1 8rem;
+      flex: 0 1 auto;
     }
 
     .toolbar {
