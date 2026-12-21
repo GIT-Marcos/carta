@@ -234,18 +234,39 @@ export function createTable(options: TableOptions): DocumentFragment {
   return fragment;
 }
 
-export function showFormDialog(title: string, form: HTMLFormElement): HTMLDialogElement {
+export interface FormDialogOptions {
+  /** true si el form del modal tiene cambios sin guardar: X y Esc piden
+      confirm antes de cerrar. Omitir en modales sin datos (soporte,
+      copiar horarios, duplicar) para no cambiar su comportamiento. */
+  isDirty?: () => boolean;
+}
+
+export function showFormDialog(
+  title: string,
+  form: HTMLFormElement,
+  options?: FormDialogOptions,
+): HTMLDialogElement {
   const dialog = h('dialog', { class: 'modal' });
   const heading = h('h2', { class: 'modal__title' }, title);
+  const askDiscard = (): boolean =>
+    (options?.isDirty?.() ?? false) && !window.confirm('¿Descartar los cambios?');
   const close = h(
     'button',
     { class: 'btn btn--link modal__close', type: 'button' },
     createIcon(x),
     h('span', {}, 'Cerrar'),
   );
-  close.addEventListener('click', () => dialog.close());
+  close.addEventListener('click', () => {
+    if (askDiscard()) return;
+    dialog.close();
+  });
   const header = h('div', { class: 'modal__header' }, heading, close);
   dialog.append(header, form);
+  // Esc (y cualquier cierre iniciado por el navegador) dispara `cancel`:
+  // si hay cambios y el usuario elige quedarse, se cancela el cierre.
+  dialog.addEventListener('cancel', (event) => {
+    if (askDiscard()) event.preventDefault();
+  });
   dialog.addEventListener('close', () => dialog.remove());
   document.body.append(dialog);
   dialog.showModal();

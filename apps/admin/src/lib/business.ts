@@ -16,6 +16,7 @@ import {
   readOptionalString,
   readOptionalNumber,
   readBoolean,
+  readFormSnapshot,
 } from './form';
 import type { AppContext } from './types';
 import { ADDRESS_MAXLENGTH, LOCALITY_MAXLENGTH } from './limits';
@@ -124,10 +125,24 @@ export async function mountBusiness(root: HTMLElement, ctx: AppContext): Promise
     ),
   );
 
+  let savedSnapshot = readFormSnapshot(form);
+  const isDirty = (): boolean => readFormSnapshot(form) !== savedSnapshot;
+  // El form de Negocio convive con horarios en la misma sección y ambos
+  // escriben el mismo flag global. Desde acá solo se marca dirty: nunca
+  // se escribe false desde un input, para no pisar el guard de horarios
+  // (brief §2: horarios no se toca; ver Risks).
+  const syncDirty = (): void => {
+    if (isDirty()) ctx.setDirty(true);
+  };
+  form.addEventListener('input', syncDirty);
+  form.addEventListener('change', syncDirty);
+
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     clearFormError(form);
     status.hidden = true;
+    const wasDirty = isDirty();
+    const submittedSnapshot = readFormSnapshot(form);
     const deliveryEnabled = readBoolean(form, 'delivery_fee_enabled');
     const deliveryFeeValue = readOptionalNumber(form, 'delivery_fee');
     if (deliveryEnabled && deliveryFeeValue === null) {
@@ -156,6 +171,10 @@ export async function mountBusiness(root: HTMLElement, ctx: AppContext): Promise
       ctx.business.delivery_fee_enabled = payload.delivery_fee_enabled;
       ctx.updateBusinessName(payload.name);
       showMessage(status, 'Guardado.');
+      if (wasDirty) {
+        savedSnapshot = submittedSnapshot;
+        ctx.setDirty(isDirty());
+      }
     } catch (error) {
       console.error('[admin:business-save]', error);
       showFormError(form, formatError(error));

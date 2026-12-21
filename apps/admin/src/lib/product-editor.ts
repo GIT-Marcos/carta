@@ -11,6 +11,7 @@ import {
   labeledBlock,
   labeledField,
   readBoolean,
+  readFormSnapshot,
   readId,
   readOptionalString,
   readString,
@@ -288,7 +289,11 @@ export async function mountProductEditor(
       createIcon(arrowLeft),
       h('span', {}, 'Volver'),
     );
-    back.addEventListener('click', () => onBack());
+    back.addEventListener('click', () => {
+      if (!askDiscard()) return;
+      ctx.setDirty(false);
+      onBack();
+    });
 
     const actions = h('div', { class: 'product-view__actions' });
     publishButton = null;
@@ -410,6 +415,15 @@ export async function mountProductEditor(
       ),
     );
 
+    let savedSnapshot = readFormSnapshot(form);
+    const isDirty = (): boolean => readFormSnapshot(form) !== savedSnapshot;
+    const askDiscard = (): boolean => !isDirty() || window.confirm('¿Descartar los cambios?');
+    // Sección Productos: única escritora del flag mientras el editor está
+    // montado → espejo exacto (Mecánica compartida, regla 2).
+    form.addEventListener('input', () => ctx.setDirty(isDirty()));
+    form.addEventListener('change', () => ctx.setDirty(isDirty()));
+    ctx.setDirty(false);
+
     if (current) {
       updateAvailability();
     }
@@ -435,6 +449,7 @@ export async function mountProductEditor(
         allergens: readValues(form, 'allergens'),
         is_recommended: readBoolean(form, 'is_recommended'),
       };
+      const submittedSnapshot = readFormSnapshot(form);
 
       if (submitting) return;
       submitting = true;
@@ -454,6 +469,8 @@ export async function mountProductEditor(
           if (error) throw error;
           applyProductRow(data as Product);
           setNotice('Cambios guardados.');
+          savedSnapshot = submittedSnapshot;
+          ctx.setDirty(isDirty());
           setActionError(null);
           if (submit) submit.disabled = false;
           submitting = false;
@@ -484,7 +501,9 @@ export async function mountProductEditor(
     });
 
     form.querySelector('[data-cancel]')?.addEventListener('click', () => {
+      if (!askDiscard()) return;
       if (!current) {
+        ctx.setDirty(false);
         onBack();
         return;
       }

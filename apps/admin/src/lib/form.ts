@@ -281,3 +281,12 @@ export function readValues(form: HTMLFormElement, name: string): string[] {
     .filter((input) => input.checked)
     .map((input) => input.value);
 }
+
+/** Serializa los campos con nombre del form para comparar snapshots
+    (dirty tracking). Quedan fuera los inputs sin name (p.ej. el file
+    de ImageField) y los campos disabled o sin marcar. */
+export function readFormSnapshot(form: HTMLFormElement): string {
+  return JSON.stringify(
+    Array.from(new FormData(form), ([key, value]) => [key, String(value)]),
+  );
+}

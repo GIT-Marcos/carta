@@ -1,7 +1,7 @@
 import { supabase } from './supabase';
 import { formatError } from './errors';
 import type { AppErrorContext } from './errors';
-import { bindActiveAvailability, clearFormError, showFormError } from './form';
+import { bindActiveAvailability, clearFormError, readFormSnapshot, showFormError } from './form';
 import { emptyState, tableActions } from './table-cells';
 import type { TableActionItem } from './table-cells';
 import { h, clear, confirmDelete, createTable, message, showMessage, showFormDialog } from './ui';
@@ -300,8 +300,22 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
         return;
       }
       bindActiveAvailability(form);
-      const dialog = showFormDialog(entity ? config.editLabel : config.addLabel, form);
-      form.querySelector('[data-cancel]')?.addEventListener('click', () => dialog.close());
+      // Snapshot después de bindActiveAvailability: puede deshabilitar/marcar
+      // is_available y eso forma parte del estado inicial (Review Focus 3).
+      const savedSnapshot = readFormSnapshot(form);
+      const isDirty = (): boolean => readFormSnapshot(form) !== savedSnapshot;
+      const dialog = showFormDialog(entity ? config.editLabel : config.addLabel, form, { isDirty });
+      dialog.addEventListener('close', () => ctx.setDirty(false));
+      form.addEventListener('input', () => {
+        if (isDirty()) ctx.setDirty(true);
+      });
+      form.addEventListener('change', () => {
+        if (isDirty()) ctx.setDirty(true);
+      });
+      form.querySelector('[data-cancel]')?.addEventListener('click', () => {
+        if (isDirty() && !window.confirm('¿Descartar los cambios?')) return;
+        dialog.close();
+      });
 
       let submitting = false;
       form.addEventListener('submit', async (event) => {

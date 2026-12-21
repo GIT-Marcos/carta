@@ -126,7 +126,12 @@ function wireLogout(state: DirtyState): void {
   if (!logoutBtn) return;
 
   logoutBtn.addEventListener('click', () => {
-    if (!window.confirm('¿Cerrar sesión?')) return;
+    if (
+      !window.confirm(
+        state.dirty ? 'Tenés cambios sin guardar. ¿Cerrar sesión igual?' : '¿Cerrar sesión?',
+      )
+    )
+      return;
     const wasDirty = state.dirty;
     state.dirty = false;
     void signOut().catch(() => {
@@ -157,7 +162,7 @@ function renderShell(root: HTMLElement, business: Business, dirtyState: DirtySta
     if (activeId === id) return;
     const section = sections.find((s) => s.id === id);
     if (!section) return;
-    if (dirtyState.dirty && !window.confirm('Tenés cambios sin guardar en los horarios. ¿Salir igual?')) return;
+    if (dirtyState.dirty && !window.confirm('Tenés cambios sin guardar. ¿Salir igual?')) return;
     dirtyState.dirty = false;
     activeId = id;
     for (const [key, button] of buttons) {
