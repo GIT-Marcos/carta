@@ -90,9 +90,9 @@ export const modules: readonly FeatureItem[] = [
       'Generá un QR para compartir en mesas o redes y un PDF de tu carta cuando lo necesites.',
   },
   {
-    title: 'Etiquetas dietarias y alérgenos',
+    title: 'Vista de lista y grilla',
     description:
-      'Identificá opciones vegetarianas, veganas, sin TACC u otras etiquetas relevantes.',
+      'Permite al cliente elegir el tipo de vista del catálogo en vivo según su comodidad.',
   },
 ];
 
@@ -183,24 +183,20 @@ export const limits: readonly string[] = [
 
 export const techFeatures: readonly FeatureItem[] = [
   {
-    title: 'Sitio estático y rápido',
-    description: 'Las páginas se sirven ya armadas, así que cargan rápido y son simples de mantener.',
-  },
-  {
     title: 'Catálogo en vivo',
     description: 'Los cambios de tu carta se reflejan en el sitio sin reimprimir ni republicar a mano.',
   },
   {
-    title: 'Datos aislados por negocio',
-    description: 'La información de cada negocio queda separada y no se mezcla con la de otros.',
+    title: 'Diseño responsive',
+    description: 'La carta digital y el panel de administración estan adaptados para ser usados en cualquier dispositivo como PC, celular o tablet.',
   },
   {
     title: 'Sin registro de datos de comensales',
-    description: 'Tus clientes no crean cuentas ni dejan datos personales en el sitio.',
+    description: 'Tus clientes no necesitan crear cuentas ni dejan datos personales en el sitio.',
   },
   {
-    title: 'HTTPS y cabeceras de seguridad',
-    description: 'El sitio se publica con conexión cifrada y cabeceras que refuerzan la seguridad del navegador.',
+    title: 'Accesibilidad WCAG',
+    description: 'La carta digital cumple con los estándares de accesibilidad internacionales en diseño web.',
   },
 ];
 
