@@ -157,13 +157,13 @@ Asignación primario/secundario por pantalla:
 | Negocio | 'Datos del negocio' (caja) | 'Horarios de atención' sin caja | — |
 | QR | la placa (caja) | grupos laterales (labels `qr__group-label`) | — |
 | Cuenta | 'Cambiar contraseña' (caja) | — | — |
-| Editor de producto (sub-vista de Productos) | 'Producto' (caja) | 'Presentaciones', 'Opciones', 'Imagen' (subtítulo + divisor) | cards por grupo de opciones: cada grupo es un asunto distinto |
+| Editor de producto (sub-vista de Productos) | 'Datos del producto' (caja) | 'Foto del producto', 'Presentaciones · precio y formas de venta', 'Opciones · personalización' (subtítulo + divisor) | cards por grupo de opciones: cada grupo es un asunto distinto |
 
 Checklist del squint test (foco difuminado; la mirada aterriza primero en un
 único módulo primario):
 
 - Categorías → la lista en caja.
-- Productos → la lista en caja (y su sub-vista editor → 'Producto').
+- Productos → la lista en caja (y su sub-vista editor → 'Datos del producto').
 - Promociones → la lista en caja.
 - Precios → la lista en caja.
 - Negocio → 'Datos del negocio' (Horarios queda como bloque secundario).

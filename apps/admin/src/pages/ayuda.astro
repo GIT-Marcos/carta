@@ -157,6 +157,11 @@ const emailHref = supportEmailHref(HELP_EMAIL_SUBJECT, HELP_MESSAGE);
 						El producto no tiene precio: el precio lo tienen sus presentaciones. Así, un mismo plato
 						puede variar su precio según el tamaño o la porción.
 					</p>
+					<p>
+						En el editor de producto se carga en dos bloques: “Datos del producto” (nombre, categoría,
+						descripción, dietarios, alérgenos y recomendado de la casa) y “Foto del producto” (una por
+						producto).
+					</p>
 					<ul>
 						<li>Podés cambiar su orden de aparición en el menú.</li>
 						<li>Podés agregarle una descripción que se muestra como detalle informativo en el menú.</li>
@@ -175,6 +180,9 @@ const emailHref = supportEmailHref(HELP_EMAIL_SUBJECT, HELP_MESSAGE);
 						Es la forma en que se vende un producto: responde a “¿cómo lo querés? / ¿de qué tamaño?”.
 						Es lo que el cliente agrega al carrito: no se venden “empanadas”, se vende “una docena de
 						empanadas” o “3 de jamón y queso y 3 de carne”.
+					</p>
+					<p>
+						En el editor de producto se cargan en el bloque “Presentaciones · precio y formas de venta”.
 					</p>
 					<p>Ejemplos:</p>
 					<ul>
@@ -208,6 +216,7 @@ const emailHref = supportEmailHref(HELP_EMAIL_SUBJECT, HELP_MESSAGE);
 						punto de cocción de la carne, extras o quitar ingredientes). Se crean en grupos, y cada
 						grupo dice cuántas opciones se pueden elegir y si afectan al precio.
 					</p>
+					<p>En el editor de producto se cargan en el bloque “Opciones · personalización”.</p>
 					<ul>
 						<li>
 							Cada grupo tiene un mínimo y un máximo de selección: con mínimo 0, elegir es opcional;
@@ -297,6 +306,26 @@ const emailHref = supportEmailHref(HELP_EMAIL_SUBJECT, HELP_MESSAGE);
 						<li><strong>Activo / oculto</strong>: controla si se ve en el menú.</li>
 						<li><strong>Disponible / no disponible</strong>: controla si el cliente lo puede pedir.</li>
 					</ul>
+
+					<h3>El panel “Estado” del editor de producto</h3>
+					<p>
+						Junto al nombre del producto, el panel “Estado” muestra dos filas: cada una nombra la
+						propiedad que controla, su valor actual y la acción que la cambia.
+					</p>
+					<ul>
+						<li>
+							<strong>Visibilidad en el sitio:</strong> se ve en el menú; el valor es “Visible” u
+							“Oculta”, y las acciones son “Mostrar” y “Ocultar”.
+						</li>
+						<li>
+							<strong>Venta:</strong> el cliente lo puede pedir; el valor es “Disponible” o
+							“No disponible”, y las acciones son “Marcar disponible” y “Marcar no disponible”.
+						</li>
+					</ul>
+					<p>
+						Estas acciones se aplican al instante; Guardar cambios guarda los datos del formulario. La
+						píldora “Sin guardar” señala los cambios que todavía no guardaste.
+					</p>
 					<p>Las combinaciones:</p>
 					<ul>
 						<li>Activo + disponible: se ve en el menú y el cliente lo puede pedir (lo normal).</li>

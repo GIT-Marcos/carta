@@ -41,7 +41,7 @@ export async function mountProductPresentations(
     h(
       'div',
       { class: 'section__title-group' },
-      h('h3', { class: 'module__subtitle' }, 'Presentaciones'),
+      h('h3', { class: 'module__subtitle' }, 'Presentaciones · precio y formas de venta'),
       columnHint({
         label: 'Qué significa el estado de las presentaciones',
         lines: [

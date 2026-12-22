@@ -92,7 +92,7 @@ export async function mountProductOptions(
   const titleGroup = h(
     'div',
     { class: 'section__title-group' },
-    h('h3', { class: 'module__subtitle' }, 'Opciones'),
+    h('h3', { class: 'module__subtitle' }, 'Opciones · personalización'),
     h(
       'p',
       { class: 'hint' },

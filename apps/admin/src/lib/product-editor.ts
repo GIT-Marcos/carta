@@ -26,7 +26,7 @@ import { mountProductPresentations } from './product-presentations';
 import { findPublicPromotionsFor, promotionsWarning } from './promotion-references';
 import { availabilityBlockerTitle, getProductStatus, hasActivePresentation } from './product-status';
 import { supabase } from './supabase';
-import { h, clear, message, showMessage, imageField } from './ui';
+import { h, clear, columnHint, message, showMessage, imageField } from './ui';
 import { listPresentations } from './presentations';
 import type { AppContext, Category, Product, Presentation } from './types';
 import { createIcon, alert, arrowLeft, check } from '@carta/ui/icons';
@@ -52,10 +52,13 @@ export async function mountProductEditor(
   let titleEl: HTMLElement | null = null;
   let statusBadgeEl: HTMLElement | null = null;
   let statusReasonsEl: HTMLElement | null = null;
+  let unsavedEl: HTMLElement | null = null;
   let noticeEl: HTMLElement | null = null;
   let actionErrorEl: HTMLElement | null = null;
   let publishButton: HTMLButtonElement | null = null;
   let availabilityButton: HTMLButtonElement | null = null;
+  let visibilidadValueEl: HTMLElement | null = null;
+  let ventaValueEl: HTMLElement | null = null;
 
   function setNotice(message: string | null): void {
     notice = message;
@@ -80,6 +83,16 @@ export async function mountProductEditor(
     const lines = [...status.reasons, ...optionShortfallMotivos];
     statusReasonsEl.textContent = lines.join(' · ');
     statusReasonsEl.hidden = lines.length === 0;
+    if (visibilidadValueEl) {
+      const visibilidad = current.is_active ? 'visible' : 'oculta';
+      visibilidadValueEl.textContent = current.is_active ? 'Visible' : 'Oculta';
+      visibilidadValueEl.className = `product-view__state-value product-view__state-value--${visibilidad}`;
+    }
+    if (ventaValueEl) {
+      const venta = current.is_available ? 'disponible' : 'no-disponible';
+      ventaValueEl.textContent = current.is_available ? 'Disponible' : 'No disponible';
+      ventaValueEl.className = `product-view__state-value product-view__state-value--${venta}`;
+    }
     if (publishButton) {
       publishButton.disabled = !current.is_active && optionShortfallMotivos.length > 0;
     }
@@ -280,6 +293,9 @@ export async function mountProductEditor(
     titleEl = h('h2', { class: 'section__title' });
     statusBadgeEl = h('span', { class: 'state-badge' });
     statusReasonsEl = h('div', { class: 'form__status' });
+    unsavedEl = h('span', { class: 'product-view__unsaved' }, 'Sin guardar');
+    // Píldora oculta hasta que el form tenga cambios (P5).
+    unsavedEl.hidden = true;
     noticeEl = message('success');
     actionErrorEl = message('error');
 
@@ -295,35 +311,97 @@ export async function mountProductEditor(
       onBack();
     });
 
-    const actions = h('div', { class: 'product-view__actions' });
+    /* Panel "Estado" (P1): cada fila nombra la propiedad que controla, su
+       valor actual y la acción inmediata al lado. Reemplaza al bloque de
+       acciones del header; solo existe en edición (en alta no hay estado que
+       controlar). */
+    let statePanel: HTMLElement | null = null;
     publishButton = null;
     availabilityButton = null;
+    visibilidadValueEl = null;
+    ventaValueEl = null;
     if (current) {
-      publishButton = h('button', { class: 'btn btn--primary', type: 'button' });
+      publishButton = h('button', { class: 'btn btn--ghost', type: 'button' });
       publishButton.addEventListener('click', () => void togglePublication());
       availabilityButton = h('button', { class: 'btn btn--ghost', type: 'button' });
       availabilityButton.addEventListener('click', () => void toggleAvailability());
-      actions.append(publishButton, availabilityButton);
+      visibilidadValueEl = h('span', { class: 'product-view__state-value' });
+      ventaValueEl = h('span', { class: 'product-view__state-value' });
+      statePanel = h(
+        'div',
+        { class: 'product-view__state' },
+        h(
+          'div',
+          { class: 'product-view__state-head' },
+          h('p', { class: 'product-view__state-title' }, 'Estado'),
+          columnHint({
+            label: 'Cómo funciona el estado del producto',
+            lines: [
+              'Mostrar u Ocultar cambia si el producto se ve en el sitio.',
+              'Disponible controla si se puede comprar.',
+              'Estas acciones se aplican al instante; Guardar cambios guarda los datos del formulario.',
+            ],
+          }),
+          // El link va fuera del helper: no cambia la firma de columnHint.
+          h(
+            'a',
+            {
+              class: 'product-view__state-help',
+              href: '/ayuda/#estados',
+              target: '_blank',
+              rel: 'noopener',
+              title: 'Se abre en una pestaña nueva',
+            },
+            'Ver en la ayuda',
+          ),
+        ),
+        h(
+          'div',
+          { class: 'product-view__state-row' },
+          h('span', { class: 'product-view__state-name' }, 'Visibilidad en el sitio:'),
+          visibilidadValueEl,
+          publishButton,
+        ),
+        h(
+          'div',
+          { class: 'product-view__state-row' },
+          h('span', { class: 'product-view__state-name' }, 'Venta:'),
+          ventaValueEl,
+          availabilityButton,
+        ),
+      );
     }
 
-    const statusWrap = h('div', { class: 'product-view__status' }, statusBadgeEl, statusReasonsEl);
+    const statusWrap = h(
+      'div',
+      { class: 'product-view__status' },
+      h('div', { class: 'product-view__status-row' }, statusBadgeEl, unsavedEl),
+      statusReasonsEl,
+    );
     const header = h(
       'div',
       { class: 'product-view__header' },
       back,
       h('div', { class: 'product-view__identity' }, titleEl, statusWrap),
-      actions,
+      ...(statePanel ? [statePanel] : []),
     );
     view.append(header, noticeEl, actionErrorEl);
+
+    /* Bloque de foto (P2): primer bloque secundario del editor, pegado al
+       encabezado. Solo en edición: en alta todavía no hay producto que
+       ilustrar y la imagen se guarda al instante. */
     if (current) {
-      view.insertBefore(
+      const imageSection = h('section', { class: 'product-view__section' });
+      imageSection.append(
         h(
-          'p',
-          { class: 'product-view__action-hint hint' },
-          'Mostrar u Ocultar cambia si el producto se ve en el sitio. Disponible controla si se puede comprar. Estas acciones se aplican al instante; Guardar cambios guarda los datos del formulario.',
+          'header',
+          { class: 'module__header' },
+          h('h3', { class: 'module__subtitle' }, 'Foto del producto'),
         ),
-        noticeEl,
+        h('p', { class: 'hint' }, 'Se usa en todas las presentaciones. Se guarda al instante.'),
+        imageField('product', current.id, current.business_id, current.image_path, current.name),
       );
+      view.append(imageSection);
     }
 
     if (current) {
@@ -334,7 +412,7 @@ export async function mountProductEditor(
       titleEl.textContent = 'Nuevo producto';
       statusBadgeEl.className = 'state-badge state-badge--draft';
       statusBadgeEl.textContent = 'Borrador';
-      statusReasonsEl.textContent = 'Sin guardar';
+      statusReasonsEl.textContent = 'Todavía no está en el catálogo';
     }
 
     noticeEl.hidden = notice == null;
@@ -344,7 +422,7 @@ export async function mountProductEditor(
 
     const general = h('section', { class: 'product-view__section card' });
     general.append(
-      h('header', { class: 'module__header' }, h('h3', { class: 'module__title' }, 'Producto')),
+      h('header', { class: 'module__header' }, h('h3', { class: 'module__title' }, 'Datos del producto')),
       h('p', { class: 'hint' }, 'Datos generales, categoría y descripción del producto.'),
     );
 
@@ -422,6 +500,13 @@ export async function mountProductEditor(
     // montado → espejo exacto (Mecánica compartida, regla 2).
     form.addEventListener('input', () => ctx.setDirty(isDirty()));
     form.addEventListener('change', () => ctx.setDirty(isDirty()));
+    // Píldora de cambios sin guardar (P5): refleja el mismo cálculo que el
+    // dirty-guard, solo pintura. isDirty/savedSnapshot/askDiscard no cambian.
+    const paintDirty = (): void => {
+      if (unsavedEl) unsavedEl.hidden = !isDirty();
+    };
+    form.addEventListener('input', paintDirty);
+    form.addEventListener('change', paintDirty);
     ctx.setDirty(false);
 
     if (current) {
@@ -471,6 +556,7 @@ export async function mountProductEditor(
           setNotice('Cambios guardados.');
           savedSnapshot = submittedSnapshot;
           ctx.setDirty(isDirty());
+          paintDirty();
           setActionError(null);
           if (submit) submit.disabled = false;
           submitting = false;
@@ -523,21 +609,7 @@ export async function mountProductEditor(
         businessId,
         onChanged: () => refreshStatus(),
       });
-    } else {
-      const presentationsSection = h('section', { class: 'product-view__section' });
-      presentationsSection.append(
-        h(
-          'header',
-          { class: 'module__header' },
-          h('h3', { class: 'module__subtitle' }, 'Presentaciones'),
-        ),
-        h('p', { class: 'hint' }, 'Formas vendibles del producto, cada una con su propio precio.'),
-        h('p', { class: 'empty' }, 'Guardá el producto para agregar presentaciones.'),
-      );
-      view.append(presentationsSection);
-    }
 
-    if (current) {
       const optionsSection = h('section', { class: 'product-view__section' });
       const optionsRoot = h('div', {});
       optionsSection.append(optionsRoot);
@@ -554,40 +626,13 @@ export async function mountProductEditor(
         },
       });
     } else {
-      const optionsSection = h('section', { class: 'product-view__section' });
-      optionsSection.append(
-        h(
-          'header',
-          { class: 'module__header' },
-          h('h3', { class: 'module__subtitle' }, 'Opciones'),
-        ),
-        h(
-          'p',
-          { class: 'hint' },
-          'Grupos de personalización con una regla de selección y sus opciones individuales.',
-        ),
-        h('p', { class: 'empty' }, 'Guardá el producto para gestionar las opciones.'),
+      /* Alta en dos tiempos declarada (P3): una sola línea de siguiente paso,
+         en lugar de secciones placeholder que recién se desbloquean al
+         guardar. */
+      view.append(
+        h('p', { class: 'hint' }, 'Después de guardar vas a poder agregar precios, opciones y foto.'),
       );
-      view.append(optionsSection);
     }
-
-    const imageSection = h('section', { class: 'product-view__section' });
-    imageSection.append(
-      h(
-        'header',
-        { class: 'module__header' },
-        h('h3', { class: 'module__subtitle' }, 'Imagen'),
-      ),
-    );
-    if (current) {
-      imageSection.append(
-        h('p', { class: 'hint' }, 'Se usa en todas las presentaciones. Se guarda al instante.'),
-        imageField('product', current.id, current.business_id, current.image_path, current.name),
-      );
-    } else {
-      imageSection.append(h('p', { class: 'empty' }, 'Guardá el producto para subir una imagen.'));
-    }
-    view.append(imageSection);
 
     root.append(view);
     view.focus();
