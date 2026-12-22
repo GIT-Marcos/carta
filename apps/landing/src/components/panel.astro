@@ -1,4 +1,5 @@
 ---
+import { Picture } from 'astro:assets';
 import { panelFeatures, panelShots } from '@/data/landing';
 ---
 
@@ -23,33 +24,36 @@ import { panelFeatures, panelShots } from '@/data/landing';
     </div>
     <div class="panel__shots">
       <figure class="panel__shot panel__shot--products">
-        <img
+        <Picture
           src={panelShots.products.src}
           alt={panelShots.products.alt}
-          width={panelShots.products.width}
-          height={panelShots.products.height}
+          formats={['avif', 'webp']}
+          layout="constrained"
+          sizes="(min-width: 72rem) 380px, (min-width: 64rem) 35vw, (min-width: 48rem) 60vw, calc(100vw - 2rem)"
           loading="lazy"
           decoding="async"
         />
         <figcaption class="panel__caption">{panelShots.products.caption}</figcaption>
       </figure>
       <figure class="panel__shot panel__shot--prices">
-        <img
+        <Picture
           src={panelShots.prices.src}
           alt={panelShots.prices.alt}
-          width={panelShots.prices.width}
-          height={panelShots.prices.height}
+          formats={['avif', 'webp']}
+          layout="constrained"
+          sizes="(min-width: 72rem) 380px, (min-width: 64rem) 35vw, (min-width: 48rem) 60vw, calc(100vw - 2rem)"
           loading="lazy"
           decoding="async"
         />
         <figcaption class="panel__caption">{panelShots.prices.caption}</figcaption>
       </figure>
       <figure class="panel__shot panel__shot--promotions">
-        <img
+        <Picture
           src={panelShots.promotions.src}
           alt={panelShots.promotions.alt}
-          width={panelShots.promotions.width}
-          height={panelShots.promotions.height}
+          formats={['avif', 'webp']}
+          layout="constrained"
+          sizes="(min-width: 72rem) 225px, (min-width: 64rem) 20vw, (min-width: 48rem) 35vw, 192px"
           loading="lazy"
           decoding="async"
         />
@@ -145,7 +149,7 @@ import { panelFeatures, panelShots } from '@/data/landing';
     background-color: var(--color-bg);
   }
 
-  .panel__shot img {
+  .panel__shot :global(img) {
     width: 100%;
     height: auto;
   }

@@ -1,3 +1,11 @@
+import type { ImageMetadata } from 'astro';
+
+import demoDesktop from '@/assets/images/demo-desktop.jpg';
+import demoMobile from '@/assets/images/demo-mobile.png';
+import panelDesktop from '@/assets/images/panel-desktop.png';
+import preciosPanelDesktop from '@/assets/images/precios-panel-desktop.png';
+import promocionesMobile from '@/assets/images/promociones-mobile.png';
+
 export interface FeatureItem {
   title: string;
   description: string;
@@ -14,9 +22,7 @@ export interface FaqItem {
 }
 
 export interface ShotItem {
-  src: string;
-  width: number;
-  height: number;
+  src: ImageMetadata;
   alt: string;
 }
 
@@ -264,38 +270,28 @@ export const faq: readonly FaqItem[] = [
 
 export const demoShots: readonly ShotItem[] = [
   {
-    src: '/images/demo-desktop.jpg',
-    width: 1400,
-    height: 787,
+    src: demoDesktop,
     alt: 'Vista de escritorio de la carta digital de la demo, con categorías, fotos de productos y precios.',
   },
   {
-    src: '/images/demo-mobile.png',
-    width: 347,
-    height: 747,
+    src: demoMobile,
     alt: 'Vista mobile de la carta digital de la demo, con promociones y buscador.',
   },
 ];
 
 export const panelShots: PanelShots = {
   products: {
-    src: '/images/panel-desktop.png',
-    width: 1919,
-    height: 1079,
+    src: panelDesktop,
     alt: 'Vista del panel de administración de RapiCarta con la lista de productos del negocio demo.',
     caption: 'Productos',
   },
   prices: {
-    src: '/images/precios-panel-desktop.png',
-    width: 1919,
-    height: 1079,
+    src: preciosPanelDesktop,
     alt: 'Vista de la pantalla de Precios del panel de administración, con ajuste de precios en lote para la categoría Empanadas.',
     caption: 'Precios en lote',
   },
   promotions: {
-    src: '/images/promociones-mobile.png',
-    width: 344,
-    height: 744,
+    src: promocionesMobile,
     alt: 'Vista mobile del panel de administración con la lista de promociones del negocio demo.',
     caption: 'Promociones (mobile)',
   },

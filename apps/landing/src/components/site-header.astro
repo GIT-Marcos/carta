@@ -1,16 +1,20 @@
 ---
+import { Image } from 'astro:assets';
+import brandIcon from '@/assets/brand-icon.png';
 import { navLinks, siteMeta } from '@/data/landing';
 ---
 
 <header class="site-header">
   <div class="container site-header__inner">
     <a class="site-header__brand" href="/">
-      <img
+      <Image
         class="site-header__logo"
-        src="/brand-icon.png"
+        src={brandIcon}
         alt=""
-        width="32"
-        height="32"
+        width={64}
+        height={64}
+        format="webp"
+        loading="eager"
         aria-hidden="true"
       />
       <span class="site-header__brand-text">
@@ -63,7 +67,7 @@ import { navLinks, siteMeta } from '@/data/landing';
     text-decoration: none;
   }
 
-  .site-header__logo {
+  .site-header__brand :global(.site-header__logo) {
     width: 2rem;
     height: 2rem;
     border-radius: var(--radius-sm);

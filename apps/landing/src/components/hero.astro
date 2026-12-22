@@ -1,4 +1,5 @@
 ---
+import { Picture } from 'astro:assets';
 import { demoShots, links, pricing, scope } from '@/data/landing';
 ---
 
@@ -40,21 +41,25 @@ import { demoShots, links, pricing, scope } from '@/data/landing';
     </div>
     <div class="hero__media">
       <figure class="hero__shot">
-        <img
+        <Picture
           src={demoShots[0].src}
           alt={demoShots[0].alt}
-          width={demoShots[0].width}
-          height={demoShots[0].height}
+          formats={['avif', 'webp']}
+          layout="constrained"
+          sizes="(min-width: 72rem) 30rem, (min-width: 48rem) 45vw, calc(100vw - 2rem)"
+          loading="eager"
           fetchpriority="high"
           decoding="async"
         />
       </figure>
       <figure class="hero__phone">
-        <img
+        <Picture
           src={demoShots[1].src}
           alt={demoShots[1].alt}
-          width={demoShots[1].width}
-          height={demoShots[1].height}
+          formats={['avif', 'webp']}
+          layout="constrained"
+          sizes="(min-width: 72rem) 115px, (min-width: 48rem) 11vw, (min-width: 40rem) 152px, 24vw"
+          loading="lazy"
           decoding="async"
         />
       </figure>
@@ -150,7 +155,7 @@ import { demoShots, links, pricing, scope } from '@/data/landing';
     background-color: var(--color-ink);
   }
 
-  .hero__shot img {
+  .hero__shot :global(img) {
     width: 100%;
     height: auto;
   }
@@ -167,7 +172,7 @@ import { demoShots, links, pricing, scope } from '@/data/landing';
     background-color: var(--color-ink);
   }
 
-  .hero__phone img {
+  .hero__phone :global(img) {
     width: 100%;
     height: auto;
   }

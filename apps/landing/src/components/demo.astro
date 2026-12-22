@@ -1,4 +1,5 @@
 ---
+import { Picture } from 'astro:assets';
 import { demoShots, links } from '@/data/landing';
 ---
 
@@ -21,11 +22,12 @@ import { demoShots, links } from '@/data/landing';
     </div>
     <div class="demo__visual">
       <figure class="demo__shot">
-        <img
+        <Picture
           src={demoShots[0].src}
           alt={demoShots[0].alt}
-          width={demoShots[0].width}
-          height={demoShots[0].height}
+          formats={['avif', 'webp']}
+          layout="constrained"
+          sizes="(min-width: 72rem) 54rem, (min-width: 48rem) calc(100vw - 18.5rem), calc(100vw - 2rem)"
           loading="lazy"
           decoding="async"
         />
@@ -90,7 +92,7 @@ import { demoShots, links } from '@/data/landing';
     background-color: var(--color-surface);
   }
 
-  .demo__shot img {
+  .demo__shot :global(img) {
     width: 100%;
     height: auto;
   }
