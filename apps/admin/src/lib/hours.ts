@@ -235,9 +235,9 @@ function rpcMessage(error: unknown): string {
 
 export async function mountBusinessHours(root: HTMLElement, ctx: AppContext): Promise<void> {
   const businessId = ctx.business.id;
-  const section = h('section', { class: 'card hours' });
+  const section = h('section', { class: 'module--secondary hours' });
   section.append(
-    h('h3', { class: 'hours__title' }, 'Horarios de atención'),
+    h('h3', { class: 'module__subtitle' }, 'Horarios de atención'),
     h('p', { class: 'empty' }, 'Cargando…'),
   );
   root.append(section);
@@ -249,7 +249,7 @@ export async function mountBusinessHours(root: HTMLElement, ctx: AppContext): Pr
     console.error('[admin:hours-load]', error);
     if (!section.isConnected) return;
     section.replaceChildren(
-      h('h3', { class: 'hours__title' }, 'Horarios de atención'),
+      h('h3', { class: 'module__subtitle' }, 'Horarios de atención'),
       message('error', 'No se pudieron cargar los horarios. Recargá la página.'),
     );
     return;
@@ -660,7 +660,7 @@ export async function mountBusinessHours(root: HTMLElement, ctx: AppContext): Pr
   });
 
   section.replaceChildren(
-    h('h3', { class: 'hours__title' }, 'Horarios de atención'),
+    h('h3', { class: 'module__subtitle' }, 'Horarios de atención'),
     h(
       'p',
       { class: 'hint' },

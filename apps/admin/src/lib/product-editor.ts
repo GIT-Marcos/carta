@@ -344,7 +344,7 @@ export async function mountProductEditor(
 
     const general = h('section', { class: 'product-view__section card' });
     general.append(
-      h('h3', { class: 'section__title' }, 'Producto'),
+      h('header', { class: 'module__header' }, h('h3', { class: 'module__title' }, 'Producto')),
       h('p', { class: 'hint' }, 'Datos generales, categoría y descripción del producto.'),
     );
 
@@ -526,7 +526,11 @@ export async function mountProductEditor(
     } else {
       const presentationsSection = h('section', { class: 'product-view__section' });
       presentationsSection.append(
-        h('h3', { class: 'section__title' }, 'Presentaciones'),
+        h(
+          'header',
+          { class: 'module__header' },
+          h('h3', { class: 'module__subtitle' }, 'Presentaciones'),
+        ),
         h('p', { class: 'hint' }, 'Formas vendibles del producto, cada una con su propio precio.'),
         h('p', { class: 'empty' }, 'Guardá el producto para agregar presentaciones.'),
       );
@@ -552,7 +556,11 @@ export async function mountProductEditor(
     } else {
       const optionsSection = h('section', { class: 'product-view__section' });
       optionsSection.append(
-        h('h3', { class: 'section__title' }, 'Opciones'),
+        h(
+          'header',
+          { class: 'module__header' },
+          h('h3', { class: 'module__subtitle' }, 'Opciones'),
+        ),
         h(
           'p',
           { class: 'hint' },
@@ -564,7 +572,13 @@ export async function mountProductEditor(
     }
 
     const imageSection = h('section', { class: 'product-view__section' });
-    imageSection.append(h('h3', { class: 'section__title' }, 'Imagen'));
+    imageSection.append(
+      h(
+        'header',
+        { class: 'module__header' },
+        h('h3', { class: 'module__subtitle' }, 'Imagen'),
+      ),
+    );
     if (current) {
       imageSection.append(
         h('p', { class: 'hint' }, 'Se usa en todas las presentaciones. Se guarda al instante.'),

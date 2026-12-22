@@ -11,6 +11,7 @@ import type { StatusDisplay } from './table-cells';
 import { clear, confirmDelete, createTable, h, message, showMessage } from './ui';
 import type { TableCell } from './ui';
 import type { AppContext, Category, Presentation } from './types';
+import { createIcon, wallet } from '@carta/ui/icons';
 
 export type PriceOperationKind = 'set' | 'amount' | 'percent';
 export type PriceRounding = 'exact' | '50' | '100';
@@ -404,7 +405,12 @@ export async function mountPrices(root: HTMLElement, ctx: AppContext): Promise<v
     h(
       'div',
       { class: 'section__header' },
-      h('h2', { class: 'section__title' }, 'Precios'),
+      h(
+        'div',
+        { class: 'section__title-group' },
+        createIcon(wallet),
+        h('h2', { class: 'section__title' }, 'Precios'),
+      ),
       applyButton,
     ),
     errorBox,
@@ -422,7 +428,14 @@ export async function mountPrices(root: HTMLElement, ctx: AppContext): Promise<v
   }
 
   if (rows.length === 0) {
-    root.append(h('p', { class: 'empty' }, 'Todavía no hay presentaciones en el catálogo.'));
+    // Catálogo vacío: el empty también vive en la caja primaria.
+    root.append(
+      h(
+        'section',
+        { class: 'card' },
+        h('p', { class: 'empty' }, 'Todavía no hay presentaciones en el catálogo.'),
+      ),
+    );
     return;
   }
 
@@ -559,7 +572,10 @@ export async function mountPrices(root: HTMLElement, ctx: AppContext): Promise<v
 
   const table = h('div', { class: 'table-wrap' });
   tableWrap = table;
-
-  root.append(toolbar, hint, empty, staleNotice, table);
+  // La lista vive en la caja primaria (jerarquía de módulos, DESIGN.md §8);
+  // los refs y los toggles hidden de empty/staleNotice siguen válidos.
+  const list = h('section', { class: 'card' });
+  list.append(toolbar, hint, empty, staleNotice, table);
+  root.append(list);
   renderRows();
 }

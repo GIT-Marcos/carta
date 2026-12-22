@@ -20,7 +20,7 @@ import {
 } from './form';
 import type { AppContext } from './types';
 import { ADDRESS_MAXLENGTH, LOCALITY_MAXLENGTH } from './limits';
-import { createIcon, check } from '@carta/ui/icons';
+import { createIcon, check, store } from '@carta/ui/icons';
 
 function normalizeWhatsapp(value: string | null): string | null {
   if (value === null) return null;
@@ -40,7 +40,14 @@ export async function mountBusiness(root: HTMLElement, ctx: AppContext): Promise
 
   const container = h('div', { class: 'business' });
   const header = h('div', { class: 'section__header' });
-  header.append(h('h2', { class: 'section__title' }, 'Negocio'));
+  header.append(
+    h(
+      'div',
+      { class: 'section__title-group' },
+      createIcon(store),
+      h('h2', { class: 'section__title' }, 'Negocio'),
+    ),
+  );
 
   const form = h('form', {});
   const name = textInput('name', ctx.business.name);
@@ -182,7 +189,10 @@ export async function mountBusiness(root: HTMLElement, ctx: AppContext): Promise
   });
 
   const card = h('section', { class: 'card' });
-  card.append(h('h3', { class: 'section__title' }, 'Datos del negocio'), form);
+  card.append(
+    h('header', { class: 'module__header' }, h('h3', { class: 'module__title' }, 'Datos del negocio')),
+    form,
+  );
 
   container.append(header, card);
   root.append(container);

@@ -9,7 +9,7 @@ import {
 } from './form';
 import { changePassword, authErrorMessage, PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH } from './auth';
 import type { AppContext } from './types';
-import { createIcon, check } from '@carta/ui/icons';
+import { createIcon, check, user } from '@carta/ui/icons';
 
 interface ToggleableInput {
   field: HTMLElement;
@@ -43,7 +43,14 @@ export async function mountAccount(root: HTMLElement, _ctx: AppContext): Promise
   clear(root);
 
   const header = h('div', { class: 'section__header' });
-  header.append(h('h2', { class: 'section__title' }, 'Cuenta'));
+  header.append(
+    h(
+      'div',
+      { class: 'section__title-group' },
+      createIcon(user),
+      h('h2', { class: 'section__title' }, 'Cuenta'),
+    ),
+  );
 
   const form = h('form', {});
   const current = passwordWithToggle('Contraseña actual', 'current', 'current-password');
@@ -105,7 +112,11 @@ export async function mountAccount(root: HTMLElement, _ctx: AppContext): Promise
 
   const card = h('section', { class: 'card' });
   card.append(
-    h('h3', { class: 'section__title' }, 'Cambiar contraseña'),
+    h(
+      'header',
+      { class: 'module__header' },
+      h('h3', { class: 'module__title' }, 'Cambiar contraseña'),
+    ),
     h(
       'p',
       { class: 'hint', id: passwordHintId },

@@ -37,11 +37,11 @@ export async function mountProductPresentations(
 
   const header = h(
     'div',
-    { class: 'section__header' },
+    { class: 'module__header' },
     h(
       'div',
       { class: 'section__title-group' },
-      h('h3', { class: 'section__title' }, 'Presentaciones'),
+      h('h3', { class: 'module__subtitle' }, 'Presentaciones'),
       columnHint({
         label: 'Qué significa el estado de las presentaciones',
         lines: [

@@ -122,3 +122,56 @@ La marca no se extiende a sidebar, header ni secciones internas.
 El texto de ayuda del footer (`.auth__support`) sale del prop opcional `support`
 de `AuthLayout`: “¿Problemas para entrar?” por defecto en login/reset y “¿No
 encontrás lo que buscás?” en la 404.
+
+## 8. Jerarquía de módulos
+
+Un módulo primario por pantalla (caja `.card`) y secundarios sin caja.
+Convención (clases en `src/styles/components/ui.css`):
+
+- **Header de módulo canónico** — `.module__header`: fila flex con
+  `space-between` (título + acción opcional). Primario en caja: divisor
+  interno (`.card .module__header`) con `.module__title` (lg). Secundario sin
+  caja: `.module--secondary` (divisor superior) + `.module__subtitle` (md/600).
+  Nota: `module--secondary` se usa como modificador standalone (sin bloque
+  `.module` base); decisión registrada, no deuda.
+- **El ícono es identidad de SECCIÓN, no de módulo:** el header de sección
+  (`section__header` → `section__title-group`) lleva ícono lg (20px, regla
+  `.section__header .section__title-group > .icon`) junto al h2 xl
+  (`.section__title`). Los headers de módulo no llevan ícono.
+- **Wayfinding:** la sección se identifica desde el contenido con el nav
+  colapsado (ícono + título xl); el ítem activo del nav se refuerza con peso
+  600 además del color (`.nav__item--active`).
+- **Tabla dentro de la caja primaria:** sticky thead en la superficie de la
+  caja (`.card .table thead th`), no en el canvas.
+- **Mobile:** `.module__header` conserva el `flex-wrap` del header de sección
+  en el media query del viewport (paridad con el patrón que reemplaza).
+
+Asignación primario/secundario por pantalla:
+
+| Pantalla | Primario | Secundarios / sub-bloques | Cajas retenidas y por qué |
+|---|---|---|---|
+| Categorías | la lista (count + tabla) en caja | — | — |
+| Productos | la lista (toolbar + hint + tabla) en caja | — | — |
+| Promociones | la lista (count + tabla) en caja | — | — |
+| Precios | la lista (toolbar + hint + tabla) en caja | — | — |
+| Negocio | 'Datos del negocio' (caja) | 'Horarios de atención' sin caja | — |
+| QR | la placa (caja) | grupos laterales (labels `qr__group-label`) | — |
+| Cuenta | 'Cambiar contraseña' (caja) | — | — |
+| Editor de producto (sub-vista de Productos) | 'Producto' (caja) | 'Presentaciones', 'Opciones', 'Imagen' (subtítulo + divisor) | cards por grupo de opciones: cada grupo es un asunto distinto |
+
+Checklist del squint test (foco difuminado; la mirada aterriza primero en un
+único módulo primario):
+
+- Categorías → la lista en caja.
+- Productos → la lista en caja (y su sub-vista editor → 'Producto').
+- Promociones → la lista en caja.
+- Precios → la lista en caja.
+- Negocio → 'Datos del negocio' (Horarios queda como bloque secundario).
+- QR → la placa.
+- Cuenta → 'Cambiar contraseña'.
+- Con el nav colapsado (mobile ≤48rem) se puede decir en qué sección se está
+  por el contenido: ícono + título xl.
+
+Nota de cierre: convención nueva; no reabre la lista cerrada §5. El editor de
+producto sigue bajo su excepción §5: se adapta a la convención, no se
+rediseña.

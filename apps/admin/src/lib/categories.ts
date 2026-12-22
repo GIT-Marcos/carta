@@ -7,6 +7,7 @@ import { requestCategoryFilter } from './product-filters';
 import { supabase } from './supabase';
 import { statusContent } from './table-cells';
 import { h, reorderCell } from './ui';
+import { tags } from '@carta/ui/icons';
 import {
   labeledField,
   textInput,
@@ -157,6 +158,7 @@ export async function mountCategories(root: HTMLElement, ctx: AppContext): Promi
 
   await createCrudSection<CategoryRow, CategoryPayload>({
     title: 'Categorías',
+    icon: tags,
     addLabel: 'Nueva categoría',
     editLabel: 'Editar categoría',
     emptyLabel: 'No hay categorías todavía.',

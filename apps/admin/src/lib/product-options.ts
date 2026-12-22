@@ -88,11 +88,11 @@ export async function mountProductOptions(
 ): Promise<void> {
   clear(root);
 
-  const header = h('div', { class: 'section__header' });
+  const header = h('div', { class: 'module__header' });
   const titleGroup = h(
     'div',
     { class: 'section__title-group' },
-    h('h3', { class: 'section__title' }, 'Opciones'),
+    h('h3', { class: 'module__subtitle' }, 'Opciones'),
     h(
       'p',
       { class: 'hint' },
@@ -166,7 +166,7 @@ export async function mountProductOptions(
   function renderGroup(group: OptionGroup): HTMLElement {
     const card = h('div', { class: 'card' });
 
-    const head = h('div', { class: 'section__header' });
+    const head = h('div', { class: 'module__header' });
     const info = h('div', {});
     info.append(h('strong', {}, `Grupo: ${group.name}`));
     info.append(h('div', { class: 'hint' }, `Regla de selección: ${ruleLabel(group)}`));

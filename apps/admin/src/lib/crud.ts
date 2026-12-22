@@ -8,6 +8,7 @@ import { h, clear, confirmDelete, createTable, message, showMessage, showFormDia
 import type { TableCell, TableColumn } from './ui';
 import type { AppContext } from './types';
 import { createIcon, alert, check, plus, trash, x } from '@carta/ui/icons';
+import type { IconSource } from '@carta/ui/icons';
 
 export interface CrudEntity {
   id: number;
@@ -41,6 +42,8 @@ export interface CrudSaveArgs<TEntity extends CrudEntity, TPayload> {
 
 export interface CrudConfig<TEntity extends CrudEntity, TPayload> {
   title: string;
+  /** Ícono de la sección para el header canónico (wayfinding, criterio 2). */
+  icon?: IconSource;
   addLabel: string;
   editLabel: string;
   emptyLabel: string;
@@ -117,7 +120,13 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
         h('span', {}, config.addLabel),
       );
       addButton.addEventListener('click', () => void openForm(null));
-      header.append(h('h2', { class: 'section__title' }, config.title), addButton);
+      const titleGroup = h(
+        'div',
+        { class: 'section__title-group' },
+        ...(config.icon ? [createIcon(config.icon)] : []),
+        h('h2', { class: 'section__title' }, config.title),
+      );
+      header.append(titleGroup, addButton);
       return header;
     }
 
@@ -217,7 +226,7 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
     }
 
     let rows: TEntity[] = [];
-    let listZone: HTMLDivElement | null = null;
+    let listZone: HTMLElement | null = null;
 
     function buildCount(): HTMLElement {
       return h(
@@ -285,7 +294,8 @@ export function createCrudSection<TEntity extends CrudEntity, TPayload>(
       }
 
       rows = nextRows;
-      listZone = h('div', {});
+      // La lista vive en la caja primaria (jerarquía de módulos, DESIGN.md §8).
+      listZone = h('section', { class: 'card' });
       listZone.append(buildCount(), buildRows());
       root.append(renderHeader(), errorBox, listZone);
     }

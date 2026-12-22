@@ -31,6 +31,7 @@ import { listProducts } from './products';
 import { listPresentations } from './presentations';
 import { loadPromotionData } from './promotion-references';
 import { MAX_PRICE, MAX_QUANTITY } from './limits';
+import { percent } from '@carta/ui/icons';
 import type { AppContext, Category, Product, Promotion, Presentation } from './types';
 
 const TABLE = 'promotions';
@@ -364,6 +365,7 @@ export async function mountPromotions(root: HTMLElement, ctx: AppContext): Promi
 
   await createCrudSection<PromotionRow, PromotionPayload>({
     title: 'Promociones',
+    icon: percent,
     addLabel: 'Nueva promoción',
     editLabel: 'Editar promoción',
     emptyLabel: 'No hay promociones todavía.',

@@ -154,6 +154,14 @@
     margin-bottom: 0;
   }
 
+  /* Las celdas de la grilla se estiran a la altura de la fila (una hermana
+     con hint tiene una fila más): sin align-content:start el sobrante se
+     reparte entre las filas auto y baja el control de la celda corta. */
+  .form-grid .field,
+  .form-grid .checkbox-field {
+    align-content: start;
+  }
+
   .field--full {
     grid-column: 1 / -1;
   }
@@ -478,8 +486,25 @@
   .app-shell__sidebar {
     flex: 0 0 12rem;
     padding: var(--space-3);
-    border-right: 1px solid var(--color-border);
+    /* Línea tinta estructural (lenguaje de los section__header), no chrome de card. */
+    border-right: 2px solid var(--color-header-bg);
     background: var(--color-surface);
+  }
+
+  /* Nav siempre visible con listas largas: el nav pina dentro de la columna
+     del sidebar, que se conserva estirada a toda la altura (el borde tinta
+     y el scroll de página quedan como están). Solo desktop: 48rem inclusive
+     es mobile (iPad portrait = 768px exactos, donde el nav horizontal sticky
+     robaría alto de viewport); el corte arranca +1px para no pisar el layout
+     mobile en ese ancho. */
+  @media (min-width: 48.0625rem) {
+    .nav {
+      position: sticky;
+      top: 0;
+      max-height: 100vh;
+      max-height: 100dvh;
+      overflow-y: auto;
+    }
   }
 
   .app-shell__nav-label {
@@ -515,6 +540,7 @@
   .nav__item--active {
     background: var(--color-primary);
     color: var(--color-primary-text);
+    font-weight: 600;
   }
 
   .nav__item--active:hover {
@@ -539,7 +565,7 @@
 
   .section__title {
     margin: 0;
-    font-size: var(--font-size-lg);
+    font-size: var(--font-size-xl);
     text-wrap: balance;
   }
 
@@ -549,14 +575,48 @@
     gap: var(--space-2);
   }
 
-  /* Títulos sueltos de card o sección (sin wrapper .section__header):
-     account, business y el editor de producto montan h3.section__title
-     directos. Misma regla y ritmo que los headers con wrapper. */
-  .card > .section__title,
-  .product-view__section > .section__title {
+  /* El ícono de sección mide 1em propio (lg = 20px) junto al título xl. Va
+     sobre el ícono directo, no heredado del grupo: los grupos del editor
+     (Presentaciones/Opciones) contienen columnHint cuyo ícono no debe crecer
+     hasta que adopten module__header (Tarea 8). */
+  .section__header .section__title-group > .icon {
+    font-size: var(--font-size-lg);
+  }
+
+  /* Jerarquía de módulos (DESIGN.md §8). Header canónico: fila de título con
+     acción opcional. El ícono es identidad de SECCIÓN (wayfinding), no de módulo. */
+  .module__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
     margin-bottom: var(--space-4);
+    min-width: 0;
+  }
+
+  /* Primario (en caja .card): divisor interno bajo el header, igual que el
+     patrón h3-en-card que reemplaza. */
+  .card .module__header {
     padding-bottom: var(--space-3);
     border-bottom: 1px solid var(--color-border);
+  }
+
+  .module__title {
+    margin: 0;
+    font-size: var(--font-size-lg);
+    text-wrap: balance;
+  }
+
+  /* Secundario / sub-bloque: sin caja — subtítulo + divisor superior. */
+  .module--secondary {
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .module__subtitle {
+    margin: 0;
+    font-size: var(--font-size-md);
+    font-weight: 600;
   }
 
   /* Columna única de la sección Negocio: agrupa header, tarjeta de datos y
@@ -570,12 +630,6 @@
 
   .business .section__header {
     margin-bottom: 0;
-  }
-
-  /* .hours se separaba con margin-top cuando el root era plano; en el grid la
-     separación la da el gap. */
-  .business > .hours {
-    margin-top: 0;
   }
 
   .table-wrap {
@@ -610,6 +664,12 @@
     top: 0;
     z-index: 1;
     background: var(--color-bg);
+  }
+
+  /* La tabla dentro de la caja primaria usa la superficie de la caja, no el
+     canvas del sticky (misma caja, mismo fondo). */
+  .card .table thead th {
+    background: var(--color-surface);
   }
 
   /* Palabra sin espacios: parte en la celda en vez de forzar el min-content
@@ -1176,15 +1236,6 @@
     color: var(--color-warning-strong);
   }
 
-  .hours {
-    margin-top: var(--space-6);
-  }
-
-  .hours__title {
-    margin: 0 0 var(--space-4);
-    font-size: var(--font-size-lg);
-  }
-
   .hint {
     display: block;
     margin: 0 0 var(--space-2);
@@ -1411,7 +1462,7 @@
     min-width: 0;
   }
 
-  .product-view .section__header {
+  .product-view .module__header {
     align-items: flex-start;
   }
 
@@ -1424,7 +1475,7 @@
     padding: var(--space-4);
   }
 
-  .option-groups > .card .section__header > div:first-child {
+  .option-groups > .card .module__header > div:first-child {
     min-width: 0;
     overflow-wrap: anywhere;
   }
@@ -1637,7 +1688,8 @@
     .app-shell__sidebar {
       flex: none;
       border-right: 0;
-      border-bottom: 1px solid var(--color-border);
+      /* Espejo desktop: la tinta estructural sigue el nav en columna. */
+      border-bottom: 2px solid var(--color-header-bg);
     }
 
     .app-shell__nav-label {
@@ -1719,6 +1771,12 @@
     }
 
     .section__header {
+      flex-wrap: wrap;
+    }
+
+    /* Los module__header de dos hijos (Opciones, cards de grupo) conservan el
+       wrap mobile que tenían como section__header. */
+    .module__header {
       flex-wrap: wrap;
     }
 

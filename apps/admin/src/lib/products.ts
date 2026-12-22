@@ -36,7 +36,7 @@ import { emptyState, statusContent, tableActions } from './table-cells';
 import type { TableActionItem } from './table-cells';
 import { h, clear, confirmDelete, createTable, message, reorderCell, showMessage, showFormDialog } from './ui';
 import type { TableCell } from './ui';
-import { alert, check, copy, createIcon, plus, trash, x } from '@carta/ui/icons';
+import { alert, check, copy, createIcon, packageIcon, plus, trash, x } from '@carta/ui/icons';
 import { listPresentations } from './presentations';
 import type { AppContext, Category, Product, Presentation } from './types';
 
@@ -595,6 +595,7 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
     emptyMatches = null;
 
     const title = h('h2', { class: 'section__title', tabindex: '-1' }, 'Productos');
+    const titleGroup = h('div', { class: 'section__title-group' }, createIcon(packageIcon), title);
     const addButton = h(
       'button',
       { class: 'btn btn--primary', type: 'button' },
@@ -604,7 +605,7 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
     addButton.addEventListener('click', () => {
       openEditor(null);
     });
-    const header = h('div', { class: 'section__header' }, title, addButton);
+    const header = h('div', { class: 'section__header' }, titleGroup, addButton);
 
     const errorBox = message('error');
     errorBox.hidden = true;
@@ -640,8 +641,15 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
     }
 
     if (rows.length === 0) {
+      // Catálogo vacío: el empty-state también vive en la caja primaria.
       root.append(
-        emptyState('Productos', 'No hay productos todavía.', 'Nuevo producto', () => openEditor(null)),
+        h(
+          'section',
+          { class: 'card' },
+          emptyState('Productos', 'No hay productos todavía.', 'Nuevo producto', () =>
+            openEditor(null),
+          ),
+        ),
       );
       return;
     }
@@ -729,7 +737,12 @@ export async function mountProducts(root: HTMLElement, ctx: AppContext): Promise
 
     const table = h('div', { class: 'table-wrap' });
     tableWrap = table;
-    root.append(toolbar, hint, empty, table);
+    // La lista vive en la caja primaria (jerarquía de módulos, DESIGN.md §8);
+    // los refs (countEl, emptyMatches, tableWrap, reorderHint) siguen siendo
+    // mutados por renderRows() sobre los mismos nodos.
+    const list = h('section', { class: 'card' });
+    list.append(toolbar, hint, empty, table);
+    root.append(list);
     renderRows();
   }
 

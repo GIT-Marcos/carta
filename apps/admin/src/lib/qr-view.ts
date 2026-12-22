@@ -5,7 +5,7 @@ import { generatePlacaArtifacts } from './qr-placa';
 import type { PlacaArtifacts } from './qr-placa';
 import { supabase } from './supabase';
 import type { AppContext } from './types';
-import { createIcon, download } from '@carta/ui/icons';
+import { createIcon, download, qrCode } from '@carta/ui/icons';
 
 interface QrBusiness {
   name: string;
@@ -37,7 +37,14 @@ export async function mountQr(root: HTMLElement, ctx: AppContext): Promise<void>
   clear(root);
 
   const header = h('div', { class: 'section__header' });
-  header.append(h('h2', { class: 'section__title' }, 'QR del catálogo'));
+  header.append(
+    h(
+      'div',
+      { class: 'section__title-group' },
+      createIcon(qrCode),
+      h('h2', { class: 'section__title' }, 'QR del catálogo'),
+    ),
+  );
 
   const business = await loadQrBusiness(ctx);
   const siteUrl = business.site_url;
