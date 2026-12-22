@@ -257,18 +257,58 @@
     border-bottom-color: var(--color-text-muted);
   }
 
-  /* Legibilidad del renglón: las presentaciones son el cuerpo de lectura en
-     lista y sans 400 a 0.875rem se percibe flaco sobre el papel sin caja —
-     suben a 600. En grilla no aplica (comparten la card con más contexto).
-     system-ui en Windows = Segoe UI, sin peso 500: 600 es el primer peso
-     real disponible. El precio sube a 700 junto al label para conservar el
-     contraste precio > texto en la fila. */
-  .catalog--list .presentations__item {
+  /* Lista: todo el texto de las cards (productos y promos) sube tamaño y
+     peso — sobre el papel sin caja, 0.875rem/400 se lee flojo y la card de
+     producto es tan densa como la de promo. Solo .catalog--list: grilla
+     intacta. En Windows system-ui = Segoe UI, sin peso 500: 600 es el
+     primer peso real; nombre, labels, filas, pill de estado y precios a
+     700 (los tags conservan la señal de peso: dietario 600, alérgeno 700). */
+  .catalog--list .card {
+    font-size: var(--font-size-md);
     font-weight: 600;
   }
 
-  .catalog--list .presentations__item .card__price {
+  /* Nombre del plato: un escalón sobre el cuerpo (xl vs md) y 700 para que
+     se lea como título del renglón en todas las categorías de la lista. */
+  .catalog--list .card__name {
+    font-size: var(--font-size-xl);
     font-weight: 700;
+  }
+
+  .catalog--list .card__description,
+  .catalog--list .presentations__item,
+  .catalog--list .promotion-items__label,
+  .catalog--list .promotion-items__item,
+  .catalog--list .card__savings,
+  .catalog--list .card__badge,
+  .catalog--list .card__price,
+  .catalog--list .card__status,
+  .catalog--list .tag,
+  .catalog--list .tag__tip,
+  .catalog--list .tags__label {
+    font-size: var(--font-size-md);
+  }
+
+  .catalog--list .presentations__item,
+  .catalog--list .promotion-items__label,
+  .catalog--list .promotion-items__item,
+  .catalog--list .card__status,
+  .catalog--list .card__price,
+  .catalog--list .card__savings-now,
+  .catalog--list .tags__label,
+  .catalog--list .tag--allergen {
+    font-weight: 700;
+  }
+
+  /* Títulos de sección en lista: un escalón más (xxxl vs xxl) para que el
+     capítulo destaque sobre el cuerpo (md) y los nombres de plato (xl); la
+     capitular mantiene la proporción 1.5× del diseño. Solo .catalog--list. */
+  .catalog--list .section__header .section__title {
+    font-size: var(--font-size-xxxl);
+  }
+
+  .catalog--list .section__header .section__title::first-letter {
+    font-size: calc(var(--font-size-xxxl) * 1.5);
   }
 
   /* El filete bajo la descripción es borde de caja: en renglón no aplica
