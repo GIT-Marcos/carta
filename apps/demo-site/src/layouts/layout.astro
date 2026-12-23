@@ -8,10 +8,9 @@ export interface Props {
   canonical?: string;
   ogImage?: string;
   siteName?: string;
-  jsonLd?: Record<string, unknown>;
 }
 
-const { title, description, canonical, ogImage, siteName, jsonLd } = Astro.props;
+const { title, description, canonical, ogImage, siteName } = Astro.props;
 const seo = Boolean(canonical && ogImage);
 ---
 
@@ -40,7 +39,6 @@ const seo = Boolean(canonical && ogImage);
 				<meta name="twitter:image" content={ogImage} />
 			</Fragment>
 		)}
-		{jsonLd && <script is:inline type="application/ld+json" id="store-jsonld" set:html={JSON.stringify(jsonLd)} />}
 	</head>
 	<body>
 		<slot />
